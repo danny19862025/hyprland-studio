@@ -1,6 +1,12 @@
 use crate::distro::{self, Distro};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::{
+    collections::{HashMap, hash_map::DefaultHasher},
+    fs,
+    hash::{Hash, Hasher},
+    path::PathBuf,
+    process::Command,
+};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GithubRice {
@@ -22,6 +28,33 @@ pub struct GithubRice {
     pub default_command: String,
     #[serde(default)]
     pub distro_commands: HashMap<String, String>,
+    #[serde(default)]
+    pub preview_images: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RepoEntry {
+    pub name: String,
+    pub kind: String,
+    pub size: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RepoPreviewData {
+    pub repo: String,
+    pub stars: u64,
+    pub forks: u64,
+    pub open_issues: u64,
+    pub language: String,
+    pub license: String,
+    pub default_branch: String,
+    pub updated_at: String,
+    pub homepage: String,
+    pub description: String,
+    pub topics: Vec<String>,
+    pub files: Vec<RepoEntry>,
+    pub readme_text: String,
+    pub image_urls: Vec<String>,
 }
 
 impl GithubRice {
@@ -35,6 +68,15 @@ impl GithubRice {
         } else {
             self.stars.to_string()
         }
+    }
+
+    pub fn preview_candidates(&self) -> Vec<String> {
+        let mut urls = self.preview_images.clone();
+        let og = format!("https://opengraph.githubassets.com/1/{}", self.repo);
+        if !urls.iter().any(|u| u == &og) {
+            urls.push(og);
+        }
+        urls
     }
 
     pub fn supports_distro_natively(&self, distro: Distro) -> bool {
@@ -80,10 +122,7 @@ impl GithubRice {
             }
         }
 
-        lines.push(format!(
-            "echo '==> [2/2] Running {} setup…'",
-            self.name
-        ));
+        lines.push(format!("echo '==> [2/2] Running {} setup…'", self.name));
         let cmd = self
             .distro_commands
             .get(distro.id())
@@ -99,27 +138,249 @@ pub fn load_github_rices() -> Vec<GithubRice> {
     serde_json::from_str(raw).expect("Embedded github-rices.json must be valid JSON")
 }
 
+fn cache_dir(sub: &str) -> PathBuf {
+    let base = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("/tmp"))
+                .join(".cache")
+        });
+    base.join("hyprland-studio").join(sub)
+}
+
+fn url_hash(input: &str) -> String {
+    let mut h = DefaultHasher::new();
+    input.hash(&mut h);
+    format!("{:016x}", h.finish())
+}
+
+fn looks_like_image(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.len() < 12 {
+        return None;
+    }
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        return Some("png");
+    }
+    if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+        return Some("jpg");
+    }
+    if bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        return Some("gif");
+    }
+    None
+}
+
+/// Download and cache a preview image locally. Returns the cached path if valid.
+pub fn fetch_cached_image(url: &str) -> Result<PathBuf, String> {
+    let dir = cache_dir("previews");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let hash = url_hash(url);
+
+    for ext in ["png", "jpg", "webp", "gif"] {
+        let candidate = dir.join(format!("{hash}.{ext}"));
+        if candidate.is_file() {
+            return Ok(candidate);
+        }
+    }
+
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .user_agent("HyprlandStudio/0.1")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client.get(url).send().map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+    let bytes = resp.bytes().map_err(|e| e.to_string())?;
+    if bytes.len() > 12 * 1024 * 1024 {
+        return Err("Preview image exceeds 12 MiB limit".to_string());
+    }
+    let ext = looks_like_image(&bytes).ok_or("URL did not return a supported image")?;
+    let dest = dir.join(format!("{hash}.{ext}"));
+    let tmp = dir.join(format!("{hash}.{ext}.tmp-{}", std::process::id()));
+    fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &dest).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        e.to_string()
+    })?;
+    Ok(dest)
+}
+
+/// Try fetching the first working preview image from a list of candidate URLs.
+pub fn fetch_first_preview_image(urls: &[String]) -> Option<(String, PathBuf)> {
+    for url in urls {
+        if let Ok(path) = fetch_cached_image(url) {
+            return Some((url.clone(), path));
+        }
+    }
+    None
+}
+
+fn gh_api_text(endpoint: &str, raw_accept: bool) -> Option<String> {
+    if !distro::command_exists("gh") {
+        return None;
+    }
+    let mut cmd = Command::new("gh");
+    cmd.arg("api").arg(endpoint);
+    if raw_accept {
+        cmd.arg("-H").arg("Accept: application/vnd.github.raw+json");
+    }
+    let out = cmd.output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    String::from_utf8(out.stdout).ok()
+}
+
+fn github_get_text(endpoint: &str, raw_accept: bool) -> Result<String, String> {
+    if let Some(text) = gh_api_text(endpoint, raw_accept) {
+        return Ok(text);
+    }
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .user_agent("HyprlandStudio/0.1")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let url = format!("https://api.github.com/{endpoint}");
+    let mut req = client.get(&url);
+    if raw_accept {
+        req = req.header("Accept", "application/vnd.github.raw+json");
+    }
+    let resp = req.send().map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("GitHub API HTTP {}", resp.status()));
+    }
+    resp.text().map_err(|e| e.to_string())
+}
+
+/// Fetch live GitHub repo metadata, top-level file tree, and README preview.
+/// Caches on disk so reopening previews is instant and works offline.
+pub fn fetch_repo_preview(rice: &GithubRice, force_refresh: bool) -> Result<RepoPreviewData, String> {
+    let dir = cache_dir("repo-meta");
+    let _ = fs::create_dir_all(&dir);
+    let cache_file = dir.join(format!("{}.json", rice.id));
+
+    if !force_refresh
+        && let Ok(bytes) = fs::read(&cache_file)
+        && let Ok(cached) = serde_json::from_slice::<RepoPreviewData>(&bytes)
+    {
+        return Ok(cached);
+    }
+
+    let info_raw = github_get_text(&format!("repos/{}", rice.repo), false)?;
+    let info: serde_json::Value = serde_json::from_str(&info_raw).map_err(|e| e.to_string())?;
+
+    let stars = info["stargazers_count"].as_u64().unwrap_or(rice.stars);
+    let forks = info["forks_count"].as_u64().unwrap_or(0);
+    let open_issues = info["open_issues_count"].as_u64().unwrap_or(0);
+    let language = info["language"]
+        .as_str()
+        .unwrap_or("Shell / Config")
+        .to_string();
+    let license = info["license"]["spdx_id"]
+        .as_str()
+        .or_else(|| info["license"]["name"].as_str())
+        .unwrap_or("See repo")
+        .to_string();
+    let default_branch = info["default_branch"]
+        .as_str()
+        .unwrap_or("main")
+        .to_string();
+    let updated_at = info["pushed_at"]
+        .as_str()
+        .unwrap_or("")
+        .split('T')
+        .next()
+        .unwrap_or("Unknown")
+        .to_string();
+    let homepage = info["homepage"].as_str().unwrap_or("").to_string();
+    let description = info["description"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&rice.description)
+        .to_string();
+    let topics: Vec<String> = info["topics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
+
+    // Top-level files/folders
+    let mut files = Vec::new();
+    if let Ok(contents_raw) = github_get_text(&format!("repos/{}/contents", rice.repo), false)
+        && let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&contents_raw)
+    {
+        for item in arr {
+            let name = item["name"].as_str().unwrap_or_default().to_string();
+            let kind = item["type"].as_str().unwrap_or("file").to_string();
+            let size = item["size"].as_u64().unwrap_or(0);
+            if !name.is_empty() {
+                files.push(RepoEntry { name, kind, size });
+            }
+        }
+        files.sort_by(|a, b| {
+            (a.kind != "dir")
+                .cmp(&(b.kind != "dir"))
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+    }
+
+    // README (raw markdown)
+    let readme_text = match github_get_text(&format!("repos/{}/readme", rice.repo), true) {
+        Ok(raw) => {
+            if raw.len() > 24_000 {
+                let mut end = 24_000;
+                while !raw.is_char_boundary(end) && end > 0 {
+                    end -= 1;
+                }
+                format!("{}\n\n… (README truncated — open on GitHub for full file)", &raw[..end])
+            } else {
+                raw
+            }
+        }
+        Err(_) => "Could not load README from GitHub right now.".to_string(),
+    };
+
+    let data = RepoPreviewData {
+        repo: rice.repo.clone(),
+        stars,
+        forks,
+        open_issues,
+        language,
+        license,
+        default_branch,
+        updated_at,
+        homepage,
+        description,
+        topics,
+        files,
+        readme_text,
+        image_urls: rice.preview_candidates(),
+    };
+
+    if let Ok(bytes) = serde_json::to_vec_pretty(&data) {
+        let _ = fs::write(&cache_file, bytes);
+    }
+
+    Ok(data)
+}
+
 /// Optionally refresh live star counts from the public GitHub API.
 /// Gracefully returns only the repos that succeeded without failing offline.
 pub fn fetch_live_stars(rices: &[GithubRice]) -> HashMap<String, u64> {
     let mut updated = HashMap::new();
-    let Ok(client) = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(6))
-        .user_agent("HyprlandStudio/0.1")
-        .build()
-    else {
-        return updated;
-    };
-
     for rice in rices {
-        let url = format!("https://api.github.com/repos/{}", rice.repo);
-        let Ok(resp) = client.get(&url).send() else {
-            continue;
-        };
-        if !resp.status().is_success() {
-            continue;
-        }
-        if let Ok(json) = resp.json::<serde_json::Value>()
+        if let Ok(raw) = github_get_text(&format!("repos/{}", rice.repo), false)
+            && let Ok(json) = serde_json::from_str::<serde_json::Value>(&raw)
             && let Some(stars) = json["stargazers_count"].as_u64()
         {
             updated.insert(rice.id.clone(), stars);

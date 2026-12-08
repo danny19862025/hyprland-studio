@@ -1,13 +1,69 @@
 [
   {
+    "id": "omarchy",
+    "name": "Omarchy",
+    "author": "omacom",
+    "repo": "omacom/omarchy",
+    "stars": 48320,
+    "shell_engine": "Waybar + Curated Stack",
+    "category": "Developer Workstation",
+    "tagline": "Opinionated, ultra-crisp developer Hyprland desktop popularized by DHH with curated themes.",
+    "description": "Designed for software engineers who want an extraordinary, keyboard-first Hyprland environment out of the box \u2014 pairing clean tiling, minimalist Waybar, curated developer themes (Tokyo Night, Catppuccin, Gruvbox, Nord, Kanazawa), and streamlined shortcuts.",
+    "highlights": [
+      "Instant developer workstation aesthetic with zero clutter",
+      "Built-in theme switcher across curated dark & light palettes",
+      "Keyboard-first tiling, fuzzy launcher & Neovim/Ghostty defaults",
+      "Active community theme ecosystem"
+    ],
+    "tags": [
+      "Waybar",
+      "Minimal",
+      "Full DE",
+      "Multi-Theme"
+    ],
+    "palette": [
+      "#0d1117",
+      "#161b22",
+      "#58a6ff",
+      "#f78166"
+    ],
+    "bar_style": "top",
+    "native_distros": [
+      "arch"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "wofi",
+      "ghostty",
+      "kitty",
+      "swaync",
+      "hyprlock",
+      "hypridle",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "starship",
+      "git",
+      "curl"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/omacom/omarchy.git \"$HOME/HyprlandStudio-Rices/omarchy\" && ls -la \"$HOME/HyprlandStudio-Rices/omarchy\"",
+    "distro_commands": {
+      "arch": "git clone --depth=1 https://github.com/omacom/omarchy.git \"$HOME/HyprlandStudio-Rices/omarchy\" && cd \"$HOME/HyprlandStudio-Rices/omarchy\" && echo 'Review install.sh then run ./install.sh to apply Omarchy'"
+    },
+    "preview_images": [
+      "https://opengraph.githubassets.com/1/omacom/omarchy"
+    ]
+  },
+  {
     "id": "end-4-illogical-impulse",
     "name": "Illogical Impulse (end-4)",
     "author": "end-4",
     "repo": "end-4/dots-hyprland",
-    "stars": 16800,
+    "stars": 16844,
     "shell_engine": "Quickshell (QML)",
     "category": "Full Desktop Suite",
-    "tagline": "The #1 most starred Hyprland rice on GitHub — fluid Material 3 shell, AI sidebar & workspace overview.",
+    "tagline": "The #1 most starred Hyprland rice on GitHub \u2014 fluid Material 3 shell, AI sidebar & workspace overview.",
     "description": "An iconic, usability-first Hyprland desktop suite featuring GPU-accelerated Quickshell widgets, dynamic wallpaper color extraction, smooth spring animations, an integrated AI & media sidebar, and an interactive cheatsheet.",
     "highlights": [
       "Quickshell (Qt6/QML) dynamic widgets & workspace overview",
@@ -15,22 +71,55 @@
       "Built-in AI assistant sidebar, media controls & cheatsheet",
       "Automated interactive installer (`./setup install`)"
     ],
-    "tags": ["Quickshell", "Material You", "Most Starred", "Full DE", "Animations"],
-    "palette": ["#11131a", "#1d212e", "#8ab4f8", "#f28b82"],
+    "tags": [
+      "Quickshell",
+      "Material You",
+      "Most Starred",
+      "Full DE",
+      "Animations"
+    ],
+    "palette": [
+      "#11131a",
+      "#1d212e",
+      "#8ab4f8",
+      "#f28b82"
+    ],
     "bar_style": "floating",
-    "native_distros": ["arch", "fedora", "nixos"],
-    "dependencies": ["hyprland", "quickshell", "kitty", "fish", "wl-clipboard", "cliphist", "grim", "slurp", "wireplumber", "brightnessctl", "git", "curl"],
+    "native_distros": [
+      "arch",
+      "fedora",
+      "nixos"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "kitty",
+      "fish",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "wireplumber",
+      "brightnessctl",
+      "git",
+      "curl"
+    ],
     "default_command": "git clone --recursive https://github.com/end-4/dots-hyprland.git \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && cd \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && ./setup install",
     "distro_commands": {
       "arch": "bash <(curl -fsSL https://ii.clsty.link/get) || (git clone --recursive https://github.com/end-4/dots-hyprland.git \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && cd \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && ./setup install)"
-    }
+    },
+    "preview_images": [
+      "https://github.com/user-attachments/assets/9d7af13f-89ef-470d-ba78-d2288b79cf60",
+      "https://github.com/user-attachments/assets/02983b9b-79ba-4c25-8717-90bef2357ae5",
+      "https://opengraph.githubassets.com/1/end-4/dots-hyprland"
+    ]
   },
   {
     "id": "caelestia-shell",
     "name": "Caelestia Shell & Dots",
     "author": "caelestia-dots",
     "repo": "caelestia-dots/shell",
-    "stars": 14000,
+    "stars": 13682,
     "shell_engine": "Quickshell (QML)",
     "category": "Morphing Shell",
     "tagline": "Fluid morphing Qt6/QML desktop shell with dynamic island bar, control dashboard & Material You.",
@@ -41,23 +130,105 @@
       "Dynamic palette engine synced to wallpaper",
       "Dedicated `caelestia-cli` & Nix flake support"
     ],
-    "tags": ["Quickshell", "Material You", "Most Starred", "NixOS Flake", "Modern"],
-    "palette": ["#10111a", "#1b1d2b", "#c084fc", "#38bdf8"],
+    "tags": [
+      "Quickshell",
+      "Material You",
+      "Most Starred",
+      "NixOS Flake",
+      "Modern"
+    ],
+    "palette": [
+      "#10111a",
+      "#1b1d2b",
+      "#c084fc",
+      "#38bdf8"
+    ],
     "bar_style": "sidebar",
-    "native_distros": ["arch", "nixos"],
-    "dependencies": ["hyprland", "quickshell", "kitty", "fish", "wl-clipboard", "cliphist", "grim", "slurp", "git", "curl"],
+    "native_distros": [
+      "arch",
+      "nixos"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "kitty",
+      "fish",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "git",
+      "curl"
+    ],
     "default_command": "git clone https://github.com/caelestia-dots/caelestia.git \"$HOME/.local/share/caelestia\" && \"$HOME/.local/share/caelestia/install.fish\"",
     "distro_commands": {
       "arch": "if command -v paru >/dev/null 2>&1; then paru -S --needed caelestia-shell caelestia-cli; elif command -v yay >/dev/null 2>&1; then yay -S --needed caelestia-shell caelestia-cli; fi && git clone https://github.com/caelestia-dots/caelestia.git \"$HOME/.local/share/caelestia\" && \"$HOME/.local/share/caelestia/install.fish\"",
       "nixos": "nix flake show github:caelestia-dots/shell && echo 'Add github:caelestia-dots/shell to your flake.nix inputs and enable programs.caelestia!'"
-    }
+    },
+    "preview_images": [
+      "https://github.com/user-attachments/assets/0840f496-575c-4ca6-83a8-87bb01a85c5f",
+      "https://opengraph.githubassets.com/1/caelestia-dots/shell"
+    ]
+  },
+  {
+    "id": "noctalia-shell",
+    "name": "Noctalia Shell",
+    "author": "noctalia-dev",
+    "repo": "noctalia-dev/noctalia",
+    "stars": 12567,
+    "shell_engine": "Quickshell (QML)",
+    "category": "Modular Shell",
+    "tagline": "Sleek, plugin-extensible Quickshell desktop environment for Hyprland, Niri & Sway.",
+    "description": "A refined dark-glass Quickshell desktop shell combining status bar, app launcher, control center, lockscreen, wallpaper switcher, and a growing plugin ecosystem \u2014 clean, lightweight, and distro-agnostic.",
+    "highlights": [
+      "Unified bar, control center, launcher & lockscreen in Quickshell",
+      "Plugin system for calendars, media, monitors & custom widgets",
+      "Cross-compositor support (Hyprland, Niri, Sway)",
+      "Clean Arch AUR & NixOS flake support"
+    ],
+    "tags": [
+      "Quickshell",
+      "Multi-Distro",
+      "NixOS Flake",
+      "Minimal"
+    ],
+    "palette": [
+      "#0c0e14",
+      "#171b26",
+      "#7aa2f7",
+      "#bb9af7"
+    ],
+    "bar_style": "floating",
+    "native_distros": [
+      "arch",
+      "nixos",
+      "fedora"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "wireplumber",
+      "brightnessctl",
+      "git"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\" && echo 'Cloned Noctalia Shell! Launch with: qs -c noctalia-shell'",
+    "distro_commands": {
+      "arch": "if command -v paru >/dev/null 2>&1; then paru -S --needed noctalia-shell; elif command -v yay >/dev/null 2>&1; then yay -S --needed noctalia-shell; else git clone --depth=1 https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\"; fi",
+      "nixos": "nix flake show github:noctalia-dev/noctalia && echo 'Add github:noctalia-dev/noctalia to your NixOS flake inputs!'"
+    },
+    "preview_images": [
+      "https://opengraph.githubassets.com/1/noctalia-dev/noctalia"
+    ]
   },
   {
     "id": "hyde-project",
     "name": "The HyDE Project (Hyprdots)",
     "author": "HyDE-Project",
     "repo": "HyDE-Project/HyDE",
-    "stars": 9700,
+    "stars": 9774,
     "shell_engine": "Waybar + Wallbash",
     "category": "Modular Framework",
     "tagline": "Aesthetic, modular XDG-compliant Hyprland framework with Wallbash theming & rich theme gallery.",
@@ -65,82 +236,53 @@
     "highlights": [
       "Wallbash dynamic theme engine across GTK, Qt, Waybar & Rofi",
       "Curated gallery of 15+ one-click community theme packs",
-      "Modular XDG structure — updates never clobber user tweaks",
+      "Modular XDG structure \u2014 updates never clobber user tweaks",
       "Waybar layout switcher & wallpaper carousel built in"
     ],
-    "tags": ["Waybar", "Most Starred", "Full DE", "Multi-Theme"],
-    "palette": ["#11111b", "#1e1e2e", "#cba6f7", "#f5c2e7"],
+    "tags": [
+      "Waybar",
+      "Most Starred",
+      "Full DE",
+      "Multi-Theme"
+    ],
+    "palette": [
+      "#11111b",
+      "#1e1e2e",
+      "#cba6f7",
+      "#f5c2e7"
+    ],
     "bar_style": "floating",
-    "native_distros": ["arch"],
-    "dependencies": ["hyprland", "waybar", "rofi", "kitty", "swww", "swaync", "hyprlock", "hypridle", "wl-clipboard", "cliphist", "grim", "slurp", "git"],
+    "native_distros": [
+      "arch"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "rofi",
+      "kitty",
+      "swww",
+      "swaync",
+      "hyprlock",
+      "hypridle",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "git"
+    ],
     "default_command": "git clone --depth 1 https://github.com/HyDE-Project/HyDE.git \"$HOME/HyDE\" && cd \"$HOME/HyDE/Scripts\" && ./install.sh",
-    "distro_commands": {}
-  },
-  {
-    "id": "ml4w-dotfiles",
-    "name": "ML4W Dotfiles (My Linux For Work)",
-    "author": "mylinuxforwork",
-    "repo": "mylinuxforwork/dotfiles",
-    "stars": 5100,
-    "shell_engine": "Waybar + GTK4 Apps",
-    "category": "Multi-Distro DE",
-    "tagline": "Production-grade Hyprland desktop by Stephan Raabe with native Arch, Fedora & openSUSE support.",
-    "description": "Built for daily professional work rather than just screenshots. ML4W ships custom GTK4 settings & wallpaper apps, glass Waybar themes, Matugen dynamic colors, and an official multi-distro setup manager.",
-    "highlights": [
-      "First-class native support for Arch, Fedora & openSUSE",
-      "Bundled GTK4 GUI settings, wallpaper & sidebar apps",
-      "Matugen Material You color generation & Waybar switcher",
-      "Clean, stable keybindings designed for real productivity"
-    ],
-    "tags": ["Waybar", "Multi-Distro", "Most Starred", "Full DE", "Material You"],
-    "palette": ["#0f172a", "#1e293b", "#38bdf8", "#818cf8"],
-    "bar_style": "floating",
-    "native_distros": ["arch", "fedora", "opensuse"],
-    "dependencies": ["hyprland", "waybar", "rofi", "kitty", "swaync", "hyprlock", "hypridle", "hyprpaper", "wl-clipboard", "cliphist", "grim", "slurp", "thunar", "fastfetch", "git", "curl"],
-    "default_command": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
-    "distro_commands": {
-      "arch": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
-      "fedora": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup-fedora.sh || curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
-      "opensuse": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)"
-    }
-  },
-  {
-    "id": "jakoolit-hyprland",
-    "name": "JaKooLit Hyprland-Dots",
-    "author": "JaKooLit",
-    "repo": "JaKooLit/Hyprland-Dots",
-    "stars": 4600,
-    "shell_engine": "Waybar + Wallust",
-    "category": "Multi-Distro Champion",
-    "tagline": "Dedicated automated installers for Arch, Fedora, Debian, Ubuntu, openSUSE & NixOS Flakes.",
-    "description": "The Swiss Army knife of multi-distro Hyprland setups. JaKooLit maintains dedicated installer repositories for six major Linux distributions all synced to the centralized Hyprland-Dots with Wallust theming, Rofi menus, and dozens of Waybar layouts.",
-    "highlights": [
-      "Dedicated installers for Arch, Fedora, Debian, Ubuntu, openSUSE & NixOS",
-      "Wallust dynamic colors, animated swww wallpapers & Rofi beats/menus",
-      "20+ pre-styled Waybar top/bottom/side layouts switchable live",
-      "Built-in NVIDIA, SDDM, Bluetooth, Asus ROG & laptop toggles"
-    ],
-    "tags": ["Waybar", "Multi-Distro", "NixOS Flake", "Most Starred", "Full DE"],
-    "palette": ["#14121f", "#221e33", "#ff79c6", "#50fa7b"],
-    "bar_style": "top",
-    "native_distros": ["arch", "fedora", "debian", "ubuntu", "opensuse", "nixos"],
-    "dependencies": ["hyprland", "waybar", "rofi", "kitty", "swww", "swaync", "hyprlock", "hypridle", "wl-clipboard", "cliphist", "grim", "slurp", "thunar", "git", "curl"],
-    "default_command": "git clone --depth=1 https://github.com/JaKooLit/Hyprland-Dots.git \"$HOME/Hyprland-Dots\" && cd \"$HOME/Hyprland-Dots\" && chmod +x copy.sh && ./copy.sh",
-    "distro_commands": {
-      "arch": "git clone --depth=1 https://github.com/JaKooLit/Arch-Hyprland.git \"$HOME/Arch-Hyprland\" && cd \"$HOME/Arch-Hyprland\" && chmod +x install.sh && ./install.sh",
-      "fedora": "git clone --depth=1 https://github.com/JaKooLit/Fedora-Hyprland.git \"$HOME/Fedora-Hyprland\" && cd \"$HOME/Fedora-Hyprland\" && chmod +x install.sh && ./install.sh",
-      "debian": "git clone --depth=1 https://github.com/JaKooLit/Debian-Hyprland.git \"$HOME/Debian-Hyprland\" && cd \"$HOME/Debian-Hyprland\" && chmod +x install.sh && ./install.sh",
-      "ubuntu": "git clone --depth=1 https://github.com/JaKooLit/Ubuntu-Hyprland.git \"$HOME/Ubuntu-Hyprland\" && cd \"$HOME/Ubuntu-Hyprland\" && chmod +x install.sh && ./install.sh",
-      "opensuse": "git clone --depth=1 https://github.com/JaKooLit/OpenSuse-Hyprland.git \"$HOME/OpenSuse-Hyprland\" && cd \"$HOME/OpenSuse-Hyprland\" && chmod +x install.sh && ./install.sh",
-      "nixos": "git clone --depth=1 https://github.com/JaKooLit/NixOS-Hyprland.git \"$HOME/NixOS-Hyprland\" && cd \"$HOME/NixOS-Hyprland\" && chmod +x auto-install.sh && ./auto-install.sh"
-    }
+    "distro_commands": {},
+    "preview_images": [
+      "https://raw.githubusercontent.com/HyDE-Project/HyDE/master/Source/assets/hyde_banner.png",
+      "https://opengraph.githubassets.com/1/HyDE-Project/HyDE"
+    ]
   },
   {
     "id": "dank-material-shell",
     "name": "DankMaterialShell (DMS)",
     "author": "AvengeMedia",
     "repo": "AvengeMedia/DankMaterialShell",
-    "stars": 4300,
+    "stars": 9329,
     "shell_engine": "Quickshell + Go",
     "category": "Material 3 Shell",
     "tagline": "Blazing-fast Material Design 3 desktop shell for Hyprland, Niri & Sway powered by Quickshell + Go.",
@@ -151,49 +293,190 @@
       "Works across Arch, Fedora, NixOS, openSUSE & Gentoo",
       "Built-in control center, clipboard, dock, notifications & OSD"
     ],
-    "tags": ["Quickshell", "Material You", "Multi-Distro", "NixOS Flake", "Modern"],
-    "palette": ["#121318", "#1f222c", "#a8c7fa", "#7fcfff"],
+    "tags": [
+      "Quickshell",
+      "Material You",
+      "Multi-Distro",
+      "NixOS Flake",
+      "Modern"
+    ],
+    "palette": [
+      "#121318",
+      "#1f222c",
+      "#a8c7fa",
+      "#7fcfff"
+    ],
     "bar_style": "floating",
-    "native_distros": ["arch", "fedora", "nixos", "opensuse", "gentoo"],
-    "dependencies": ["hyprland", "quickshell", "wl-clipboard", "cliphist", "grim", "slurp", "wireplumber", "brightnessctl", "git", "curl"],
+    "native_distros": [
+      "arch",
+      "fedora",
+      "nixos",
+      "opensuse",
+      "gentoo"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "wireplumber",
+      "brightnessctl",
+      "git",
+      "curl"
+    ],
     "default_command": "curl -fsSL https://install.danklinux.com | sh",
     "distro_commands": {
       "nixos": "nix flake show github:AvengeMedia/DankMaterialShell && echo 'Add github:AvengeMedia/DankMaterialShell to your NixOS flake inputs!'"
-    }
+    },
+    "preview_images": [
+      "https://github.com/user-attachments/assets/203a9678-c3b7-4720-bb97-853a511ac5c8",
+      "https://github.com/user-attachments/assets/a937cf35-a43b-4558-8c39-5694ff5fcac4",
+      "https://opengraph.githubassets.com/1/AvengeMedia/DankMaterialShell"
+    ]
   },
   {
-    "id": "hyprpanel",
-    "name": "HyprPanel",
-    "author": "Jas-SinghFSU",
-    "repo": "Jas-SinghFSU/HyprPanel",
-    "stars": 4000,
-    "shell_engine": "AGS / Astal",
-    "category": "Smart Panel & Dashboard",
-    "tagline": "Feature-packed AGS bar & dashboard for Hyprland with live GUI theme editor and 20+ built-in themes.",
-    "description": "Turns any Hyprland config into a full desktop shell in minutes. Includes interactive Bluetooth, Wi-Fi, PipeWire mixer, weather, calendar, media player, notifications, and live theme presets (Catppuccin, Tokyo Night, Rose Pine, Gruvbox, Nord).",
+    "id": "ml4w-dotfiles",
+    "name": "ML4W Dotfiles (My Linux For Work)",
+    "author": "mylinuxforwork",
+    "repo": "mylinuxforwork/dotfiles",
+    "stars": 5145,
+    "shell_engine": "Waybar + GTK4 Apps",
+    "category": "Multi-Distro DE",
+    "tagline": "Production-grade Hyprland desktop by Stephan Raabe with native Arch, Fedora & openSUSE support.",
+    "description": "Built for daily professional work rather than just screenshots. ML4W ships custom GTK4 settings & wallpaper apps, glass Waybar themes, Matugen dynamic colors, and an official multi-distro setup manager.",
     "highlights": [
-      "GUI settings dialog — customize layouts & colors without editing CSS",
-      "20+ bundled color schemes (Catppuccin, Dracula, Nord, Gruvbox, Split)",
-      "Interactive Wi-Fi, Bluetooth, audio mixer, battery & media menus",
-      "Drop-in companion for any existing Hyprland config"
+      "First-class native support for Arch, Fedora & openSUSE",
+      "Bundled GTK4 GUI settings, wallpaper & sidebar apps",
+      "Matugen Material You color generation & Waybar switcher",
+      "Clean, stable keybindings designed for real productivity"
     ],
-    "tags": ["AGS / Fabric", "Multi-Distro", "NixOS Flake", "Multi-Theme"],
-    "palette": ["#181825", "#24273a", "#89b4fa", "#a6e3a1"],
-    "bar_style": "top",
-    "native_distros": ["arch", "nixos", "fedora"],
-    "dependencies": ["hyprland", "wireplumber", "brightnessctl", "wl-clipboard", "grim", "slurp", "git"],
-    "default_command": "git clone --depth=1 https://github.com/Jas-SinghFSU/HyprPanel.git \"$HOME/HyprlandStudio-Rices/HyprPanel\" && cd \"$HOME/HyprlandStudio-Rices/HyprPanel\" && echo 'Cloned HyprPanel! Run meson setup build && meson compile -C build && meson install -C build'",
+    "tags": [
+      "Waybar",
+      "Multi-Distro",
+      "Most Starred",
+      "Full DE",
+      "Material You"
+    ],
+    "palette": [
+      "#0f172a",
+      "#1e293b",
+      "#38bdf8",
+      "#818cf8"
+    ],
+    "bar_style": "floating",
+    "native_distros": [
+      "arch",
+      "fedora",
+      "opensuse"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "rofi",
+      "kitty",
+      "swaync",
+      "hyprlock",
+      "hypridle",
+      "hyprpaper",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "thunar",
+      "fastfetch",
+      "git",
+      "curl"
+    ],
+    "default_command": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
     "distro_commands": {
-      "arch": "if command -v paru >/dev/null 2>&1; then paru -S --needed ags-hyprpanel-git; elif command -v yay >/dev/null 2>&1; then yay -S --needed ags-hyprpanel-git; else echo 'Install paru or yay to install ags-hyprpanel-git from AUR'; fi",
-      "nixos": "nix flake show github:Jas-SinghFSU/HyprPanel && echo 'Add HyprPanel overlay to your NixOS/Home Manager flake!'"
-    }
+      "arch": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
+      "fedora": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup-fedora.sh || curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)",
+      "opensuse": "bash <(curl -fsSL https://raw.githubusercontent.com/mylinuxforwork/dotfiles/main/setup.sh)"
+    },
+    "preview_images": [
+      "https://ml4w.com/os/screen-2171.jpg",
+      "https://ml4w.com/os/screen-217-2.jpg",
+      "https://opengraph.githubassets.com/1/mylinuxforwork/dotfiles"
+    ]
+  },
+  {
+    "id": "jakoolit-hyprland",
+    "name": "JaKooLit Hyprland-Dots",
+    "author": "JaKooLit",
+    "repo": "JaKooLit/Hyprland-Dots",
+    "stars": 3610,
+    "shell_engine": "Waybar + Wallust",
+    "category": "Multi-Distro Champion",
+    "tagline": "Dedicated automated installers for Arch, Fedora, Debian, Ubuntu, openSUSE & NixOS Flakes.",
+    "description": "The Swiss Army knife of multi-distro Hyprland setups. JaKooLit maintains dedicated installer repositories for six major Linux distributions all synced to the centralized Hyprland-Dots with Wallust theming, Rofi menus, and dozens of Waybar layouts.",
+    "highlights": [
+      "Dedicated installers for Arch, Fedora, Debian, Ubuntu, openSUSE & NixOS",
+      "Wallust dynamic colors, animated swww wallpapers & Rofi beats/menus",
+      "20+ pre-styled Waybar top/bottom/side layouts switchable live",
+      "Built-in NVIDIA, SDDM, Bluetooth, Asus ROG & laptop toggles"
+    ],
+    "tags": [
+      "Waybar",
+      "Multi-Distro",
+      "NixOS Flake",
+      "Most Starred",
+      "Full DE"
+    ],
+    "palette": [
+      "#14121f",
+      "#221e33",
+      "#ff79c6",
+      "#50fa7b"
+    ],
+    "bar_style": "top",
+    "native_distros": [
+      "arch",
+      "fedora",
+      "debian",
+      "ubuntu",
+      "opensuse",
+      "nixos"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "rofi",
+      "kitty",
+      "swww",
+      "swaync",
+      "hyprlock",
+      "hypridle",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "thunar",
+      "git",
+      "curl"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/JaKooLit/Hyprland-Dots.git \"$HOME/Hyprland-Dots\" && cd \"$HOME/Hyprland-Dots\" && chmod +x copy.sh && ./copy.sh",
+    "distro_commands": {
+      "arch": "git clone --depth=1 https://github.com/JaKooLit/Arch-Hyprland.git \"$HOME/Arch-Hyprland\" && cd \"$HOME/Arch-Hyprland\" && chmod +x install.sh && ./install.sh",
+      "fedora": "git clone --depth=1 https://github.com/JaKooLit/Fedora-Hyprland.git \"$HOME/Fedora-Hyprland\" && cd \"$HOME/Fedora-Hyprland\" && chmod +x install.sh && ./install.sh",
+      "debian": "git clone --depth=1 https://github.com/JaKooLit/Debian-Hyprland.git \"$HOME/Debian-Hyprland\" && cd \"$HOME/Debian-Hyprland\" && chmod +x install.sh && ./install.sh",
+      "ubuntu": "git clone --depth=1 https://github.com/JaKooLit/Ubuntu-Hyprland.git \"$HOME/Ubuntu-Hyprland\" && cd \"$HOME/Ubuntu-Hyprland\" && chmod +x install.sh && ./install.sh",
+      "opensuse": "git clone --depth=1 https://github.com/JaKooLit/OpenSuse-Hyprland.git \"$HOME/OpenSuse-Hyprland\" && cd \"$HOME/OpenSuse-Hyprland\" && chmod +x install.sh && ./install.sh",
+      "nixos": "git clone --depth=1 https://github.com/JaKooLit/NixOS-Hyprland.git \"$HOME/NixOS-Hyprland\" && cd \"$HOME/NixOS-Hyprland\" && chmod +x auto-install.sh && ./auto-install.sh"
+    },
+    "preview_images": [
+      "https://github.com/user-attachments/assets/7ed32f8f-c499-46f0-a53c-3f6fbd343699",
+      "https://raw.githubusercontent.com/JaKooLit/Hyprland-Dots/main/assets/latte.png",
+      "https://opengraph.githubassets.com/1/JaKooLit/Hyprland-Dots"
+    ]
   },
   {
     "id": "aylur-dotfiles",
     "name": "Aylur's Dotfiles (AGS Creator)",
     "author": "Aylur",
     "repo": "Aylur/dotfiles",
-    "stars": 3100,
+    "stars": 3099,
     "shell_engine": "AGS / Astal (TS)",
     "category": "NixOS & AGS Reference",
     "tagline": "The legendary TypeScript/GTK desktop shell dotfiles by the creator of AGS & Astal.",
@@ -204,75 +487,99 @@
       "Custom desktop overview, quick settings & notification center",
       "Clean TypeScript/SCSS widget architecture"
     ],
-    "tags": ["AGS / Fabric", "NixOS Flake", "Modern"],
-    "palette": ["#131317", "#1e1e26", "#51a4e7", "#9077e7"],
+    "tags": [
+      "AGS / Fabric",
+      "NixOS Flake",
+      "Modern"
+    ],
+    "palette": [
+      "#131317",
+      "#1e1e26",
+      "#51a4e7",
+      "#9077e7"
+    ],
     "bar_style": "top",
-    "native_distros": ["nixos", "arch"],
-    "dependencies": ["hyprland", "git", "curl", "wl-clipboard", "grim", "slurp"],
+    "native_distros": [
+      "nixos",
+      "arch"
+    ],
+    "dependencies": [
+      "hyprland",
+      "git",
+      "curl",
+      "wl-clipboard",
+      "grim",
+      "slurp"
+    ],
     "default_command": "git clone --depth=1 https://github.com/Aylur/dotfiles.git \"$HOME/HyprlandStudio-Rices/aylur-dotfiles\" && ls -la \"$HOME/HyprlandStudio-Rices/aylur-dotfiles\"",
     "distro_commands": {
       "nixos": "git clone --depth=1 https://github.com/Aylur/dotfiles.git \"$HOME/HyprlandStudio-Rices/aylur-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/aylur-dotfiles\" && echo 'Inspect flake.nix and hosts/ before running nixos-rebuild switch --flake .#<host>'"
-    }
+    },
+    "preview_images": [
+      "https://marble-shell.pages.dev/full.png",
+      "https://opengraph.githubassets.com/1/Aylur/dotfiles"
+    ]
   },
   {
-    "id": "omarchy",
-    "name": "Omarchy",
-    "author": "omacom",
-    "repo": "omacom/omarchy",
-    "stars": 3000,
-    "shell_engine": "Waybar + Curated Stack",
-    "category": "Developer Workstation",
-    "tagline": "Opinionated, ultra-crisp developer Hyprland desktop popularized by DHH with curated themes.",
-    "description": "Designed for software engineers who want an extraordinary, keyboard-first Hyprland environment out of the box — pairing clean tiling, minimalist Waybar, curated developer themes (Tokyo Night, Catppuccin, Gruvbox, Nord, Kanazawa), and streamlined shortcuts.",
+    "id": "hyprpanel",
+    "name": "HyprPanel",
+    "author": "Jas-SinghFSU",
+    "repo": "Jas-SinghFSU/HyprPanel",
+    "stars": 2176,
+    "shell_engine": "AGS / Astal",
+    "category": "Smart Panel & Dashboard",
+    "tagline": "Feature-packed AGS bar & dashboard for Hyprland with live GUI theme editor and 20+ built-in themes.",
+    "description": "Turns any Hyprland config into a full desktop shell in minutes. Includes interactive Bluetooth, Wi-Fi, PipeWire mixer, weather, calendar, media player, notifications, and live theme presets (Catppuccin, Tokyo Night, Rose Pine, Gruvbox, Nord).",
     "highlights": [
-      "Instant developer workstation aesthetic with zero clutter",
-      "Built-in theme switcher across curated dark & light palettes",
-      "Keyboard-first tiling, fuzzy launcher & Neovim/Ghostty defaults",
-      "Active community theme ecosystem"
+      "GUI settings dialog \u2014 customize layouts & colors without editing CSS",
+      "20+ bundled color schemes (Catppuccin, Dracula, Nord, Gruvbox, Split)",
+      "Interactive Wi-Fi, Bluetooth, audio mixer, battery & media menus",
+      "Drop-in companion for any existing Hyprland config"
     ],
-    "tags": ["Waybar", "Minimal", "Full DE", "Multi-Theme"],
-    "palette": ["#0d1117", "#161b22", "#58a6ff", "#f78166"],
+    "tags": [
+      "AGS / Fabric",
+      "Multi-Distro",
+      "NixOS Flake",
+      "Multi-Theme"
+    ],
+    "palette": [
+      "#181825",
+      "#24273a",
+      "#89b4fa",
+      "#a6e3a1"
+    ],
     "bar_style": "top",
-    "native_distros": ["arch"],
-    "dependencies": ["hyprland", "waybar", "wofi", "ghostty", "kitty", "swaync", "hyprlock", "hypridle", "wl-clipboard", "grim", "slurp", "starship", "git", "curl"],
-    "default_command": "git clone --depth=1 https://github.com/omacom/omarchy.git \"$HOME/HyprlandStudio-Rices/omarchy\" && ls -la \"$HOME/HyprlandStudio-Rices/omarchy\"",
-    "distro_commands": {
-      "arch": "git clone --depth=1 https://github.com/omacom/omarchy.git \"$HOME/HyprlandStudio-Rices/omarchy\" && cd \"$HOME/HyprlandStudio-Rices/omarchy\" && echo 'Review install.sh then run ./install.sh to apply Omarchy'"
-    }
-  },
-  {
-    "id": "noctalia-shell",
-    "name": "Noctalia Shell",
-    "author": "noctalia-dev",
-    "repo": "noctalia-dev/noctalia",
-    "stars": 2500,
-    "shell_engine": "Quickshell (QML)",
-    "category": "Modular Shell",
-    "tagline": "Sleek, plugin-extensible Quickshell desktop environment for Hyprland, Niri & Sway.",
-    "description": "A refined dark-glass Quickshell desktop shell combining status bar, app launcher, control center, lockscreen, wallpaper switcher, and a growing plugin ecosystem — clean, lightweight, and distro-agnostic.",
-    "highlights": [
-      "Unified bar, control center, launcher & lockscreen in Quickshell",
-      "Plugin system for calendars, media, monitors & custom widgets",
-      "Cross-compositor support (Hyprland, Niri, Sway)",
-      "Clean Arch AUR & NixOS flake support"
+    "native_distros": [
+      "arch",
+      "nixos",
+      "fedora"
     ],
-    "tags": ["Quickshell", "Multi-Distro", "NixOS Flake", "Minimal"],
-    "palette": ["#0c0e14", "#171b26", "#7aa2f7", "#bb9af7"],
-    "bar_style": "floating",
-    "native_distros": ["arch", "nixos", "fedora"],
-    "dependencies": ["hyprland", "quickshell", "wl-clipboard", "grim", "slurp", "wireplumber", "brightnessctl", "git"],
-    "default_command": "git clone --depth=1 https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\" && echo 'Cloned Noctalia Shell! Launch with: qs -c noctalia-shell'",
+    "dependencies": [
+      "hyprland",
+      "wireplumber",
+      "brightnessctl",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "git"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/Jas-SinghFSU/HyprPanel.git \"$HOME/HyprlandStudio-Rices/HyprPanel\" && cd \"$HOME/HyprlandStudio-Rices/HyprPanel\" && echo 'Cloned HyprPanel! Run meson setup build && meson compile -C build && meson install -C build'",
     "distro_commands": {
-      "arch": "if command -v paru >/dev/null 2>&1; then paru -S --needed noctalia-shell; elif command -v yay >/dev/null 2>&1; then yay -S --needed noctalia-shell; else git clone --depth=1 https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\"; fi",
-      "nixos": "nix flake show github:noctalia-dev/noctalia && echo 'Add github:noctalia-dev/noctalia to your NixOS flake inputs!'"
-    }
+      "arch": "if command -v paru >/dev/null 2>&1; then paru -S --needed ags-hyprpanel-git; elif command -v yay >/dev/null 2>&1; then yay -S --needed ags-hyprpanel-git; else echo 'Install paru or yay to install ags-hyprpanel-git from AUR'; fi",
+      "nixos": "nix flake show github:Jas-SinghFSU/HyprPanel && echo 'Add HyprPanel overlay to your NixOS/Home Manager flake!'"
+    },
+    "preview_images": [
+      "https://raw.githubusercontent.com/Jas-SinghFSU/HyprPanel/master/assets/hp1.png",
+      "https://raw.githubusercontent.com/Jas-SinghFSU/HyprPanel/master/assets/hp2.png",
+      "https://opengraph.githubassets.com/1/Jas-SinghFSU/HyprPanel"
+    ]
   },
   {
     "id": "linuxmobile-hyprland",
     "name": "Linuxmobile Hyprland Dots",
     "author": "linuxmobile",
     "repo": "linuxmobile/hyprland-dots",
-    "stars": 1700,
+    "stars": 1697,
     "shell_engine": "Waybar + Minimal Stack",
     "category": "Soft Minimalist",
     "tagline": "Harmonizing Hyprland's tiling logic with a calm, soft-spoken minimalist aesthetic.",
@@ -283,20 +590,51 @@
       "Lightweight with minimal background RAM overhead",
       "Great starting template for custom rices on any distro"
     ],
-    "tags": ["Waybar", "Minimal", "Multi-Distro"],
-    "palette": ["#16161e", "#1f2335", "#e0af68", "#7dcfff"],
+    "tags": [
+      "Waybar",
+      "Minimal",
+      "Multi-Distro"
+    ],
+    "palette": [
+      "#16161e",
+      "#1f2335",
+      "#e0af68",
+      "#7dcfff"
+    ],
     "bar_style": "floating",
-    "native_distros": ["arch", "nixos", "fedora", "gentoo", "opensuse", "debian", "void"],
-    "dependencies": ["hyprland", "waybar", "wofi", "kitty", "swaync", "wl-clipboard", "grim", "slurp", "git"],
+    "native_distros": [
+      "arch",
+      "nixos",
+      "fedora",
+      "gentoo",
+      "opensuse",
+      "debian",
+      "void"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "wofi",
+      "kitty",
+      "swaync",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "git"
+    ],
     "default_command": "git clone --depth=1 https://github.com/linuxmobile/hyprland-dots.git \"$HOME/HyprlandStudio-Rices/linuxmobile-hyprland-dots\" && ls -la \"$HOME/HyprlandStudio-Rices/linuxmobile-hyprland-dots\"",
-    "distro_commands": {}
+    "distro_commands": {},
+    "preview_images": [
+      "https://raw.githubusercontent.com/linuxmobile/hyprland-dots/Sakura/assets/r-unixporn.webp",
+      "https://opengraph.githubassets.com/1/linuxmobile/hyprland-dots"
+    ]
   },
   {
     "id": "hyprland-material-you",
     "name": "Hyprland Material You",
     "author": "koeqaife",
     "repo": "koeqaife/hyprland-material-you",
-    "stars": 1600,
+    "stars": 1567,
     "shell_engine": "Waybar + Material You",
     "category": "Dynamic Color Rice",
     "tagline": "Android Material You dynamic color generation extracted live from your wallpaper.",
@@ -307,46 +645,47 @@
       "Smooth animations & rounded card geometry",
       "Built-in installer script"
     ],
-    "tags": ["Waybar", "Material You", "Animations"],
-    "palette": ["#141218", "#211f26", "#d0bcff", "#ccc2dc"],
-    "bar_style": "floating",
-    "native_distros": ["arch", "fedora"],
-    "dependencies": ["hyprland", "waybar", "rofi", "kitty", "swww", "swaync", "wl-clipboard", "cliphist", "grim", "slurp", "git"],
-    "default_command": "git clone --depth=1 https://github.com/koeqaife/hyprland-material-you.git \"$HOME/HyprlandStudio-Rices/hyprland-material-you\" && cd \"$HOME/HyprlandStudio-Rices/hyprland-material-you\" && ./install.sh",
-    "distro_commands": {}
-  },
-  {
-    "id": "fufexan-nixos-dots",
-    "name": "Fufexan's NixOS Hyprland Flake",
-    "author": "fufexan",
-    "repo": "fufexan/dotfiles",
-    "stars": 1200,
-    "shell_engine": "NixOS Flake + Home Manager",
-    "category": "NixOS Gold Standard",
-    "tagline": "Modular declarative NixOS & Home Manager Hyprland configuration by a Hyprland/Nix maintainer.",
-    "description": "Widely regarded as the cleanest reference architecture for declarative Hyprland on NixOS — featuring Home Manager modules, Wayland portals, GPU tuning, PipeWire, and reproducible theming.",
-    "highlights": [
-      "Maintained by a core Hyprland Nix packaging contributor",
-      "100% declarative NixOS + Home Manager Flake design",
-      "Cleanly split system, home, compositor & theme modules",
-      "Ideal blueprint for reproducible multi-machine NixOS setups"
+    "tags": [
+      "Waybar",
+      "Material You",
+      "Animations"
     ],
-    "tags": ["NixOS Flake", "Minimal", "Waybar"],
-    "palette": ["#11151c", "#1b2230", "#7aa2f7", "#73daca"],
-    "bar_style": "top",
-    "native_distros": ["nixos"],
-    "dependencies": ["hyprland", "waybar", "kitty", "wl-clipboard", "grim", "slurp", "git"],
-    "default_command": "git clone --depth=1 https://github.com/fufexan/dotfiles.git \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && ls -la",
-    "distro_commands": {
-      "nixos": "git clone --depth=1 https://github.com/fufexan/dotfiles.git \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && nix flake metadata"
-    }
+    "palette": [
+      "#141218",
+      "#211f26",
+      "#d0bcff",
+      "#ccc2dc"
+    ],
+    "bar_style": "floating",
+    "native_distros": [
+      "arch",
+      "fedora"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "rofi",
+      "kitty",
+      "swww",
+      "swaync",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "git"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/koeqaife/hyprland-material-you.git \"$HOME/HyprlandStudio-Rices/hyprland-material-you\" && cd \"$HOME/HyprlandStudio-Rices/hyprland-material-you\" && ./install.sh",
+    "distro_commands": {},
+    "preview_images": [
+      "https://opengraph.githubassets.com/1/koeqaife/hyprland-material-you"
+    ]
   },
   {
     "id": "axenide-ax-shell",
     "name": "Ax-Shell (Dynamic Notch)",
     "author": "Axenide",
     "repo": "Axenide/Ax-Shell",
-    "stars": 1100,
+    "stars": 1559,
     "shell_engine": "Fabric (Python GTK)",
     "category": "Dynamic Island Shell",
     "tagline": "Hackable Python/Fabric Hyprland shell with macOS-inspired interactive notch & pill widgets.",
@@ -357,20 +696,95 @@
       "Built-in Kanban, wallpaper picker, power menu & OSD",
       "One-line installer script"
     ],
-    "tags": ["AGS / Fabric", "Modern", "Animations"],
-    "palette": ["#0f0f15", "#1c1c28", "#ff6e9c", "#64d2ff"],
+    "tags": [
+      "AGS / Fabric",
+      "Modern",
+      "Animations"
+    ],
+    "palette": [
+      "#0f0f15",
+      "#1c1c28",
+      "#ff6e9c",
+      "#64d2ff"
+    ],
     "bar_style": "island",
-    "native_distros": ["arch", "fedora"],
-    "dependencies": ["hyprland", "kitty", "wl-clipboard", "cliphist", "grim", "slurp", "brightnessctl", "git", "curl"],
+    "native_distros": [
+      "arch",
+      "fedora"
+    ],
+    "dependencies": [
+      "hyprland",
+      "kitty",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "brightnessctl",
+      "git",
+      "curl"
+    ],
     "default_command": "curl -fsSL https://raw.githubusercontent.com/Axenide/Ax-Shell/main/install.sh | bash",
-    "distro_commands": {}
+    "distro_commands": {},
+    "preview_images": [
+      "https://raw.githubusercontent.com/Axenide/Ax-Shell/main/assets/cover.png",
+      "https://opengraph.githubassets.com/1/Axenide/Ax-Shell"
+    ]
+  },
+  {
+    "id": "fufexan-nixos-dots",
+    "name": "Fufexan's NixOS Hyprland Flake",
+    "author": "fufexan",
+    "repo": "fufexan/dotfiles",
+    "stars": 1163,
+    "shell_engine": "NixOS Flake + Home Manager",
+    "category": "NixOS Gold Standard",
+    "tagline": "Modular declarative NixOS & Home Manager Hyprland configuration by a Hyprland/Nix maintainer.",
+    "description": "Widely regarded as the cleanest reference architecture for declarative Hyprland on NixOS \u2014 featuring Home Manager modules, Wayland portals, GPU tuning, PipeWire, and reproducible theming.",
+    "highlights": [
+      "Maintained by a core Hyprland Nix packaging contributor",
+      "100% declarative NixOS + Home Manager Flake design",
+      "Cleanly split system, home, compositor & theme modules",
+      "Ideal blueprint for reproducible multi-machine NixOS setups"
+    ],
+    "tags": [
+      "NixOS Flake",
+      "Minimal",
+      "Waybar"
+    ],
+    "palette": [
+      "#11151c",
+      "#1b2230",
+      "#7aa2f7",
+      "#73daca"
+    ],
+    "bar_style": "top",
+    "native_distros": [
+      "nixos"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "kitty",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "git"
+    ],
+    "default_command": "git clone --depth=1 https://github.com/fufexan/dotfiles.git \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && ls -la",
+    "distro_commands": {
+      "nixos": "git clone --depth=1 https://github.com/fufexan/dotfiles.git \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/fufexan-dotfiles\" && nix flake metadata"
+    },
+    "preview_images": [
+      "https://github.com/user-attachments/assets/97f033ba-408e-4463-bf86-1d9729b3689c",
+      "https://opengraph.githubassets.com/1/fufexan/dotfiles"
+    ]
   },
   {
     "id": "soldoestech-hyprv4",
     "name": "SolDoesTech HyprV4",
     "author": "SolDoesTech",
     "repo": "SolDoesTech/HyprV4",
-    "stars": 600,
+    "stars": 543,
     "shell_engine": "Waybar + Wofi",
     "category": "Beginner Friendly",
     "tagline": "Classic beginner-friendly Hyprland rice with clean dark glass Waybar, Wofi & light/dark toggle.",
@@ -381,12 +795,41 @@
       "Lightweight Waybar + Wofi + Kitty + SwayNC stack",
       "Easy to customize on Arch, Fedora, Gentoo or Void"
     ],
-    "tags": ["Waybar", "Minimal", "Multi-Distro"],
-    "palette": ["#111318", "#1e222a", "#61afef", "#c678dd"],
+    "tags": [
+      "Waybar",
+      "Minimal",
+      "Multi-Distro"
+    ],
+    "palette": [
+      "#111318",
+      "#1e222a",
+      "#61afef",
+      "#c678dd"
+    ],
     "bar_style": "floating",
-    "native_distros": ["arch", "fedora", "opensuse", "gentoo"],
-    "dependencies": ["hyprland", "waybar", "wofi", "kitty", "swww", "swaync", "wl-clipboard", "grim", "slurp", "thunar", "git"],
+    "native_distros": [
+      "arch",
+      "fedora",
+      "opensuse",
+      "gentoo"
+    ],
+    "dependencies": [
+      "hyprland",
+      "waybar",
+      "wofi",
+      "kitty",
+      "swww",
+      "swaync",
+      "wl-clipboard",
+      "grim",
+      "slurp",
+      "thunar",
+      "git"
+    ],
     "default_command": "git clone --depth=1 https://github.com/SolDoesTech/HyprV4.git \"$HOME/HyprlandStudio-Rices/HyprV4\" && cd \"$HOME/HyprlandStudio-Rices/HyprV4\" && chmod +x set-hypr && ./set-hypr",
-    "distro_commands": {}
+    "distro_commands": {},
+    "preview_images": [
+      "https://opengraph.githubassets.com/1/SolDoesTech/HyprV4"
+    ]
   }
 ]

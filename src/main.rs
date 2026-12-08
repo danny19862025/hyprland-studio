@@ -272,6 +272,11 @@ mod tests {
             assert!(r.repo.contains('/'), "Invalid repo format: {}", r.repo);
             assert!(r.stars >= 500, "Unexpected low star count on {}", r.id);
             assert!(!r.dependencies.is_empty(), "No deps listed for {}", r.id);
+            assert!(
+                !r.preview_candidates().is_empty(),
+                "No preview URLs for {}",
+                r.id
+            );
             // Verify per-distro script builds cleanly for NixOS, Arch, Fedora, Gentoo
             for d in [Distro::Arch, Distro::NixOS, Distro::Fedora, Distro::Gentoo] {
                 let script = r.build_install_script(d, Some("yay"), true);

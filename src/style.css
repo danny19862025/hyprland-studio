@@ -219,6 +219,25 @@ window.hyprland-studio.cosmic {
     background-color: #070c18;
 }
 
+.cosmic .preview-frame {
+    border-radius: 14px;
+    border: 1px solid alpha(#9ed6ff, 0.22);
+    background-color: #070c18;
+}
+
+.cosmic .preview-click-btn {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cosmic .preview-click-btn:hover {
+    background: transparent;
+    border: none;
+    opacity: 0.94;
+}
+
 .cosmic progressbar trough {
     background-color: alpha(#9ebef0, 0.12);
     border-radius: 999px;

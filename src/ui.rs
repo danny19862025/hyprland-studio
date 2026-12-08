@@ -508,8 +508,8 @@ fn build_compact_spotlight_card(
     let card = padded_vbox(14, 10);
     card.add_css_class("glass-card");
 
-    let mock = preview::desktop_mockup(rice.palette.clone(), rice.bar_style.clone(), 12.0, 220, 122);
-    card.append(&mock);
+    let thumb = build_live_repo_thumbnail(state.clone(), rice, 220, 126);
+    card.append(&thumb);
 
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let name = gtk::Label::new(Some(&rice.name));
@@ -530,8 +530,17 @@ fn build_compact_spotlight_card(
     tag.set_vexpand(true);
     card.append(&tag);
 
-    let btn = gtk::Button::with_label("⚡ One-Click Rice");
+    let btns = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let preview_btn = gtk::Button::with_label("Preview");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        preview_btn.connect_clicked(move |_| show_repo_preview_dialog(state.clone(), rice.clone()));
+    }
+
+    let btn = gtk::Button::with_label("⚡ 1-Click Rice");
     btn.add_css_class("suggested-action");
+    btn.set_hexpand(true);
     {
         let state = state.clone();
         let rice = rice.clone();
@@ -554,7 +563,9 @@ fn build_compact_spotlight_card(
             );
         });
     }
-    card.append(&btn);
+    btns.append(&preview_btn);
+    btns.append(&btn);
+    card.append(&btns);
     card
 }
 
@@ -762,11 +773,11 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     inner.set_margin_end(14);
     inner.set_hexpand(true);
 
-    // Left live preview mockup
+    // Left live screenshot thumbnail (Cairo mockup placeholder -> crossfades to real GitHub screenshot)
     let left_col = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let mock = preview::desktop_mockup(rice.palette.clone(), rice.bar_style.clone(), 12.0, 236, 144);
-    mock.set_hexpand(false);
-    left_col.append(&mock);
+    let thumb = build_live_repo_thumbnail(state.clone(), rice, 244, 146);
+    thumb.set_hexpand(false);
+    left_col.append(&thumb);
 
     let repo_lbl = gtk::Label::new(Some(&rice.repo));
     repo_lbl.add_css_class("caption");
@@ -864,6 +875,16 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
         });
     }
 
+    let preview_repo_btn = gtk::Button::with_label("Preview Repo");
+    preview_repo_btn.add_css_class("cyan-btn");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        preview_repo_btn.connect_clicked(move |_| {
+            show_repo_preview_dialog(state.clone(), rice.clone());
+        });
+    }
+
     let copy_btn = gtk::Button::with_label("Copy Install Plan");
     {
         let state = state.clone();
@@ -889,6 +910,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     }
 
     actions.append(&one_click_btn);
+    actions.append(&preview_repo_btn);
     actions.append(&copy_btn);
     actions.append(&open_btn);
     right_col.append(&actions);
@@ -1807,6 +1829,493 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
     btns.append(&cancel);
     btns.append(&confirm);
     root.append(&btns);
+    dialog.set_child(Some(&root));
+    dialog.present();
+}
+
+fn build_live_repo_thumbnail(
+    state: Rc<AppState>,
+    rice: &GithubRice,
+    width: i32,
+    height: i32,
+) -> gtk::Button {
+    let stack = gtk::Stack::new();
+    stack.set_transition_type(gtk::StackTransitionType::Crossfade);
+    stack.set_transition_duration(220);
+    stack.set_size_request(width, height);
+    stack.set_overflow(gtk::Overflow::Hidden);
+    stack.add_css_class("preview-frame");
+
+    let mock = preview::desktop_mockup(
+        rice.palette.clone(),
+        rice.bar_style.clone(),
+        12.0,
+        width,
+        height,
+    );
+    stack.add_named(&mock, Some("mock"));
+
+    let pic = gtk::Picture::new();
+    pic.set_size_request(width, height);
+    pic.set_can_shrink(true);
+    pic.set_content_fit(gtk::ContentFit::Cover);
+    stack.add_named(&pic, Some("real"));
+    stack.set_visible_child_name("mock");
+
+    // Load cached/live real GitHub preview screenshot in background
+    let candidates = rice.preview_candidates();
+    let (tx, rx) = mpsc::channel::<Option<std::path::PathBuf>>();
+    std::thread::spawn(move || {
+        let found = catalog::fetch_first_preview_image(&candidates).map(|(_, p)| p);
+        let _ = tx.send(found);
+    });
+
+    let stack_weak = stack.downgrade();
+    let pic_weak = pic.downgrade();
+    glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
+        let (Some(st), Some(p)) = (stack_weak.upgrade(), pic_weak.upgrade()) else {
+            return glib::ControlFlow::Break;
+        };
+        match rx.try_recv() {
+            Ok(Some(path)) => {
+                if let Ok(tex) = gdk::Texture::from_filename(&path) {
+                    p.set_paintable(Some(&tex));
+                    st.set_visible_child_name("real");
+                }
+                glib::ControlFlow::Break
+            }
+            Ok(None) | Err(mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
+            Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+        }
+    });
+
+    let btn = gtk::Button::new();
+    btn.add_css_class("preview-click-btn");
+    btn.set_tooltip_text(Some("Click to open full GitHub repository preview (screenshots, README & files)"));
+    btn.set_child(Some(&stack));
+    {
+        let rice = rice.clone();
+        btn.connect_clicked(move |_| show_repo_preview_dialog(state.clone(), rice.clone()));
+    }
+    btn
+}
+
+fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
+    let target = state.selected_distro.get();
+    let dialog = gtk::Window::builder()
+        .transient_for(&state.window)
+        .modal(true)
+        .title(&format!("Repo Preview — {}", rice.name))
+        .default_width(960)
+        .default_height(740)
+        .build();
+    dialog.add_css_class("hyprland-studio");
+    dialog.add_css_class(if state.window.has_css_class("daylight") {
+        "daylight"
+    } else {
+        "cosmic"
+    });
+
+    let root = padded_vbox(16, 12);
+
+    // Header row
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let title_col = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    title_col.set_hexpand(true);
+    let title_lbl = gtk::Label::new(Some(&rice.name));
+    title_lbl.add_css_class("section-title");
+    title_lbl.set_xalign(0.0);
+    let repo_lbl = gtk::Label::new(Some(&format!(
+        "{}  ·  {}  ·  {}",
+        rice.repo,
+        rice.shell_engine,
+        rice.compat_label(target)
+    )));
+    repo_lbl.add_css_class("caption");
+    repo_lbl.add_css_class("mono-code");
+    repo_lbl.set_xalign(0.0);
+    title_col.append(&title_lbl);
+    title_col.append(&repo_lbl);
+
+    let refresh_btn = gtk::Button::with_label("↻ Refresh");
+    head.append(&title_col);
+    head.append(&refresh_btn);
+    root.append(&head);
+
+    // Live metadata pills row
+    let meta_flow = gtk::FlowBox::new();
+    meta_flow.set_selection_mode(gtk::SelectionMode::None);
+    meta_flow.set_row_spacing(6);
+    meta_flow.set_column_spacing(6);
+    meta_flow.set_max_children_per_line(10);
+    let loading_pill = gtk::Label::new(Some("Loading live GitHub repository metadata…"));
+    loading_pill.add_css_class("cyan-pill");
+    meta_flow.insert(&loading_pill, -1);
+    root.append(&meta_flow);
+
+    // Screenshot gallery viewer
+    let gallery_card = padded_vbox(10, 8);
+    gallery_card.add_css_class("glass-card");
+
+    let img_stack = gtk::Stack::new();
+    img_stack.set_transition_type(gtk::StackTransitionType::Crossfade);
+    img_stack.set_size_request(560, 265);
+    img_stack.set_overflow(gtk::Overflow::Hidden);
+    img_stack.add_css_class("preview-frame");
+
+    let fallback_mock = preview::desktop_mockup(
+        rice.palette.clone(),
+        rice.bar_style.clone(),
+        12.0,
+        560,
+        265,
+    );
+    img_stack.add_named(&fallback_mock, Some("mock"));
+
+    let hero_pic = gtk::Picture::new();
+    hero_pic.set_size_request(560, 265);
+    hero_pic.set_can_shrink(true);
+    hero_pic.set_content_fit(gtk::ContentFit::Contain);
+    img_stack.add_named(&hero_pic, Some("real"));
+    img_stack.set_visible_child_name("mock");
+    gallery_card.append(&img_stack);
+
+    let nav_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let prev_btn = gtk::Button::with_label("◀ Prev");
+    let next_btn = gtk::Button::with_label("Next ▶");
+    let img_caption = gtk::Label::new(Some("Loading screenshot preview…"));
+    img_caption.add_css_class("caption");
+    img_caption.set_hexpand(true);
+    img_caption.set_xalign(0.5);
+    img_caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+    nav_row.append(&prev_btn);
+    nav_row.append(&img_caption);
+    nav_row.append(&next_btn);
+    gallery_card.append(&nav_row);
+    root.append(&gallery_card);
+
+    let gallery_urls = Rc::new(RefCell::new(rice.preview_candidates()));
+    let gallery_idx = Rc::new(Cell::new(0usize));
+
+    let load_gallery_index: Rc<dyn Fn(usize)> = {
+        let gallery_urls = gallery_urls.clone();
+        let gallery_idx = gallery_idx.clone();
+        let img_stack = img_stack.clone();
+        let hero_pic = hero_pic.clone();
+        let img_caption = img_caption.clone();
+        let prev_btn = prev_btn.clone();
+        let next_btn = next_btn.clone();
+        Rc::new(move |idx: usize| {
+            let urls = gallery_urls.borrow().clone();
+            let total = urls.len();
+            if total == 0 {
+                img_caption.set_text("No external preview images — showing vector mockup");
+                prev_btn.set_sensitive(false);
+                next_btn.set_sensitive(false);
+                return;
+            }
+            let idx = idx % total;
+            gallery_idx.set(idx);
+            prev_btn.set_sensitive(total > 1);
+            next_btn.set_sensitive(total > 1);
+            let url = urls[idx].clone();
+            img_caption.set_text(&format!("Preview {}/{} · Loading…", idx + 1, total));
+
+            let (tx, rx) = mpsc::channel::<Result<std::path::PathBuf, String>>();
+            let url_bg = url.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(catalog::fetch_cached_image(&url_bg));
+            });
+
+            let st_w = img_stack.downgrade();
+            let pic_w = hero_pic.downgrade();
+            let cap_w = img_caption.downgrade();
+            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+                let (Some(st), Some(p), Some(cap)) =
+                    (st_w.upgrade(), pic_w.upgrade(), cap_w.upgrade())
+                else {
+                    return glib::ControlFlow::Break;
+                };
+                match rx.try_recv() {
+                    Ok(Ok(path)) => {
+                        if let Ok(tex) = gdk::Texture::from_filename(&path) {
+                            p.set_paintable(Some(&tex));
+                            st.set_visible_child_name("real");
+                            cap.set_text(&format!("Preview {}/{} · {}", idx + 1, total, url));
+                        } else {
+                            st.set_visible_child_name("mock");
+                            cap.set_text(&format!("Preview {}/{} unavailable (showing mockup)", idx + 1, total));
+                        }
+                        glib::ControlFlow::Break
+                    }
+                    Ok(Err(_)) | Err(mpsc::TryRecvError::Disconnected) => {
+                        st.set_visible_child_name("mock");
+                        cap.set_text(&format!("Preview {}/{} unavailable offline (showing mockup)", idx + 1, total));
+                        glib::ControlFlow::Break
+                    }
+                    Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                }
+            });
+        })
+    };
+
+    {
+        let load = load_gallery_index.clone();
+        let idx = gallery_idx.clone();
+        let urls = gallery_urls.clone();
+        prev_btn.connect_clicked(move |_| {
+            let len = urls.borrow().len().max(1);
+            let cur = idx.get();
+            load((cur + len - 1) % len);
+        });
+    }
+    {
+        let load = load_gallery_index.clone();
+        let idx = gallery_idx.clone();
+        next_btn.connect_clicked(move |_| {
+            load(idx.get() + 1);
+        });
+    }
+    load_gallery_index(0);
+
+    // 3 Tabs: README, Repo Files, Distro Install Plan
+    let notebook = gtk::Notebook::new();
+    notebook.set_vexpand(true);
+
+    let readme_tv = gtk::TextView::new();
+    readme_tv.set_editable(false);
+    readme_tv.set_monospace(true);
+    readme_tv.set_wrap_mode(gtk::WrapMode::WordChar);
+    readme_tv.set_left_margin(12);
+    readme_tv.set_right_margin(12);
+    readme_tv.set_top_margin(10);
+    readme_tv.set_bottom_margin(10);
+    readme_tv.add_css_class("mono-code");
+    readme_tv.buffer().set_text("Fetching README.md from GitHub…");
+    let readme_sc = gtk::ScrolledWindow::new();
+    readme_sc.set_vexpand(true);
+    readme_sc.add_css_class("code-frame");
+    readme_sc.set_child(Some(&readme_tv));
+    notebook.append_page(&readme_sc, Some(&gtk::Label::new(Some("README"))));
+
+    let files_box = padded_vbox(10, 4);
+    let files_loading = gtk::Label::new(Some("Fetching repository file tree…"));
+    files_loading.add_css_class("dim-label");
+    files_loading.set_xalign(0.0);
+    files_box.append(&files_loading);
+    let files_sc = scrolled_page();
+    files_sc.add_css_class("code-frame");
+    files_sc.set_child(Some(&files_box));
+    notebook.append_page(&files_sc, Some(&gtk::Label::new(Some("Repository Files"))));
+
+    let install_script = rice.build_install_script(target, state.profile.aur_helper.as_deref(), true);
+    let plan_view = code_view(&install_script, 180);
+    plan_view.set_vexpand(true);
+    notebook.append_page(
+        &plan_view,
+        Some(&gtk::Label::new(Some(&format!(
+            "Install Plan ({})",
+            target.short_name()
+        )))),
+    );
+    root.append(&notebook);
+
+    // Loader function for live repo metadata, files & README
+    let load_repo_data: Rc<dyn Fn(bool)> = {
+        let rice = rice.clone();
+        let meta_flow = meta_flow.clone();
+        let readme_tv = readme_tv.clone();
+        let files_box = files_box.clone();
+        let state = state.clone();
+        Rc::new(move |force: bool| {
+            let (tx, rx) = mpsc::channel::<Result<catalog::RepoPreviewData, String>>();
+            let rice_bg = rice.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(catalog::fetch_repo_preview(&rice_bg, force));
+            });
+
+            let mf_w = meta_flow.downgrade();
+            let rt_w = readme_tv.downgrade();
+            let fb_w = files_box.downgrade();
+            let rice_id = rice.id.clone();
+            let rice_desc = rice.description.clone();
+            let rice_highlights = rice.highlights.clone();
+            let state = state.clone();
+            glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
+                let (Some(mf), Some(rt), Some(fb)) = (mf_w.upgrade(), rt_w.upgrade(), fb_w.upgrade())
+                else {
+                    return glib::ControlFlow::Break;
+                };
+                match rx.try_recv() {
+                    Ok(Ok(data)) => {
+                        while let Some(c) = mf.first_child() {
+                            mf.remove(&c);
+                        }
+                        let pills = [
+                            (format!("★ {}", data.stars), "star-pill"),
+                            (format!("⑂ {} forks", data.forks), "cyan-pill"),
+                            (data.language.clone(), "violet-pill"),
+                            (format!("License: {}", data.license), "tag-chip"),
+                            (format!("Branch: {}", data.default_branch), "tag-chip"),
+                            (format!("Updated: {}", data.updated_at), "ok-pill"),
+                        ];
+                        for (txt, cls) in pills {
+                            let l = gtk::Label::new(Some(&txt));
+                            l.add_css_class(cls);
+                            mf.insert(&l, -1);
+                        }
+                        for topic in data.topics.iter().take(6) {
+                            let t = gtk::Label::new(Some(&format!("#{topic}")));
+                            t.add_css_class("tag-chip");
+                            mf.insert(&t, -1);
+                        }
+
+                        // Sync refreshed star count back into catalog state
+                        for r in state.github_rices.borrow_mut().iter_mut() {
+                            if r.id == rice_id {
+                                r.stars = data.stars;
+                            }
+                        }
+
+                        // Populate README
+                        let mut readme_header = format!("{}\n", data.description);
+                        if !data.homepage.is_empty() {
+                            readme_header.push_str(&format!("Homepage: {}\n", data.homepage));
+                        }
+                        readme_header.push_str("────────────────────────────────────────────────────\n\n");
+                        readme_header.push_str(&data.readme_text);
+                        rt.buffer().set_text(&readme_header);
+
+                        // Populate top-level repository files
+                        clear_box(&fb);
+                        if data.files.is_empty() {
+                            let empty = gtk::Label::new(Some("No top-level files returned by GitHub API."));
+                            empty.add_css_class("dim-label");
+                            empty.set_xalign(0.0);
+                            fb.append(&empty);
+                        } else {
+                            for entry in &data.files {
+                                let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+                                let icon = if entry.kind == "dir" { "📁" } else { "📄" };
+                                let name = gtk::Label::new(Some(&format!("{icon}  {}", entry.name)));
+                                name.add_css_class("mono-code");
+                                name.set_xalign(0.0);
+                                name.set_hexpand(true);
+                                let size_txt = if entry.kind == "dir" {
+                                    "directory".to_string()
+                                } else {
+                                    engine::format_bytes(entry.size)
+                                };
+                                let size_lbl = gtk::Label::new(Some(&size_txt));
+                                size_lbl.add_css_class("caption");
+                                row.append(&name);
+                                row.append(&size_lbl);
+                                fb.append(&row);
+                            }
+                        }
+                        glib::ControlFlow::Break
+                    }
+                    Ok(Err(e)) => {
+                        while let Some(c) = mf.first_child() {
+                            mf.remove(&c);
+                        }
+                        let err_pill = gtk::Label::new(Some(&format!(
+                            "Offline / API unavailable ({e}) — showing bundled info"
+                        )));
+                        err_pill.add_css_class("warn-pill");
+                        mf.insert(&err_pill, -1);
+                        rt.buffer().set_text(&format!(
+                            "{}\n\nHighlights:\n{}\n\n(Connect to the internet to fetch the full live README and file tree.)",
+                            rice_desc,
+                            rice_highlights
+                                .iter()
+                                .map(|h| format!("• {h}"))
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        ));
+                        clear_box(&fb);
+                        let lbl = gtk::Label::new(Some("Repository file tree requires internet access."));
+                        lbl.add_css_class("dim-label");
+                        lbl.set_xalign(0.0);
+                        fb.append(&lbl);
+                        glib::ControlFlow::Break
+                    }
+                    Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    Err(mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
+                }
+            });
+        })
+    };
+
+    {
+        let load = load_repo_data.clone();
+        refresh_btn.connect_clicked(move |_| load(true));
+    }
+    load_repo_data(false);
+
+    // Footer buttons
+    let footer = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let gh_btn = gtk::Button::with_label("Open on GitHub ↗");
+    {
+        let url = rice.github_url();
+        let state = state.clone();
+        gh_btn.connect_clicked(move |_| {
+            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
+                copy_to_clipboard(&url);
+                state.toast(&format!("Copied GitHub URL: {url}"));
+            }
+        });
+    }
+
+    let copy_btn = gtk::Button::with_label("Copy Install Plan");
+    {
+        let state = state.clone();
+        let script = install_script.clone();
+        copy_btn.connect_clicked(move |_| {
+            copy_to_clipboard(&script);
+            state.toast("Copied install plan to clipboard!");
+        });
+    }
+
+    let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    spacer.set_hexpand(true);
+
+    let close_btn = gtk::Button::with_label("Close");
+    {
+        let dialog = dialog.clone();
+        close_btn.connect_clicked(move |_| dialog.close());
+    }
+
+    let rice_btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", target.short_name()));
+    rice_btn.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        let script = install_script.clone();
+        let dialog = dialog.clone();
+        rice_btn.connect_clicked(move |_| {
+            dialog.close();
+            show_script_review_dialog(
+                state.clone(),
+                &format!("One-Click Rice — {}", rice.name),
+                &format!(
+                    "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
+                    target.display_name(),
+                    rice.name
+                ),
+                &script,
+                true,
+            );
+        });
+    }
+
+    footer.append(&gh_btn);
+    footer.append(&copy_btn);
+    footer.append(&spacer);
+    footer.append(&close_btn);
+    footer.append(&rice_btn);
+    root.append(&footer);
+
     dialog.set_child(Some(&root));
     dialog.present();
 }
