@@ -60,13 +60,14 @@ fn main() -> ExitCode {
             println!("=== Top {} Curated GitHub Hyprland Rices ===", rices.len());
             for (i, r) in rices.iter().enumerate() {
                 println!(
-                    "{:>2}. {:<34} ★ {:<6} [{}] ({}) — native: {}",
+                    "{:>2}. {:<40} ★ {:<6} [{}] ({}) — native: {}{}",
                     i + 1,
                     r.name,
                     r.formatted_stars(),
                     r.shell_engine,
                     r.repo,
-                    r.native_distros.join(", ")
+                    r.native_distros.join(", "),
+                    if r.archived { "  [ARCHIVED]" } else { "" }
                 );
             }
             println!(
@@ -128,7 +129,10 @@ fn main() -> ExitCode {
                 .into_iter()
                 .map(String::from)
                 .collect();
-            let plan = distro::build_install_plan(target, &deps, Some("yay"));
+            let aur_helper = ["paru", "yay"]
+                .into_iter()
+                .find(|h| distro::command_exists(h));
+            let plan = distro::build_install_plan(target, &deps, aur_helper);
             println!(
                 "# Hyprland Studio Core Dependency Plan for {} ({})",
                 target.display_name(),
@@ -186,7 +190,7 @@ fn print_help() {
 USAGE:
   hyprland-studio                         Launch the GTK4 / Libadwaita desktop app
   hyprland-studio --detect [--json]       Inspect detected Linux distro, GPU & Hyprland readiness
-  hyprland-studio --list-rices            List all 15 curated GitHub rices + 6 instant built-in rices
+  hyprland-studio --list-rices            List all curated GitHub rices + instant built-in rices
   hyprland-studio --plan-deps [distro]    Print exact core dependency install command for a distro
                                        (arch, nixos, fedora, gentoo, opensuse, debian, ubuntu,
                                         void, alpine, solus, nix)
@@ -270,7 +274,7 @@ mod tests {
         for r in &rices {
             assert!(ids.insert(r.id.clone()), "Duplicate rice id: {}", r.id);
             assert!(r.repo.contains('/'), "Invalid repo format: {}", r.repo);
-            assert!(r.stars >= 500, "Unexpected low star count on {}", r.id);
+            assert!(r.stars >= 200, "Unexpected low star count on {}", r.id);
             assert!(!r.dependencies.is_empty(), "No deps listed for {}", r.id);
             assert!(
                 !r.preview_candidates().is_empty(),
@@ -281,6 +285,15 @@ mod tests {
             for d in [Distro::Arch, Distro::NixOS, Distro::Fedora, Distro::Gentoo] {
                 let script = r.build_install_script(d, Some("yay"), true);
                 assert!(script.contains("#!/usr/bin/env bash"));
+                // Every script must define the helpers it may call.
+                assert!(script.contains("hs_clone() {") && script.contains("hs_aur() {"));
+                // Raw `git clone` fails when re-run into an existing dir; use hs_clone.
+                let body = script.split("hs_aur() {").nth(1).unwrap();
+                assert!(
+                    !body.contains("git clone"),
+                    "{} uses raw git clone instead of hs_clone",
+                    r.id
+                );
             }
         }
         // JaKooLit must select distro-specific repo automatically
@@ -333,5 +346,147 @@ mod tests {
         assert!(engine::validate_rel_path("hypr/.git/config").is_err());
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "hyprland-studio-{name}-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn back_to_back_backups_never_share_an_id() {
+        let base = scratch("backup-ids");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
+        let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
+        let files = builtin_rices::render_builtin_files(rice, false, false);
+
+        // Two applies within the same second used to collide, so the second
+        // backup overwrote the first one's saved "original" with rice content.
+        let first = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
+        let second = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
+        assert_ne!(first.id, second.id);
+        assert_eq!(engine::list_backups(&bak).len(), 2);
+
+        engine::restore_backup(&cfg, &bak, &first.id).unwrap();
+        assert_eq!(fs::read(cfg.join("hypr/hyprland.conf")).unwrap(), b"original");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn apply_writes_through_symlinked_dotfiles() {
+        let base = scratch("symlink");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        let stow = base.join("dotfiles/hypr");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::create_dir_all(&stow).unwrap();
+        fs::write(stow.join("hyprland.conf"), b"stowed").unwrap();
+        std::os::unix::fs::symlink(stow.join("hyprland.conf"), cfg.join("hypr/hyprland.conf"))
+            .unwrap();
+
+        let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
+        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let meta = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
+
+        let link = cfg.join("hypr/hyprland.conf");
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_ne!(fs::read(stow.join("hyprland.conf")).unwrap(), b"stowed");
+
+        engine::restore_backup(&cfg, &bak, &meta.id).unwrap();
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read(stow.join("hyprland.conf")).unwrap(), b"stowed");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn arch_mappings_use_current_package_names() {
+        let deps: Vec<String> = ["rofi", "quickshell", "swww"].map(String::from).to_vec();
+        let shell = distro::build_install_plan(Distro::Arch, &deps, None).combined_shell();
+        assert!(shell.contains("pacman -Syu --needed -- awww quickshell rofi"), "{shell}");
+        assert!(!shell.contains("rofi-wayland") && !shell.contains("quickshell-git"));
+        assert_eq!(distro::resolve_package(Distro::NixOS, "rofi").package, "rofi");
+    }
+
+    #[test]
+    fn arch_aur_step_is_guarded_without_a_helper() {
+        let deps = vec!["wallust".to_string()];
+        let shell = distro::build_install_plan(Distro::Arch, &deps, None).combined_shell();
+        assert!(shell.contains("command -v paru") && shell.contains("skipping AUR packages"));
+    }
+
+    #[test]
+    fn hs_clone_is_safe_to_rerun() {
+        if !distro::command_exists("git") || !distro::command_exists("bash") {
+            return;
+        }
+        let base = scratch("hs-clone");
+        let origin = base.join("origin");
+        let run = |args: &[&str], cwd: &std::path::Path| {
+            assert!(std::process::Command::new("git")
+                .args(args)
+                .current_dir(cwd)
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@t")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@t")
+                .status()
+                .unwrap()
+                .success());
+        };
+        fs::create_dir_all(&origin).unwrap();
+        run(&["init", "-q"], &origin);
+        fs::write(origin.join("README"), "v1").unwrap();
+        run(&["add", "."], &origin);
+        run(&["commit", "-qm", "v1"], &origin);
+
+        let script = format!(
+            "set -euo pipefail\n{}\nhs_clone {o} {d} --depth=1\nhs_clone {o} {d} --depth=1\n\
+             mkdir -p {x} && touch {x}/f && ! hs_clone {o} {x}\n",
+            catalog::SCRIPT_HELPERS,
+            o = origin.display(),
+            d = base.join("dest").display(),
+            x = base.join("occupied").display(),
+        );
+        let ok = std::process::Command::new("bash")
+            .arg("-c")
+            .arg(script)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "hs_clone failed when re-run or did not refuse a non-git dir");
+        assert_eq!(fs::read_to_string(base.join("dest/README")).unwrap(), "v1");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn every_generated_script_is_valid_bash() {
+        if !distro::command_exists("bash") {
+            return;
+        }
+        for r in catalog::load_github_rices() {
+            for &d in Distro::ALL {
+                let script = r.build_install_script(d, None, true);
+                let out = std::process::Command::new("bash")
+                    .arg("-n")
+                    .arg("-c")
+                    .arg(&script)
+                    .output()
+                    .unwrap();
+                assert!(
+                    out.status.success(),
+                    "{} / {d:?} script has a syntax error: {}",
+                    r.id,
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+        }
     }
 }

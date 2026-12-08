@@ -590,6 +590,9 @@ pub fn is_dep_installed(id: &str) -> bool {
     if command_exists(spec.binary_check) {
         return true;
     }
+    if id == "swww" && command_exists("awww") {
+        return true;
+    }
     if id == "hyprland" && command_exists("hyprland") {
         return true;
     }
@@ -648,16 +651,20 @@ pub fn resolve_package(distro: Distro, dep_id: &str) -> PackageMapping {
                 PackageMapping::official("xdg-desktop-portal-hyprland")
             }
             "hyprpolkitagent" => PackageMapping::official("hyprpolkitagent"),
-            "rofi" => PackageMapping::official("rofi-wayland"),
-            "quickshell" => PackageMapping::extra("quickshell-git", "AUR"),
+            // rofi 2.x ships native Wayland support; rofi-wayland was dropped.
+            "rofi" => PackageMapping::official("rofi"),
+            "quickshell" => PackageMapping::official("quickshell"),
+            // swww was renamed upstream to awww; Arch only packages awww now.
+            "swww" => PackageMapping::official("awww"),
             "ags" => PackageMapping::extra("aylurs-gtk-shell", "AUR"),
-            "matugen" => PackageMapping::extra("matugen-bin", "AUR"),
+            "matugen" => PackageMapping::official("matugen"),
             "wallust" => PackageMapping::extra("wallust", "AUR"),
             "nerd-fonts" => PackageMapping::official("ttf-jetbrains-mono-nerd"),
             other => PackageMapping::official(other),
         },
         Distro::NixOS | Distro::NixUniversal => match dep_id {
-            "rofi" => PackageMapping::official("rofi-wayland"),
+            // nixpkgs merged rofi-wayland into rofi (25.11).
+            "rofi" => PackageMapping::official("rofi"),
             "nerd-fonts" => PackageMapping::official("nerd-fonts.jetbrains-mono"),
             other => PackageMapping::official(other),
         },
@@ -847,8 +854,17 @@ pub fn build_install_plan(
     let install_command = match distro {
         Distro::Arch => {
             if !extra.is_empty() {
-                let helper = aur_helper.unwrap_or("yay");
-                extra_command = Some(format!("{helper} -S --needed -- {}", extra.join(" ")));
+                let pkgs = extra.join(" ");
+                extra_command = Some(match aur_helper {
+                    Some(helper) => format!("{helper} -S --needed -- {pkgs}"),
+                    // Without a known helper, try paru/yay at run time instead of
+                    // aborting the whole `set -e` script on a missing `yay`.
+                    None => format!(
+                        "if command -v paru >/dev/null 2>&1; then paru -S --needed -- {pkgs}; \
+elif command -v yay >/dev/null 2>&1; then yay -S --needed -- {pkgs}; \
+else echo 'warning: no AUR helper found; skipping AUR packages: {pkgs}' >&2; fi"
+                    ),
+                });
                 if aur_helper.is_none() {
                     notes.push(
                         "AUR packages selected — install yay or paru if not yet installed."

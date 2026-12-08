@@ -272,8 +272,17 @@ fn build_ui(app: &adw::Application) {
     let backups_page = build_backups_page(state.clone());
 
     stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
-    stack.add_titled(&github_page, Some("github"), "GitHub Top Rices (15)");
-    stack.add_titled(&builtin_page, Some("builtin"), "Instant Rices (6)");
+    let github_count = state.github_rices.borrow().len();
+    stack.add_titled(
+        &github_page,
+        Some("github"),
+        &format!("GitHub Top Rices ({github_count})"),
+    );
+    stack.add_titled(
+        &builtin_page,
+        Some("builtin"),
+        &format!("Instant Rices ({})", builtin_rices::BUILTIN_RICES.len()),
+    );
     stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
     stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
 
@@ -417,7 +426,10 @@ fn build_overview_page(
                 });
             }
 
-            let explore_gh_btn = gtk::Button::with_label("★ Browse Top 15 GitHub Rices");
+            let explore_gh_btn = gtk::Button::with_label(&format!(
+                "★ Browse Top {} GitHub Rices",
+                state.github_rices.borrow().len()
+            ));
             explore_gh_btn.add_css_class("cyan-btn");
             {
                 let stack = stack.clone();
@@ -657,8 +669,8 @@ fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                         .cmp(&a.supports_distro_natively(target))
                         .then_with(|| b.stars.cmp(&a.stars))
                 }),
-                2 => rices.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
-                _ => rices.sort_by(|a, b| b.stars.cmp(&a.stars)),
+                2 => rices.sort_by_key(|r| r.name.to_lowercase()),
+                _ => rices.sort_by_key(|r| std::cmp::Reverse(r.stars)),
             }
 
             count_lbl.set_text(&format!(
@@ -810,6 +822,14 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     });
 
     header_row.append(&title);
+    if rice.archived {
+        let archived_pill = gtk::Label::new(Some("Archived"));
+        archived_pill.add_css_class("warn-pill");
+        archived_pill.set_tooltip_text(Some(
+            "The upstream repository is archived and no longer maintained.",
+        ));
+        header_row.append(&archived_pill);
+    }
     header_row.append(&stars_pill);
     header_row.append(&engine_pill);
     header_row.append(&compat_pill);
@@ -1683,7 +1703,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
     let dialog = gtk::Window::builder()
         .transient_for(&state.window)
         .modal(true)
-        .title(&format!("Review & Apply — {}", rice.name))
+        .title(format!("Review & Apply — {}", rice.name))
         .default_width(920)
         .default_height(640)
         .build();
@@ -1905,7 +1925,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     let dialog = gtk::Window::builder()
         .transient_for(&state.window)
         .modal(true)
-        .title(&format!("Repo Preview — {}", rice.name))
+        .title(format!("Repo Preview — {}", rice.name))
         .default_width(960)
         .default_height(740)
         .build();

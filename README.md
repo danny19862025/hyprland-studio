@@ -33,24 +33,38 @@ Hyprland Studio automatically detects your distribution from `/etc/os-release` a
 
 ## Included Hyprland Rices
 
-### Top 15 Most Starred & Popular GitHub Hyprland Projects
-Curated with live Cairo desktop mockups, filter chips (`Quickshell`, `Waybar`, `AGS / Fabric`, `Multi-Distro`, `NixOS Flake`, `Material You`, `Minimal`), distro-aware installers (e.g., JaKooLit automatically picks `Arch-Hyprland`, `Fedora-Hyprland`, `Debian-Hyprland`, `Ubuntu-Hyprland`, `OpenSuse-Hyprland`, or `NixOS-Hyprland`), and a live **Refresh Stars** button:
+### Top 25 Most Starred & Popular GitHub Hyprland Projects
+Curated with live Cairo desktop mockups, filter chips (`Quickshell`, `Waybar`, `AGS / Fabric`, `Multi-Distro`, `NixOS Flake`, `Material You`, `Minimal`), distro-aware installers (e.g., JaKooLit automatically picks `Arch-Hyprland`, `Fedora-Hyprland`, `Debian-Hyprland`, `Ubuntu-Hyprland`, `OpenSuse-Hyprland`, or `NixOS-Hyprland`), and a live **Refresh Stars** button. Star counts as of December 2026:
 
-1. **Illogical Impulse** (`end-4/dots-hyprland`) — ~16.8k ★
-2. **Caelestia Shell & Dots** (`caelestia-dots/shell`) — ~14.0k ★
-3. **The HyDE Project** (`HyDE-Project/HyDE`) — ~9.7k ★
-4. **ML4W Dotfiles** (`mylinuxforwork/dotfiles`) — ~5.1k ★
-5. **JaKooLit Hyprland-Dots** (`JaKooLit/Hyprland-Dots`) — ~4.6k ★
-6. **DankMaterialShell (DMS)** (`AvengeMedia/DankMaterialShell`) — ~4.3k ★
-7. **HyprPanel** (`Jas-SinghFSU/HyprPanel`) — ~4.0k ★
-8. **Aylur's Dotfiles** (`Aylur/dotfiles`) — ~3.1k ★
-9. **Omarchy** (`omacom/omarchy`) — ~3.0k ★
-10. **Noctalia Shell** (`noctalia-dev/noctalia`) — ~2.5k ★
-11. **Linuxmobile Hyprland Dots** (`linuxmobile/hyprland-dots`) — ~1.7k ★
-12. **Hyprland Material You** (`koeqaife/hyprland-material-you`) — ~1.6k ★
-13. **Fufexan's NixOS Flake** (`fufexan/dotfiles`) — ~1.2k ★
-14. **Ax-Shell** (`Axenide/Ax-Shell`) — ~1.1k ★
-15. **SolDoesTech HyprV4** (`SolDoesTech/HyprV4`) — ~600 ★
+1. **Omarchy** (`omacom/omarchy`) — ~48.3k ★ · Waybar + Curated Stack
+2. **Illogical Impulse (end-4)** (`end-4/dots-hyprland`) — ~16.8k ★ · Quickshell (QML)
+3. **Caelestia Shell & Dots** (`caelestia-dots/shell`) — ~13.7k ★ · Quickshell (QML)
+4. **Noctalia Shell** (`noctalia-dev/noctalia`) — ~12.6k ★ · Quickshell (QML)
+5. **The HyDE Project (Hyprdots)** (`HyDE-Project/HyDE`) — ~9.8k ★ · Waybar + Wallbash
+6. **Dux Shell (formerly DankMaterialShell)** (`duxlabs-dev/dux-shell`) — ~9.3k ★ · Quickshell + Go
+7. **Serpantinum** (`ilyamiro/serpantinum`) — ~8.0k ★ · Quickshell (QML)
+8. **ML4W Dotfiles (My Linux For Work)** (`mylinuxforwork/dotfiles`) — ~5.1k ★ · Waybar + GTK4 Apps
+9. **JaKooLit Hyprland-Dots** (`JaKooLit/Hyprland-Dots`) — ~3.6k ★ · Waybar + Wallust
+10. **Aylur's Dotfiles (AGS Creator)** (`Aylur/dotfiles`) — ~3.1k ★ · AGS / Astal (TS)
+11. **HyprPanel** (`Jas-SinghFSU/HyprPanel`) — ~2.2k ★ · AGS / Astal *(archived upstream)*
+12. **43PR Hyprland + Quickshell** (`43PR/dotfiles`) — ~2.1k ★ · Quickshell (QML)
+13. **Ambxst** (`Axenide/Ambxst`) — ~1.9k ★ · Quickshell (QML)
+14. **Linuxmobile Hyprland Dots** (`linuxmobile/hyprland-dots`) — ~1.7k ★ · Waybar + Minimal Stack *(archived upstream)*
+15. **HyprYou (Hyprland Material You)** (`koeqaife/hyprland-material-you`) — ~1.6k ★ · Waybar + Material You
+16. **Ax-Shell (Dynamic Notch)** (`Axenide/Ax-Shell`) — ~1.6k ★ · Fabric (Python GTK) *(archived upstream)*
+17. **Fufexan's NixOS Hyprland Flake** (`fufexan/dotfiles`) — ~1.2k ★ · NixOS Flake + Home Manager
+18. **Wayle (HyprPanel successor)** (`wayle-rs/wayle`) — ~1.0k ★ · Rust + GTK4
+19. **linkfrg Ignis Dotfiles** (`linkfrg/dotfiles`) — ~1.0k ★ · Ignis (Python GTK4)
+20. **Linux Retroism** (`diinki/linux-retroism`) — ~847 ★ · Quickshell (QML)
+21. **ArchEclipse** (`AymanLyesri/ArchEclipse`) — ~716 ★ · Quickshell (QML)
+22. **Nucleus Shell** (`nucleus-hq/nucleus-shell`) — ~716 ★ · Quickshell + C++
+23. **Sly-Harvey NixOS** (`Sly-Harvey/NixOS`) — ~622 ★ · NixOS Flake + Home Manager
+24. **SolDoesTech HyprV4** (`SolDoesTech/HyprV4`) — ~543 ★ · Waybar + Wofi
+25. **Hyprconf** (`shell-ninja/hyprconf`) — ~283 ★ · Quickshell (QML)
+
+Archived repositories stay in the catalog for existing users but are flagged with an **Archived** badge in the app and a warning in their install script — see **Wayle** (HyprPanel's successor) and **Ambxst** (Ax-Shell's successor).
+
+**Re-run safe installers:** every generated script defines `hs_clone` (clones, or fast-forwards an existing checkout instead of failing) and `hs_aur` (installs via `paru` or `yay`, with a clear error if neither is present).
 
 ### 6 Instant Offline Universal Rices
 Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `kitty`, `swaync`, `fastfetch`) with two-column diff preview, atomic writes, automatic rollback backups, NVIDIA Wayland auto-config, and live `hyprctl reload`:
@@ -88,7 +102,13 @@ cargo build --release
 ### CLI Utilities
 ```bash
 hyprland-studio --detect                 # Show detected distro, GPU & Hyprland readiness
-hyprland-studio --list-rices             # List all 15 GitHub + 6 built-in rices
+hyprland-studio --list-rices             # List all curated GitHub + built-in rices
 hyprland-studio --plan-deps nixos        # Print install plan for any distro (arch, nixos, gentoo, fedora, void, ...)
 hyprland-studio --nixos-module --nvidia  # Output declarative hyprland-studio.nix module
 ```
+
+### Run Tests
+```bash
+cargo test --release
+```
+The suite covers distro detection, per-distro install plans, backup/rollback (including symlinked dotfiles and back-to-back snapshots), re-runnable `hs_clone`, and a `bash -n` syntax check of every generated rice script for every distro.

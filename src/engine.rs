@@ -135,6 +135,41 @@ fn slugify(text: &str) -> String {
     }
 }
 
+/// Unique, collision-free suffix for files created within the same second.
+fn unique_suffix() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    format!(
+        "{}-{nanos:09}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+/// Atomically claim a fresh snapshot directory. Two snapshots taken within the
+/// same second used to share an id, so the second one overwrote the first
+/// backup's saved originals and manifest.
+fn create_snapshot_dir(backup_dir: &Path, ts: u64, label: &str) -> Result<(String, PathBuf), String> {
+    let base = format!("{ts}-{}", slugify(label));
+    for n in 0..1000u32 {
+        let id = if n == 0 { base.clone() } else { format!("{base}-{n}") };
+        let dir = backup_dir.join(&id);
+        match fs::create_dir(&dir) {
+            Ok(()) => {
+                let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o700));
+                return Ok((id, dir));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Could not create {}: {e}", dir.display())),
+        }
+    }
+    Err("Could not allocate a unique backup snapshot id".to_string())
+}
+
 fn ensure_private_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|e| format!("Could not create {}: {e}", path.display()))?;
     let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o700));
@@ -142,11 +177,28 @@ fn ensure_private_dir(path: &Path) -> Result<(), String> {
 }
 
 fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    // Write through symlinks (e.g. GNU Stow / chezmoi managed dotfiles) instead
+    // of replacing the link itself with a regular file.
+    let resolved;
+    let dest = match fs::symlink_metadata(dest) {
+        Ok(meta) if meta.file_type().is_symlink() => match fs::canonicalize(dest) {
+            Ok(target) => {
+                resolved = target;
+                resolved.as_path()
+            }
+            Err(_) => dest, // dangling link: replace it
+        },
+        _ => dest,
+    };
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Could not create parent dir {}: {e}", parent.display()))?;
     }
-    let tmp = dest.with_extension(format!("hyprland-studio-tmp-{}", std::process::id()));
+    let file_name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "file".to_string());
+    let tmp = dest.with_file_name(format!(".{file_name}.hyprland-studio-tmp-{}", unique_suffix()));
     {
         let mut f = fs::File::create(&tmp)
             .map_err(|e| format!("Could not create temp file {}: {e}", tmp.display()))?;
@@ -208,8 +260,7 @@ pub fn apply_files_with_backup(
 
     ensure_private_dir(backup_dir)?;
     let ts = now_unix();
-    let id = format!("{ts}-{}", slugify(rice_name));
-    let snap_dir = backup_dir.join(&id);
+    let (id, snap_dir) = create_snapshot_dir(backup_dir, ts, rice_name)?;
     let files_dir = snap_dir.join("files");
     ensure_private_dir(&files_dir)?;
 
@@ -259,8 +310,7 @@ pub fn snapshot_config_dirs(
 ) -> Result<BackupMeta, String> {
     ensure_private_dir(backup_dir)?;
     let ts = now_unix();
-    let id = format!("{ts}-{}", slugify(label));
-    let snap_dir = backup_dir.join(&id);
+    let (id, snap_dir) = create_snapshot_dir(backup_dir, ts, label)?;
     let files_dir = snap_dir.join("files");
     ensure_private_dir(&files_dir)?;
 
@@ -359,7 +409,7 @@ pub fn list_backups(backup_dir: &Path) -> Vec<BackupMeta> {
             out.push(meta);
         }
     }
-    out.sort_by(|a, b| b.created_unix.cmp(&a.created_unix));
+    out.sort_by_key(|m| std::cmp::Reverse((m.created_unix, m.id.clone())));
     out
 }
 
@@ -427,7 +477,7 @@ pub fn try_reload_hyprland() -> bool {
 pub fn write_apply_job(rice_name: &str, files: &[RiceFile]) -> Result<PathBuf, String> {
     let dir = runtime_dir();
     ensure_private_dir(&dir)?;
-    let path = dir.join(format!("job-{}.json", now_unix()));
+    let path = dir.join(format!("job-{}-{}.json", now_unix(), unique_suffix()));
     let job = ApplyJob {
         rice_name: rice_name.to_string(),
         files: files
@@ -463,7 +513,7 @@ pub fn run_apply_job(job_path: &Path) -> Result<BackupMeta, String> {
 pub fn write_temp_script(name: &str, content: &str) -> Result<PathBuf, String> {
     let dir = runtime_dir();
     ensure_private_dir(&dir)?;
-    let path = dir.join(format!("{}-{}.sh", slugify(name), now_unix()));
+    let path = dir.join(format!("{}-{}-{}.sh", slugify(name), now_unix(), unique_suffix()));
     atomic_write(&path, content.as_bytes())?;
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700))
         .map_err(|e| format!("chmod failed: {e}"))?;

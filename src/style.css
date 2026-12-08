@@ -278,6 +278,7 @@ window.hyprland-studio.daylight {
 .daylight .card-title { font-size: 15.5px; font-weight: 700; color: #0f172a; }
 .daylight .star-pill { background-color: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; }
 .daylight .cyan-pill { background-color: #e0f2fe; border: 1px solid #0284c7; color: #075985; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.daylight .warn-pill { background-color: #fef3c7; border: 1px solid #d97706; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; }
 .daylight .violet-pill { background-color: #ede9fe; border: 1px solid #7c3aed; color: #5b21b6; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
 .daylight .ok-pill { background-color: #dcfce7; border: 1px solid #16a34a; color: #166534; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
 .daylight .warn-pill { background-color: #fef3c7; border: 1px solid #d97706; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }

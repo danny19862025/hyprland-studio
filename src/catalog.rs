@@ -30,7 +30,43 @@ pub struct GithubRice {
     pub distro_commands: HashMap<String, String>,
     #[serde(default)]
     pub preview_images: Vec<String>,
+    /// Upstream repository is archived (read-only) on GitHub.
+    #[serde(default)]
+    pub archived: bool,
 }
+
+/// Shell helpers prepended to every generated rice install script.
+///
+/// `hs_clone URL DIR [git-clone flags…]` makes re-running an installer safe: an
+/// existing checkout is fast-forwarded instead of `git clone` failing on a
+/// non-empty directory. `hs_aur PKG…` installs from the AUR with paru or yay and
+/// fails with a readable message when neither helper is present.
+pub const SCRIPT_HELPERS: &str = r#"hs_clone() {
+    local url=$1 dir=$2
+    shift 2
+    if [[ -d "$dir/.git" ]]; then
+        echo "==> $dir already exists — updating existing checkout"
+        git -C "$dir" pull --ff-only || echo "warning: could not fast-forward $dir; continuing with the existing checkout"
+        if [[ -f "$dir/.gitmodules" ]]; then
+            git -C "$dir" submodule update --init --recursive || true
+        fi
+    elif [[ -e "$dir" && -n "$(ls -A "$dir" 2>/dev/null)" ]]; then
+        echo "error: $dir exists but is not a git checkout — move it aside and retry" >&2
+        return 1
+    else
+        git clone "$@" "$url" "$dir"
+    fi
+}
+hs_aur() {
+    if command -v paru >/dev/null 2>&1; then
+        paru -S --needed -- "$@"
+    elif command -v yay >/dev/null 2>&1; then
+        yay -S --needed -- "$@"
+    else
+        echo "error: no AUR helper (paru or yay) found — cannot install: $*" >&2
+        return 1
+    fi
+}"#;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RepoEntry {
@@ -107,22 +143,39 @@ impl GithubRice {
             format!("# Target distro: {}", distro.display_name()),
             "mkdir -p \"$HOME/HyprlandStudio-Rices\"".to_string(),
             String::new(),
+            SCRIPT_HELPERS.to_string(),
+            String::new(),
         ];
+        if self.archived {
+            lines.push(format!(
+                "echo {}",
+                shell_quote(&format!(
+                    "warning: {} is archived upstream and no longer maintained.",
+                    self.repo
+                ))
+            ));
+        }
 
         if install_deps {
             let plan = distro::build_install_plan(distro, &self.dependencies, aur_helper);
             let combined = plan.combined_shell();
             if !combined.trim().is_empty() {
                 lines.push(format!(
-                    "echo '==> [1/2] Installing dependencies for {}…'",
-                    distro.display_name()
+                    "echo {}",
+                    shell_quote(&format!(
+                        "==> [1/2] Installing dependencies for {}…",
+                        distro.display_name()
+                    ))
                 ));
                 lines.push(combined);
                 lines.push(String::new());
             }
         }
 
-        lines.push(format!("echo '==> [2/2] Running {} setup…'", self.name));
+        lines.push(format!(
+            "echo {}",
+            shell_quote(&format!("==> [2/2] Running {} setup…", self.name))
+        ));
         let cmd = self
             .distro_commands
             .get(distro.id())
@@ -131,6 +184,11 @@ impl GithubRice {
         lines.push(cmd);
         lines.join("\n")
     }
+}
+
+/// Quote a string for safe use as a single POSIX shell word.
+pub fn shell_quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', r"'\''"))
 }
 
 pub fn load_github_rices() -> Vec<GithubRice> {
@@ -205,7 +263,9 @@ pub fn fetch_cached_image(url: &str) -> Result<PathBuf, String> {
     }
     let ext = looks_like_image(&bytes).ok_or("URL did not return a supported image")?;
     let dest = dir.join(format!("{hash}.{ext}"));
-    let tmp = dir.join(format!("{hash}.{ext}.tmp-{}", std::process::id()));
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!("{hash}.{ext}.tmp-{}-{seq}", std::process::id()));
     fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
     fs::rename(&tmp, &dest).map_err(|e| {
         let _ = fs::remove_file(&tmp);
