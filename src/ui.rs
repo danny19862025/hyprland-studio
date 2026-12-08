@@ -1,0 +1,1873 @@
+#![allow(deprecated)] // GTK 4.10-compatible modal dialogs & FileChooser/MessageDialog patterns.
+use crate::{
+    builtin_rices::{self, BuiltinRice},
+    catalog::{self, GithubRice},
+    distro::{self, DEPENDENCIES, Distro, SystemProfile},
+    engine, preview,
+};
+use adw::prelude::*;
+use gtk::{gdk, gio, glib};
+use std::{
+    cell::{Cell, RefCell},
+    collections::{BTreeSet, HashMap},
+    rc::Rc,
+    sync::mpsc,
+};
+
+const CSS: &str = include_str!("style.css");
+const LOGO_SVG: &[u8] = include_bytes!("../assets/hypruniverse.svg");
+
+struct AppState {
+    profile: SystemProfile,
+    selected_distro: Cell<Distro>,
+    github_rices: RefCell<Vec<GithubRice>>,
+    selected_deps: RefCell<BTreeSet<String>>,
+    include_nvidia: Cell<bool>,
+    install_deps_with_builtin: Cell<bool>,
+    danny_use_lua: Cell<bool>,
+    toast_overlay: adw::ToastOverlay,
+    window: adw::ApplicationWindow,
+    // Refresh hooks for each page when distro or stars change
+    refresh_overview: RefCell<Option<Rc<dyn Fn()>>>,
+    refresh_github: RefCell<Option<Rc<dyn Fn()>>>,
+    refresh_deps: RefCell<Option<Rc<dyn Fn()>>>,
+    refresh_backups: RefCell<Option<Rc<dyn Fn()>>>,
+}
+
+impl AppState {
+    fn toast(&self, msg: &str) {
+        let t = adw::Toast::new(msg);
+        t.set_timeout(4);
+        self.toast_overlay.add_toast(t);
+    }
+
+    fn refresh_all(&self) {
+        let f1 = self.refresh_overview.borrow().clone();
+        if let Some(f) = f1 {
+            f();
+        }
+        let f2 = self.refresh_github.borrow().clone();
+        if let Some(f) = f2 {
+            f();
+        }
+        let f3 = self.refresh_deps.borrow().clone();
+        if let Some(f) = f3 {
+            f();
+        }
+        let f4 = self.refresh_backups.borrow().clone();
+        if let Some(f) = f4 {
+            f();
+        }
+    }
+}
+
+pub fn run_gui() -> glib::ExitCode {
+    let app = adw::Application::builder()
+        .application_id("io.github.hypruniverse.App")
+        .build();
+
+    app.connect_startup(|_| {
+        let provider = gtk::CssProvider::new();
+        provider.load_from_data(CSS);
+        if let Some(display) = gdk::Display::default() {
+            gtk::style_context_add_provider_for_display(
+                &display,
+                &provider,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+    });
+
+    app.connect_activate(build_ui);
+    app.run_with_args::<&str>(&[])
+}
+
+fn build_ui(app: &adw::Application) {
+    if let Some(existing) = app.active_window() {
+        existing.present();
+        return;
+    }
+
+    let profile = distro::detect_system();
+    let initial_distro = profile.distro;
+    let initial_nvidia = profile.has_nvidia;
+
+    // Pre-select missing core dependencies
+    let mut initial_deps = BTreeSet::new();
+    for dep in distro::core_dep_ids() {
+        if !distro::is_dep_installed(dep) {
+            initial_deps.insert(dep.to_string());
+        }
+    }
+    if initial_deps.is_empty() {
+        for dep in distro::core_dep_ids() {
+            initial_deps.insert(dep.to_string());
+        }
+    }
+
+    let toast_overlay = adw::ToastOverlay::new();
+    let window = adw::ApplicationWindow::builder()
+        .application(app)
+        .title("HyprUniverse — Universal Hyprland Ricing Studio")
+        .default_width(1140)
+        .default_height(760)
+        .build();
+    window.add_css_class("hypruniverse");
+    window.add_css_class("cosmic");
+
+    let state = Rc::new(AppState {
+        profile,
+        selected_distro: Cell::new(initial_distro),
+        github_rices: RefCell::new(catalog::load_github_rices()),
+        selected_deps: RefCell::new(initial_deps),
+        include_nvidia: Cell::new(initial_nvidia),
+        install_deps_with_builtin: Cell::new(true),
+        danny_use_lua: Cell::new(false),
+        toast_overlay: toast_overlay.clone(),
+        window: window.clone(),
+        refresh_overview: RefCell::new(None),
+        refresh_github: RefCell::new(None),
+        refresh_deps: RefCell::new(None),
+        refresh_backups: RefCell::new(None),
+    });
+
+    let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+
+    // Header Bar
+    let header = adw::HeaderBar::new();
+    let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    if let Some(icon) = load_logo_image(28) {
+        brand_box.append(&icon);
+    }
+    let brand_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let brand_title = gtk::Label::new(Some("HyprUniverse"));
+    brand_title.add_css_class("brand-title");
+    brand_title.set_xalign(0.0);
+    let brand_sub = gtk::Label::new(Some("Universal One-Click Hyprland Studio"));
+    brand_sub.add_css_class("caption");
+    brand_sub.set_xalign(0.0);
+    brand_col.append(&brand_title);
+    brand_col.append(&brand_sub);
+    brand_box.append(&brand_col);
+    header.pack_start(&brand_box);
+
+    // Distro Selector in Header
+    let distro_labels: Vec<&str> = Distro::ALL.iter().map(|d| d.display_name()).collect();
+    let distro_dropdown = gtk::DropDown::from_strings(&distro_labels);
+    if let Some(pos) = Distro::ALL.iter().position(|&d| d == initial_distro) {
+        distro_dropdown.set_selected(pos as u32);
+    }
+    distro_dropdown.set_tooltip_text(Some("Select target Linux distribution (auto-detected by default)"));
+    {
+        let state = state.clone();
+        distro_dropdown.connect_selected_notify(move |dd| {
+            let idx = dd.selected() as usize;
+            if let Some(&d) = Distro::ALL.get(idx) {
+                state.selected_distro.set(d);
+                state.refresh_all();
+                state.toast(&format!("Target distro switched to {}", d.display_name()));
+            }
+        });
+    }
+
+    let distro_wrap = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let distro_lbl = gtk::Label::new(Some("Distro:"));
+    distro_lbl.add_css_class("caption");
+    distro_wrap.append(&distro_lbl);
+    distro_wrap.append(&distro_dropdown);
+    header.pack_end(&distro_wrap);
+
+    // Theme Switcher
+    let theme_btn = gtk::ToggleButton::with_label("☀ Daylight");
+    theme_btn.set_tooltip_text(Some("Toggle between Cosmic Nebula Dark and Daylight mode"));
+    {
+        let window = window.clone();
+        theme_btn.connect_toggled(move |btn| {
+            if btn.is_active() {
+                window.remove_css_class("cosmic");
+                window.add_css_class("daylight");
+                adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceLight);
+                btn.set_label("✦ Cosmic");
+            } else {
+                window.remove_css_class("daylight");
+                window.add_css_class("cosmic");
+                adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+                btn.set_label("☀ Daylight");
+            }
+        });
+    }
+    header.pack_end(&theme_btn);
+
+    root.append(&header);
+
+    // Main Split: Sidebar + Stack
+    let body = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    body.set_margin_start(16);
+    body.set_margin_end(16);
+    body.set_margin_top(10);
+    body.set_margin_bottom(16);
+    body.set_vexpand(true);
+
+    let stack = gtk::Stack::new();
+    stack.set_transition_type(gtk::StackTransitionType::Crossfade);
+    stack.set_transition_duration(180);
+    stack.set_hexpand(true);
+    stack.set_vexpand(true);
+
+    let sidebar_col = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    sidebar_col.set_width_request(230);
+
+    let sidebar = gtk::StackSidebar::new();
+    sidebar.set_stack(&stack);
+    sidebar.set_widget_name("hypruniverse-sidebar");
+    sidebar.set_vexpand(true);
+    sidebar_col.append(&sidebar);
+
+    // Sidebar Quick Status Card
+    let status_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    status_card.add_css_class("glass-card");
+    status_card.set_margin_top(2);
+    status_card.set_margin_bottom(2);
+    let status_inner = padded_vbox(12, 4);
+    let detected_lbl = gtk::Label::new(Some(&format!("Detected: {}", state.profile.pretty_name)));
+    detected_lbl.add_css_class("caption");
+    detected_lbl.set_wrap(true);
+    detected_lbl.set_xalign(0.0);
+    let hypr_lbl = gtk::Label::new(Some(
+        state
+            .profile
+            .hyprland_version
+            .as_deref()
+            .unwrap_or("Hyprland: not installed yet"),
+    ));
+    hypr_lbl.add_css_class("caption");
+    hypr_lbl.set_wrap(true);
+    hypr_lbl.set_xalign(0.0);
+    let session_lbl = gtk::Label::new(Some(if state.profile.in_hyprland_session {
+        "● Live Hyprland session active"
+    } else {
+        "○ Outside Hyprland session"
+    }));
+    session_lbl.add_css_class(if state.profile.in_hyprland_session {
+        "ok-pill"
+    } else {
+        "tag-chip"
+    });
+    session_lbl.set_halign(gtk::Align::Start);
+    status_inner.append(&detected_lbl);
+    status_inner.append(&hypr_lbl);
+    status_inner.append(&session_lbl);
+    status_card.append(&status_inner);
+    sidebar_col.append(&status_card);
+
+    body.append(&sidebar_col);
+    body.append(&stack);
+
+    // Build all 5 pages
+    let overview_page = build_overview_page(state.clone(), stack.clone(), distro_dropdown.clone());
+    let github_page = build_github_page(state.clone());
+    let builtin_page = build_builtin_page(state.clone());
+    let deps_page = build_deps_page(state.clone());
+    let backups_page = build_backups_page(state.clone());
+
+    stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
+    stack.add_titled(&github_page, Some("github"), "GitHub Top Rices (15)");
+    stack.add_titled(&builtin_page, Some("builtin"), "Instant Rices (6)");
+    stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
+    stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
+
+    root.append(&body);
+    toast_overlay.set_child(Some(&root));
+    window.set_content(Some(&toast_overlay));
+    window.present();
+}
+
+fn build_overview_page(
+    state: Rc<AppState>,
+    stack: gtk::Stack,
+    distro_dropdown: gtk::DropDown,
+) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 16);
+
+    let dynamic_box = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    container.append(&dynamic_box);
+
+    let rebuild: Rc<dyn Fn()> = {
+        let state = state.clone();
+        let dynamic_box = dynamic_box.clone();
+        let stack = stack.clone();
+        let distro_dropdown = distro_dropdown.clone();
+        Rc::new(move || {
+            clear_box(&dynamic_box);
+            let target = state.selected_distro.get();
+            let core_ids = distro::core_dep_ids();
+            let installed_count = core_ids.iter().filter(|d| distro::is_dep_installed(d)).count();
+            let total_core = core_ids.len();
+            let missing_core: Vec<String> = core_ids
+                .iter()
+                .filter(|d| !distro::is_dep_installed(d))
+                .map(|s| (*s).to_string())
+                .collect();
+
+            // HERO CARD
+            let hero = padded_vbox(22, 12);
+            hero.add_css_class("hero-card");
+
+            let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+            let title = gtk::Label::new(Some("One-Click Hyprland for Every Linux Distro"));
+            title.add_css_class("hero-title");
+            title.set_xalign(0.0);
+            title.set_hexpand(true);
+            title.set_wrap(true);
+
+            let tier_pill = gtk::Label::new(Some(target.support_tier().label()));
+            tier_pill.add_css_class(match target.support_tier() {
+                distro::SupportTier::Official => "ok-pill",
+                distro::SupportTier::WellSupported => "cyan-pill",
+                _ => "violet-pill",
+            });
+            tier_pill.set_valign(gtk::Align::Center);
+            top_row.append(&title);
+            top_row.append(&tier_pill);
+            hero.append(&top_row);
+
+            let sub = gtk::Label::new(Some(&format!(
+                "Active Target: {} ({})  ·  {}",
+                target.display_name(),
+                target.package_manager(),
+                target.wiki_note()
+            )));
+            sub.add_css_class("dim-label");
+            sub.set_wrap(true);
+            sub.set_xalign(0.0);
+            hero.append(&sub);
+
+            // Readiness bar
+            let prog_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            let prog = gtk::ProgressBar::new();
+            prog.set_fraction(installed_count as f64 / total_core.max(1) as f64);
+            prog.set_hexpand(true);
+            prog.set_valign(gtk::Align::Center);
+            let prog_lbl = gtk::Label::new(Some(&format!(
+                "{installed_count}/{total_core} core Hyprland tools ready"
+            )));
+            prog_lbl.add_css_class(if missing_core.is_empty() {
+                "ok-pill"
+            } else {
+                "warn-pill"
+            });
+            prog_row.append(&prog);
+            prog_row.append(&prog_lbl);
+            hero.append(&prog_row);
+
+            // NVIDIA Banner if detected
+            if state.profile.has_nvidia {
+                let nv_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+                nv_box.add_css_class("warn-banner");
+                let nv_lbl = gtk::Label::new(Some(
+                    "NVIDIA GPU detected — HyprUniverse automatically appends official Hyprland NVIDIA Wayland env vars to built-in rices and NixOS modules.",
+                ));
+                nv_lbl.set_wrap(true);
+                nv_lbl.set_xalign(0.0);
+                nv_lbl.set_hexpand(true);
+                nv_box.append(&nv_lbl);
+                hero.append(&nv_box);
+            }
+
+            // Hero CTA Buttons
+            let cta_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+            let install_core_btn = gtk::Button::with_label(&if missing_core.is_empty() {
+                format!("Reinstall / Verify Core Stack ({})", target.short_name())
+            } else {
+                format!(
+                    "⚡ 1-Click Install {} Missing Core Packages ({})",
+                    missing_core.len(),
+                    target.short_name()
+                )
+            });
+            install_core_btn.add_css_class("suggested-action");
+            {
+                let state = state.clone();
+                let deps_to_install = if missing_core.is_empty() {
+                    core_ids.iter().map(|s| (*s).to_string()).collect::<Vec<_>>()
+                } else {
+                    missing_core.clone()
+                };
+                install_core_btn.connect_clicked(move |_| {
+                    let d = state.selected_distro.get();
+                    let plan = distro::build_install_plan(
+                        d,
+                        &deps_to_install,
+                        state.profile.aur_helper.as_deref(),
+                    );
+                    let script = format!(
+                        "#!/usr/bin/env bash\nset -euo pipefail\n# HyprUniverse Core Hyprland Stack ({})\n{}\n",
+                        d.display_name(),
+                        plan.combined_shell()
+                    );
+                    show_script_review_dialog(
+                        state.clone(),
+                        &format!("Install Core Hyprland Stack ({})", d.display_name()),
+                        "HyprUniverse will run the reviewed package manager commands below in your terminal.",
+                        &script,
+                        false,
+                    );
+                });
+            }
+
+            let explore_gh_btn = gtk::Button::with_label("★ Browse Top 15 GitHub Rices");
+            explore_gh_btn.add_css_class("cyan-btn");
+            {
+                let stack = stack.clone();
+                explore_gh_btn.connect_clicked(move |_| stack.set_visible_child_name("github"));
+            }
+
+            let instant_btn = gtk::Button::with_label("✦ Instant Offline Rices");
+            {
+                let stack = stack.clone();
+                instant_btn.connect_clicked(move |_| stack.set_visible_child_name("builtin"));
+            }
+
+            cta_row.append(&install_core_btn);
+            cta_row.append(&explore_gh_btn);
+            cta_row.append(&instant_btn);
+            hero.append(&cta_row);
+            dynamic_box.append(&hero);
+
+            // UNIVERSAL DISTRO MATRIX STRIP
+            let distro_card = padded_vbox(18, 10);
+            distro_card.add_css_class("glass-card");
+            let d_title = gtk::Label::new(Some("Universal Distro Engine — Click Any Distro to Switch Target"));
+            d_title.add_css_class("section-title");
+            d_title.set_xalign(0.0);
+            distro_card.append(&d_title);
+
+            let flow = gtk::FlowBox::new();
+            flow.set_selection_mode(gtk::SelectionMode::None);
+            flow.set_row_spacing(8);
+            flow.set_column_spacing(8);
+            flow.set_max_children_per_line(6);
+
+            for (idx, &d) in Distro::ALL.iter().enumerate() {
+                let chip = gtk::Button::with_label(&format!(
+                    "{} · {}",
+                    d.short_name(),
+                    d.package_manager().split('/').next().unwrap_or("").trim()
+                ));
+                chip.add_css_class("filter-chip");
+                if d == target {
+                    chip.add_css_class("cyan-btn");
+                }
+                let dd = distro_dropdown.clone();
+                chip.connect_clicked(move |_| {
+                    let dd = dd.clone();
+                    glib::idle_add_local_once(move || {
+                        dd.set_selected(idx as u32);
+                    });
+                });
+                flow.insert(&chip, -1);
+            }
+            distro_card.append(&flow);
+            dynamic_box.append(&distro_card);
+
+            // SPOTLIGHT TOP RICES
+            let spot_lbl = gtk::Label::new(Some("Most Starred GitHub Hyprland Rices — Spotlight"));
+            spot_lbl.add_css_class("section-title");
+            spot_lbl.set_xalign(0.0);
+            dynamic_box.append(&spot_lbl);
+
+            let spot_flow = gtk::FlowBox::new();
+            spot_flow.set_selection_mode(gtk::SelectionMode::None);
+            spot_flow.set_row_spacing(12);
+            spot_flow.set_column_spacing(12);
+            spot_flow.set_min_children_per_line(1);
+            spot_flow.set_max_children_per_line(3);
+            spot_flow.set_homogeneous(true);
+            let rices = state.github_rices.borrow().clone();
+            for rice in rices.iter().take(3) {
+                spot_flow.insert(&build_compact_spotlight_card(state.clone(), rice, target), -1);
+            }
+            dynamic_box.append(&spot_flow);
+        })
+    };
+
+    *state.refresh_overview.borrow_mut() = Some(rebuild.clone());
+    rebuild();
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn build_compact_spotlight_card(
+    state: Rc<AppState>,
+    rice: &GithubRice,
+    distro: Distro,
+) -> gtk::Box {
+    let card = padded_vbox(14, 10);
+    card.add_css_class("glass-card");
+
+    let mock = preview::desktop_mockup(rice.palette.clone(), rice.bar_style.clone(), 12.0, 220, 122);
+    card.append(&mock);
+
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let name = gtk::Label::new(Some(&rice.name));
+    name.add_css_class("card-title");
+    name.set_xalign(0.0);
+    name.set_hexpand(true);
+    name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    let stars = gtk::Label::new(Some(&format!("★ {}", rice.formatted_stars())));
+    stars.add_css_class("star-pill");
+    head.append(&name);
+    head.append(&stars);
+    card.append(&head);
+
+    let tag = gtk::Label::new(Some(&rice.tagline));
+    tag.add_css_class("dim-label");
+    tag.set_wrap(true);
+    tag.set_xalign(0.0);
+    tag.set_vexpand(true);
+    card.append(&tag);
+
+    let btn = gtk::Button::with_label("⚡ One-Click Rice");
+    btn.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        btn.connect_clicked(move |_| {
+            let script = rice.build_install_script(
+                distro,
+                state.profile.aur_helper.as_deref(),
+                true,
+            );
+            show_script_review_dialog(
+                state.clone(),
+                &format!("One-Click Rice — {}", rice.name),
+                &format!(
+                    "HyprUniverse will first snapshot your current ~/.config folders, then install missing {} dependencies and run {}.",
+                    distro.display_name(),
+                    rice.repo
+                ),
+                &script,
+                true,
+            );
+        });
+    }
+    card.append(&btn);
+    card
+}
+
+fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 14);
+
+    // Header + Controls
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let heading = gtk::Label::new(Some("Most Starred & Popular Hyprland Configs on GitHub"));
+    heading.add_css_class("section-title");
+    heading.set_xalign(0.0);
+    heading.set_hexpand(true);
+
+    let refresh_stars_btn = gtk::Button::with_label("↻ Refresh Live Stars");
+    refresh_stars_btn.set_tooltip_text(Some("Fetch live star counts from GitHub API"));
+    top.append(&heading);
+    top.append(&refresh_stars_btn);
+    container.append(&top);
+
+    let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let search = gtk::SearchEntry::new();
+    search.set_placeholder_text(Some("Search by name, author, Quickshell, Waybar, NixOS, Material You…"));
+    search.set_hexpand(true);
+
+    let sort_dd = gtk::DropDown::from_strings(&[
+        "Sort: Most Stars",
+        "Sort: Compatible First",
+        "Sort: Name A–Z",
+    ]);
+    controls.append(&search);
+    controls.append(&sort_dd);
+    container.append(&controls);
+
+    // Filter Chips
+    let categories = [
+        "All",
+        "Most Starred",
+        "Quickshell",
+        "Waybar",
+        "AGS / Fabric",
+        "Multi-Distro",
+        "NixOS Flake",
+        "Material You",
+        "Minimal",
+    ];
+    let active_tag = Rc::new(RefCell::new("All".to_string()));
+    let chip_flow = gtk::FlowBox::new();
+    chip_flow.set_selection_mode(gtk::SelectionMode::None);
+    chip_flow.set_row_spacing(6);
+    chip_flow.set_column_spacing(6);
+    chip_flow.set_max_children_per_line(9);
+
+    let cards_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let count_lbl = gtk::Label::new(None);
+    count_lbl.add_css_class("caption");
+    count_lbl.set_xalign(0.0);
+
+    let render_list: Rc<dyn Fn()> = {
+        let state = state.clone();
+        let search = search.clone();
+        let sort_dd = sort_dd.clone();
+        let active_tag = active_tag.clone();
+        let cards_box = cards_box.clone();
+        let count_lbl = count_lbl.clone();
+
+        Rc::new(move || {
+            clear_box(&cards_box);
+            let target = state.selected_distro.get();
+            let q = search.text().to_string().to_ascii_lowercase();
+            let tag = active_tag.borrow().clone();
+            let mut rices = state.github_rices.borrow().clone();
+
+            rices.retain(|r| {
+                let tag_ok = tag == "All" || r.tags.iter().any(|t| t == &tag);
+                let q_ok = q.is_empty()
+                    || r.name.to_ascii_lowercase().contains(&q)
+                    || r.author.to_ascii_lowercase().contains(&q)
+                    || r.repo.to_ascii_lowercase().contains(&q)
+                    || r.tagline.to_ascii_lowercase().contains(&q)
+                    || r.shell_engine.to_ascii_lowercase().contains(&q)
+                    || r.tags.iter().any(|t| t.to_ascii_lowercase().contains(&q));
+                tag_ok && q_ok
+            });
+
+            match sort_dd.selected() {
+                1 => rices.sort_by(|a, b| {
+                    b.supports_distro_natively(target)
+                        .cmp(&a.supports_distro_natively(target))
+                        .then_with(|| b.stars.cmp(&a.stars))
+                }),
+                2 => rices.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
+                _ => rices.sort_by(|a, b| b.stars.cmp(&a.stars)),
+            }
+
+            count_lbl.set_text(&format!(
+                "Showing {} of {} curated GitHub Hyprland projects · Target: {}",
+                rices.len(),
+                state.github_rices.borrow().len(),
+                target.display_name()
+            ));
+
+            for rice in &rices {
+                cards_box.append(&build_github_rice_card(state.clone(), rice, target));
+            }
+        })
+    };
+
+    let mut first_chip: Option<gtk::ToggleButton> = None;
+    for cat in categories {
+        let btn = gtk::ToggleButton::with_label(cat);
+        btn.add_css_class("filter-chip");
+        if let Some(ref group_btn) = first_chip {
+            btn.set_group(Some(group_btn));
+        } else {
+            btn.set_active(true);
+            first_chip = Some(btn.clone());
+        }
+        let active_tag = active_tag.clone();
+        let render_list = render_list.clone();
+        btn.connect_toggled(move |b| {
+            if b.is_active() {
+                *active_tag.borrow_mut() = cat.to_string();
+                render_list();
+            }
+        });
+        chip_flow.insert(&btn, -1);
+    }
+
+    {
+        let render_list = render_list.clone();
+        search.connect_search_changed(move |_| render_list());
+    }
+    {
+        let render_list = render_list.clone();
+        sort_dd.connect_selected_notify(move |_| render_list());
+    }
+    {
+        let state = state.clone();
+        let render_list = render_list.clone();
+        let btn_clone = refresh_stars_btn.clone();
+        refresh_stars_btn.connect_clicked(move |_| {
+            btn_clone.set_sensitive(false);
+            btn_clone.set_label("Fetching GitHub API…");
+            let rices_snapshot = state.github_rices.borrow().clone();
+            let (tx, rx) = mpsc::channel::<HashMap<String, u64>>();
+            std::thread::spawn(move || {
+                let map = catalog::fetch_live_stars(&rices_snapshot);
+                let _ = tx.send(map);
+            });
+            let state = state.clone();
+            let render_list = render_list.clone();
+            let btn_done = btn_clone.clone();
+            glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
+                match rx.try_recv() {
+                    Ok(map) => {
+                        btn_done.set_sensitive(true);
+                        btn_done.set_label("↻ Refresh Live Stars");
+                        if map.is_empty() {
+                            state.toast("Could not reach GitHub API (offline or rate-limited) — using bundled star counts.");
+                        } else {
+                            let count = map.len();
+                            for r in state.github_rices.borrow_mut().iter_mut() {
+                                if let Some(&s) = map.get(&r.id) {
+                                    r.stars = s;
+                                }
+                            }
+                            render_list();
+                            state.toast(&format!("Updated live GitHub stars for {count} projects!"));
+                        }
+                        glib::ControlFlow::Break
+                    }
+                    Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        btn_done.set_sensitive(true);
+                        btn_done.set_label("↻ Refresh Live Stars");
+                        glib::ControlFlow::Break
+                    }
+                }
+            });
+        });
+    }
+
+    container.append(&chip_flow);
+    container.append(&count_lbl);
+    container.append(&cards_box);
+
+    *state.refresh_github.borrow_mut() = Some(render_list.clone());
+    render_list();
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro) -> gtk::Box {
+    let card = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    card.add_css_class("glass-card");
+    card.set_margin_start(2);
+    card.set_margin_end(2);
+
+    let inner = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    inner.set_margin_top(14);
+    inner.set_margin_bottom(14);
+    inner.set_margin_start(14);
+    inner.set_margin_end(14);
+    inner.set_hexpand(true);
+
+    // Left live preview mockup
+    let left_col = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let mock = preview::desktop_mockup(rice.palette.clone(), rice.bar_style.clone(), 12.0, 236, 144);
+    mock.set_hexpand(false);
+    left_col.append(&mock);
+
+    let repo_lbl = gtk::Label::new(Some(&rice.repo));
+    repo_lbl.add_css_class("caption");
+    repo_lbl.add_css_class("mono-code");
+    repo_lbl.set_xalign(0.0);
+    left_col.append(&repo_lbl);
+    inner.append(&left_col);
+
+    // Right info & actions
+    let right_col = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    right_col.set_hexpand(true);
+
+    let header_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let title = gtk::Label::new(Some(&rice.name));
+    title.add_css_class("card-title");
+    title.set_xalign(0.0);
+    title.set_hexpand(true);
+
+    let stars_pill = gtk::Label::new(Some(&format!("★ {}", rice.formatted_stars())));
+    stars_pill.add_css_class("star-pill");
+
+    let engine_pill = gtk::Label::new(Some(&rice.shell_engine));
+    engine_pill.add_css_class("cyan-pill");
+
+    let compat_pill = gtk::Label::new(Some(&rice.compat_label(distro)));
+    compat_pill.add_css_class(if rice.supports_distro_natively(distro) {
+        "ok-pill"
+    } else {
+        "violet-pill"
+    });
+
+    header_row.append(&title);
+    header_row.append(&stars_pill);
+    header_row.append(&engine_pill);
+    header_row.append(&compat_pill);
+    right_col.append(&header_row);
+
+    let desc = gtk::Label::new(Some(&rice.description));
+    desc.add_css_class("dim-label");
+    desc.set_wrap(true);
+    desc.set_xalign(0.0);
+    right_col.append(&desc);
+
+    // Highlights
+    let hi_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    for h in &rice.highlights {
+        let l = gtk::Label::new(Some(&format!("  • {h}")));
+        l.add_css_class("caption");
+        l.set_xalign(0.0);
+        l.set_wrap(true);
+        hi_box.append(&l);
+    }
+    right_col.append(&hi_box);
+
+    // Tags + Native distros (wrapping FlowBox so cards never overflow horizontally)
+    let tags_flow = gtk::FlowBox::new();
+    tags_flow.set_selection_mode(gtk::SelectionMode::None);
+    tags_flow.set_row_spacing(4);
+    tags_flow.set_column_spacing(6);
+    tags_flow.set_max_children_per_line(8);
+    for t in &rice.tags {
+        let chip = gtk::Label::new(Some(t));
+        chip.add_css_class("tag-chip");
+        tags_flow.insert(&chip, -1);
+    }
+    let dist_str = format!("Native: {}", rice.native_distros.join(", "));
+    let dist_lbl = gtk::Label::new(Some(&dist_str));
+    dist_lbl.add_css_class("caption");
+    tags_flow.insert(&dist_lbl, -1);
+    right_col.append(&tags_flow);
+
+    // Action Buttons
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    actions.set_margin_top(4);
+
+    let one_click_btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", distro.short_name()));
+    one_click_btn.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        one_click_btn.connect_clicked(move |_| {
+            let d = state.selected_distro.get();
+            let script = rice.build_install_script(d, state.profile.aur_helper.as_deref(), true);
+            show_script_review_dialog(
+                state.clone(),
+                &format!("One-Click Rice — {}", rice.name),
+                &format!(
+                    "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
+                    d.display_name(),
+                    rice.name
+                ),
+                &script,
+                true,
+            );
+        });
+    }
+
+    let copy_btn = gtk::Button::with_label("Copy Install Plan");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        copy_btn.connect_clicked(move |_| {
+            let d = state.selected_distro.get();
+            let script = rice.build_install_script(d, state.profile.aur_helper.as_deref(), true);
+            copy_to_clipboard(&script);
+            state.toast(&format!("Copied {} install script for {}!", rice.name, d.short_name()));
+        });
+    }
+
+    let open_btn = gtk::Button::with_label("GitHub ↗");
+    {
+        let url = rice.github_url();
+        let state = state.clone();
+        open_btn.connect_clicked(move |_| {
+            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
+                copy_to_clipboard(&url);
+                state.toast(&format!("Copied GitHub URL: {url}"));
+            }
+        });
+    }
+
+    actions.append(&one_click_btn);
+    actions.append(&copy_btn);
+    actions.append(&open_btn);
+    right_col.append(&actions);
+
+    inner.append(&right_col);
+    card.append(&inner);
+    card
+}
+
+fn build_builtin_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 14);
+
+    let header_card = padded_vbox(16, 10);
+    header_card.add_css_class("glass-card");
+
+    let title = gtk::Label::new(Some("Instant Universal Built-in Rices (Works Offline on Every Distro)"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    let sub = gtk::Label::new(Some(
+        "Complete multi-app Hyprland stacks (Hyprland + Waybar + Wofi + Kitty + SwayNC + Fastfetch). Zero external scripts — every apply creates an automatic full rollback backup and reloads live Hyprland automatically.",
+    ));
+    sub.add_css_class("dim-label");
+    sub.set_wrap(true);
+    sub.set_xalign(0.0);
+    header_card.append(&title);
+    header_card.append(&sub);
+
+    let toggles = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let install_deps_chk = gtk::CheckButton::with_label("Install missing distro dependencies before applying");
+    install_deps_chk.set_active(state.install_deps_with_builtin.get());
+    {
+        let state = state.clone();
+        install_deps_chk.connect_toggled(move |c| state.install_deps_with_builtin.set(c.is_active()));
+    }
+
+    let nv_chk = gtk::CheckButton::with_label("Include NVIDIA Wayland environment variables");
+    nv_chk.set_active(state.include_nvidia.get());
+    {
+        let state = state.clone();
+        nv_chk.connect_toggled(move |c| state.include_nvidia.set(c.is_active()));
+    }
+
+    let lua_chk = gtk::CheckButton::with_label("Use Hyprland 0.55+ Lua format for Danny's Orbital preset");
+    lua_chk.set_active(state.danny_use_lua.get());
+    {
+        let state = state.clone();
+        lua_chk.connect_toggled(move |c| state.danny_use_lua.set(c.is_active()));
+    }
+
+    toggles.append(&install_deps_chk);
+    toggles.append(&nv_chk);
+    toggles.append(&lua_chk);
+    header_card.append(&toggles);
+    container.append(&header_card);
+
+    let grid = gtk::FlowBox::new();
+    grid.set_selection_mode(gtk::SelectionMode::None);
+    grid.set_row_spacing(14);
+    grid.set_column_spacing(14);
+    grid.set_min_children_per_line(1);
+    grid.set_max_children_per_line(2);
+    grid.set_homogeneous(true);
+
+    for rice in builtin_rices::BUILTIN_RICES {
+        grid.insert(&build_builtin_card(state.clone(), rice), -1);
+    }
+
+    container.append(&grid);
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::Box {
+    let card = padded_vbox(16, 10);
+    card.add_css_class("glass-card");
+
+    let palette_vec = [
+        rice.palette[0].to_string(),
+        rice.palette[1].to_string(),
+        rice.palette[2].to_string(),
+        rice.palette[3].to_string(),
+    ];
+    let mock = preview::desktop_mockup(
+        palette_vec,
+        rice.bar_style.to_string(),
+        f64::from(rice.rounding),
+        340,
+        165,
+    );
+    card.append(&mock);
+
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let title = gtk::Label::new(Some(rice.name));
+    title.add_css_class("card-title");
+    title.set_xalign(0.0);
+    title.set_hexpand(true);
+
+    let badge = gtk::Label::new(Some(rice.badge));
+    badge.add_css_class("cyan-pill");
+    top.append(&title);
+    top.append(&badge);
+    card.append(&top);
+
+    let desc = gtk::Label::new(Some(rice.description));
+    desc.add_css_class("dim-label");
+    desc.set_wrap(true);
+    desc.set_xalign(0.0);
+    desc.set_vexpand(true);
+    card.append(&desc);
+
+    let specs = gtk::Label::new(Some(&format!(
+        "Gaps {}/{}px · Rounding {}px · Border {}px · Palette: {} {} {} {}",
+        rice.gaps_in,
+        rice.gaps_out,
+        rice.rounding,
+        rice.border_size,
+        rice.palette[0],
+        rice.palette[1],
+        rice.palette[2],
+        rice.palette[3]
+    )));
+    specs.add_css_class("caption");
+    specs.add_css_class("mono-code");
+    specs.set_xalign(0.0);
+    specs.set_wrap(true);
+    card.append(&specs);
+
+    let btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let apply_btn = gtk::Button::with_label("⚡ One-Click Apply");
+    apply_btn.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        apply_btn.connect_clicked(move |_| {
+            show_builtin_diff_dialog(state.clone(), rice);
+        });
+    }
+
+    let instant_cfg_btn = gtk::Button::with_label("Apply Configs Only");
+    {
+        let state = state.clone();
+        instant_cfg_btn.connect_clicked(move |_| {
+            let files = builtin_rices::render_builtin_files(
+                rice,
+                rice.supports_lua && state.danny_use_lua.get(),
+                state.include_nvidia.get(),
+            );
+            match engine::apply_files_with_backup(
+                &engine::config_root(),
+                &engine::backup_root(),
+                rice.name,
+                &files,
+            ) {
+                Ok(meta) => {
+                    let reloaded = engine::try_reload_hyprland();
+                    state.refresh_all();
+                    state.toast(&format!(
+                        "Applied {} ({} files)! Backup saved: {}{}",
+                        rice.name,
+                        files.len(),
+                        meta.id,
+                        if reloaded { " · Hyprland reloaded!" } else { "" }
+                    ));
+                }
+                Err(e) => state.toast(&format!("Apply failed: {e}")),
+            }
+        });
+    }
+
+    btn_row.append(&apply_btn);
+    btn_row.append(&instant_cfg_btn);
+    card.append(&btn_row);
+    card
+}
+
+fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 14);
+
+    let dynamic = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    container.append(&dynamic);
+
+    let rebuild: Rc<dyn Fn()> = {
+        let state = state.clone();
+        let dynamic = dynamic.clone();
+
+        Rc::new(move || {
+            clear_box(&dynamic);
+            let target = state.selected_distro.get();
+
+            // Action & Command Preview Card
+            let cmd_card = padded_vbox(16, 10);
+            cmd_card.add_css_class("glass-card");
+
+            let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+            let heading = gtk::Label::new(Some(&format!(
+                "Universal Dependency Installer — {}",
+                target.display_name()
+            )));
+            heading.add_css_class("section-title");
+            heading.set_xalign(0.0);
+            heading.set_hexpand(true);
+
+            let pm_pill = gtk::Label::new(Some(target.package_manager()));
+            pm_pill.add_css_class("cyan-pill");
+            top_row.append(&heading);
+            top_row.append(&pm_pill);
+            cmd_card.append(&top_row);
+
+            let note_lbl = gtk::Label::new(Some(target.wiki_note()));
+            note_lbl.add_css_class("dim-label");
+            note_lbl.set_wrap(true);
+            note_lbl.set_xalign(0.0);
+            cmd_card.append(&note_lbl);
+
+            let selected_vec: Vec<String> = state.selected_deps.borrow().iter().cloned().collect();
+            let plan = distro::build_install_plan(
+                target,
+                &selected_vec,
+                state.profile.aur_helper.as_deref(),
+            );
+            let combined = plan.combined_shell();
+
+            let cmd_tv = code_view(
+                if combined.is_empty() {
+                    "# Select one or more packages below to generate your distro install command."
+                } else {
+                    &combined
+                },
+                95,
+            );
+            cmd_card.append(&cmd_tv);
+
+            for n in &plan.notes {
+                let nl = gtk::Label::new(Some(&format!("ℹ  {n}")));
+                nl.add_css_class("caption");
+                nl.set_wrap(true);
+                nl.set_xalign(0.0);
+                cmd_card.append(&nl);
+            }
+
+            let btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let run_btn = gtk::Button::with_label(&format!(
+                "⚡ Install {} Selected Packages ({})",
+                selected_vec.len(),
+                target.short_name()
+            ));
+            run_btn.add_css_class("suggested-action");
+            run_btn.set_sensitive(!combined.trim().is_empty());
+            {
+                let state = state.clone();
+                let combined = combined.clone();
+                run_btn.connect_clicked(move |_| {
+                    let script = format!(
+                        "#!/usr/bin/env bash\nset -euo pipefail\n# HyprUniverse Universal Dependency Setup ({})\n{}\n",
+                        target.display_name(),
+                        combined
+                    );
+                    show_script_review_dialog(
+                        state.clone(),
+                        &format!("Install Dependencies ({})", target.display_name()),
+                        "Review the exact commands below before launching your terminal.",
+                        &script,
+                        false,
+                    );
+                });
+            }
+
+            let copy_cmd_btn = gtk::Button::with_label("Copy Command");
+            {
+                let state = state.clone();
+                let combined = combined.clone();
+                copy_cmd_btn.connect_clicked(move |_| {
+                    copy_to_clipboard(&combined);
+                    state.toast("Install command copied to clipboard!");
+                });
+            }
+
+            let sel_missing_btn = gtk::Button::with_label("Select Missing Core");
+            {
+                let state = state.clone();
+                sel_missing_btn.connect_clicked(move |_| {
+                    {
+                        let mut set = state.selected_deps.borrow_mut();
+                        set.clear();
+                        for id in distro::core_dep_ids() {
+                            if !distro::is_dep_installed(id) {
+                                set.insert(id.to_string());
+                            }
+                        }
+                    }
+                    let state = state.clone();
+                    glib::idle_add_local_once(move || state.refresh_all());
+                });
+            }
+
+            let sel_all_btn = gtk::Button::with_label("Select All");
+            {
+                let state = state.clone();
+                sel_all_btn.connect_clicked(move |_| {
+                    {
+                        let mut set = state.selected_deps.borrow_mut();
+                        for d in DEPENDENCIES {
+                            set.insert(d.id.to_string());
+                        }
+                    }
+                    let state = state.clone();
+                    glib::idle_add_local_once(move || state.refresh_all());
+                });
+            }
+
+            let clear_btn = gtk::Button::with_label("Clear");
+            {
+                let state = state.clone();
+                clear_btn.connect_clicked(move |_| {
+                    state.selected_deps.borrow_mut().clear();
+                    let state = state.clone();
+                    glib::idle_add_local_once(move || state.refresh_all());
+                });
+            }
+
+            btn_row.append(&run_btn);
+            btn_row.append(&copy_cmd_btn);
+            btn_row.append(&sel_missing_btn);
+            btn_row.append(&sel_all_btn);
+            btn_row.append(&clear_btn);
+            cmd_card.append(&btn_row);
+            dynamic.append(&cmd_card);
+
+            // NixOS Declarative Module Generator (always accessible, highlighted on NixOS!)
+            if target == Distro::NixOS || target == Distro::NixUniversal {
+                let nix_card = padded_vbox(16, 10);
+                nix_card.add_css_class("hero-card");
+                let nix_title = gtk::Label::new(Some("❄ Declarative NixOS Module Generator (hypruniverse.nix)"));
+                nix_title.add_css_class("section-title");
+                nix_title.set_xalign(0.0);
+                nix_card.append(&nix_title);
+
+                let nix_code = distro::generate_nixos_module(&selected_vec, state.include_nvidia.get());
+                nix_card.append(&code_view(&nix_code, 220));
+
+                let nix_btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                let save_nix_btn = gtk::Button::with_label("Save ~/.config/hypruniverse/hypruniverse.nix");
+                save_nix_btn.add_css_class("cyan-btn");
+                {
+                    let state = state.clone();
+                    let nix_code = nix_code.clone();
+                    save_nix_btn.connect_clicked(move |_| {
+                        let dir = engine::config_root().join("hypruniverse");
+                        let _ = std::fs::create_dir_all(&dir);
+                        let dest = dir.join("hypruniverse.nix");
+                        match std::fs::write(&dest, nix_code.as_bytes()) {
+                            Ok(_) => state.toast(&format!("Saved NixOS module to {}", dest.display())),
+                            Err(e) => state.toast(&format!("Failed saving NixOS module: {e}")),
+                        }
+                    });
+                }
+                let copy_nix_btn = gtk::Button::with_label("Copy NixOS Module");
+                {
+                    let state = state.clone();
+                    let nix_code = nix_code.clone();
+                    copy_nix_btn.connect_clicked(move |_| {
+                        copy_to_clipboard(&nix_code);
+                        state.toast("Copied hypruniverse.nix to clipboard!");
+                    });
+                }
+                nix_btns.append(&save_nix_btn);
+                nix_btns.append(&copy_nix_btn);
+                nix_card.append(&nix_btns);
+                dynamic.append(&nix_card);
+            }
+
+            // Gentoo USE-Flags & GURU Overlay Guide
+            if target == Distro::Gentoo {
+                let gentoo_card = padded_vbox(16, 10);
+                gentoo_card.add_css_class("hero-card");
+                let g_title = gtk::Label::new(Some("Gentoo Portage USE-Flags & GURU Overlay Guide"));
+                g_title.add_css_class("section-title");
+                g_title.set_xalign(0.0);
+                gentoo_card.append(&g_title);
+                let g_code = distro::generate_gentoo_guide(&selected_vec);
+                gentoo_card.append(&code_view(&g_code, 175));
+                let copy_g = gtk::Button::with_label("Copy Gentoo Guide");
+                {
+                    let state = state.clone();
+                    copy_g.connect_clicked(move |_| {
+                        copy_to_clipboard(&g_code);
+                        state.toast("Copied Gentoo Portage guide!");
+                    });
+                }
+                copy_g.set_halign(gtk::Align::Start);
+                gentoo_card.append(&copy_g);
+                dynamic.append(&gentoo_card);
+            }
+
+            // Package Matrix List
+            let matrix_card = padded_vbox(16, 8);
+            matrix_card.add_css_class("glass-card");
+            let m_title = gtk::Label::new(Some(&format!(
+                "Hyprland Ecosystem Package Matrix ({} packages mapped for {})",
+                DEPENDENCIES.len(),
+                target.short_name()
+            )));
+            m_title.add_css_class("section-title");
+            m_title.set_xalign(0.0);
+            matrix_card.append(&m_title);
+
+            for spec in DEPENDENCIES {
+                let installed = distro::is_dep_installed(spec.id);
+                let mapping = distro::resolve_package(target, spec.id);
+
+                let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+                row.set_margin_top(4);
+                row.set_margin_bottom(4);
+
+                let chk = gtk::CheckButton::new();
+                chk.set_active(state.selected_deps.borrow().contains(spec.id));
+                {
+                    let state = state.clone();
+                    let dep_id = spec.id.to_string();
+                    chk.connect_toggled(move |c| {
+                        {
+                            let mut set = state.selected_deps.borrow_mut();
+                            if c.is_active() {
+                                set.insert(dep_id.clone());
+                            } else {
+                                set.remove(&dep_id);
+                            }
+                        }
+                        let state = state.clone();
+                        glib::idle_add_local_once(move || {
+                            let cb = state.refresh_deps.borrow().clone();
+                            if let Some(f) = cb {
+                                f();
+                            }
+                        });
+                    });
+                }
+
+                let info = gtk::Box::new(gtk::Orientation::Vertical, 1);
+                info.set_hexpand(true);
+                let l1 = gtk::Label::new(Some(&format!("{}  ·  {}", spec.label, spec.category)));
+                l1.set_xalign(0.0);
+                l1.add_css_class("heading");
+                let l2 = gtk::Label::new(Some(spec.description));
+                l2.set_xalign(0.0);
+                l2.add_css_class("caption");
+                info.append(&l1);
+                info.append(&l2);
+
+                let pkg_lbl = gtk::Label::new(Some(&mapping.package));
+                pkg_lbl.add_css_class("mono-code");
+                pkg_lbl.add_css_class("tag-chip");
+
+                let repo_lbl = gtk::Label::new(Some(mapping.repo));
+                repo_lbl.add_css_class(if mapping.extra_repo {
+                    "violet-pill"
+                } else {
+                    "cyan-pill"
+                });
+
+                let status_lbl = gtk::Label::new(Some(if installed {
+                    "✓ Installed"
+                } else {
+                    "● Missing"
+                }));
+                status_lbl.add_css_class(if installed { "ok-pill" } else { "warn-pill" });
+
+                row.append(&chk);
+                row.append(&info);
+                row.append(&pkg_lbl);
+                row.append(&repo_lbl);
+                row.append(&status_lbl);
+                matrix_card.append(&row);
+                matrix_card.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+            }
+
+            dynamic.append(&matrix_card);
+        })
+    };
+
+    *state.refresh_deps.borrow_mut() = Some(rebuild.clone());
+    rebuild();
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 14);
+
+    let top_card = padded_vbox(16, 10);
+    top_card.add_css_class("glass-card");
+
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let title = gtk::Label::new(Some("Automatic Backups & Instant Rollback"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    title.set_hexpand(true);
+
+    let snap_btn = gtk::Button::with_label("＋ Create Snapshot Now");
+    snap_btn.add_css_class("cyan-btn");
+    {
+        let state = state.clone();
+        snap_btn.connect_clicked(move |_| {
+            match engine::snapshot_config_dirs(
+                &engine::config_root(),
+                &engine::backup_root(),
+                "Manual Snapshot",
+            ) {
+                Ok(meta) => {
+                    state.refresh_all();
+                    state.toast(&format!(
+                        "Saved snapshot {} ({} files, {})",
+                        meta.id,
+                        meta.saved_files.len(),
+                        engine::format_bytes(meta.total_bytes)
+                    ));
+                }
+                Err(e) => state.toast(&format!("Snapshot failed: {e}")),
+            }
+        });
+    }
+
+    let open_dir_btn = gtk::Button::with_label("Open Backups Folder ↗");
+    {
+        let state = state.clone();
+        open_dir_btn.connect_clicked(move |_| {
+            let dir = engine::backup_root();
+            let _ = std::fs::create_dir_all(&dir);
+            let uri = format!("file://{}", dir.display());
+            if gio::AppInfo::launch_default_for_uri(&uri, None::<&gio::AppLaunchContext>).is_err() {
+                state.toast(&format!("Backups folder: {}", dir.display()));
+            }
+        });
+    }
+
+    head.append(&title);
+    head.append(&snap_btn);
+    head.append(&open_dir_btn);
+    top_card.append(&head);
+
+    let sub = gtk::Label::new(Some(&format!(
+        "Every 1-Click Rice automatically backs up your previous Hyprland, Waybar, Wofi, Rofi, Kitty, SwayNC & Fastfetch configs to {}. Restoring reverses modified files and removes newly introduced files cleanly.",
+        engine::backup_root().display()
+    )));
+    sub.add_css_class("dim-label");
+    sub.set_wrap(true);
+    sub.set_xalign(0.0);
+    top_card.append(&sub);
+    container.append(&top_card);
+
+    let list_box = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    container.append(&list_box);
+
+    let rebuild: Rc<dyn Fn()> = {
+        let state = state.clone();
+        let list_box = list_box.clone();
+        Rc::new(move || {
+            clear_box(&list_box);
+            let backups = engine::list_backups(&engine::backup_root());
+            if backups.is_empty() {
+                let empty = padded_vbox(24, 6);
+                empty.add_css_class("glass-card");
+                let lbl = gtk::Label::new(Some("No backups saved yet. Apply any rice or click 'Create Snapshot Now' above."));
+                lbl.add_css_class("dim-label");
+                empty.append(&lbl);
+                list_box.append(&empty);
+                return;
+            }
+
+            for b in backups {
+                let row_card = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                row_card.add_css_class("glass-card");
+
+                let inner = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                inner.set_margin_top(12);
+                inner.set_margin_bottom(12);
+                inner.set_margin_start(14);
+                inner.set_margin_end(14);
+                inner.set_hexpand(true);
+
+                let col = gtk::Box::new(gtk::Orientation::Vertical, 3);
+                col.set_hexpand(true);
+                let name = gtk::Label::new(Some(&b.rice_name));
+                name.add_css_class("card-title");
+                name.set_xalign(0.0);
+                let meta_lbl = gtk::Label::new(Some(&format!(
+                    "{}  ·  {} backed-up files · {} new files tracked · {}  ·  ID: {}",
+                    engine::format_relative_age(b.created_unix),
+                    b.saved_files.len(),
+                    b.introduced_files.len(),
+                    engine::format_bytes(b.total_bytes),
+                    b.id
+                )));
+                meta_lbl.add_css_class("caption");
+                meta_lbl.set_xalign(0.0);
+                meta_lbl.set_wrap(true);
+                col.append(&name);
+                col.append(&meta_lbl);
+
+                let restore_btn = gtk::Button::with_label("↺ Restore Backup");
+                restore_btn.add_css_class("cyan-btn");
+                {
+                    let state = state.clone();
+                    let bid = b.id.clone();
+                    let rname = b.rice_name.clone();
+                    restore_btn.connect_clicked(move |_| {
+                        match engine::restore_backup(
+                            &engine::config_root(),
+                            &engine::backup_root(),
+                            &bid,
+                        ) {
+                            Ok(n) => {
+                                state.toast(&format!("Restored {n} files from backup '{rname}'!"));
+                            }
+                            Err(e) => state.toast(&format!("Restore failed: {e}")),
+                        }
+                    });
+                }
+
+                let del_btn = gtk::Button::with_label("Delete");
+                del_btn.add_css_class("destructive-action");
+                {
+                    let state = state.clone();
+                    let bid = b.id.clone();
+                    del_btn.connect_clicked(move |_| {
+                        if let Err(e) = engine::delete_backup(&engine::backup_root(), &bid) {
+                            state.toast(&format!("Delete failed: {e}"));
+                        } else {
+                            let state = state.clone();
+                            glib::idle_add_local_once(move || {
+                                state.refresh_all();
+                                state.toast("Backup deleted.");
+                            });
+                        }
+                    });
+                }
+
+                inner.append(&col);
+                inner.append(&restore_btn);
+                inner.append(&del_btn);
+                row_card.append(&inner);
+                list_box.append(&row_card);
+            }
+        })
+    };
+
+    *state.refresh_backups.borrow_mut() = Some(rebuild.clone());
+    rebuild();
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn show_script_review_dialog(
+    state: Rc<AppState>,
+    title: &str,
+    description: &str,
+    script_body: &str,
+    snapshot_first: bool,
+) {
+    let dialog = gtk::Window::builder()
+        .transient_for(&state.window)
+        .modal(true)
+        .title(title)
+        .default_width(760)
+        .default_height(520)
+        .build();
+    dialog.add_css_class("hypruniverse");
+    dialog.add_css_class(if state.window.has_css_class("daylight") {
+        "daylight"
+    } else {
+        "cosmic"
+    });
+
+    let root = padded_vbox(18, 12);
+    let h = gtk::Label::new(Some(title));
+    h.add_css_class("section-title");
+    h.set_xalign(0.0);
+    let d = gtk::Label::new(Some(description));
+    d.add_css_class("dim-label");
+    d.set_wrap(true);
+    d.set_xalign(0.0);
+
+    root.append(&h);
+    root.append(&d);
+
+    let cv = code_view(script_body, 320);
+    cv.set_vexpand(true);
+    root.append(&cv);
+
+    let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    btns.set_halign(gtk::Align::End);
+
+    let cancel = gtk::Button::with_label("Cancel");
+    {
+        let dialog = dialog.clone();
+        cancel.connect_clicked(move |_| dialog.close());
+    }
+
+    let copy_btn = gtk::Button::with_label("Copy Script");
+    {
+        let body = script_body.to_string();
+        let state = state.clone();
+        copy_btn.connect_clicked(move |_| {
+            copy_to_clipboard(&body);
+            state.toast("Copied install script to clipboard!");
+        });
+    }
+
+    let run_btn = gtk::Button::with_label("⚡ Launch in Terminal");
+    run_btn.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        let body = script_body.to_string();
+        let title_owned = title.to_string();
+        let dialog = dialog.clone();
+        run_btn.connect_clicked(move |_| {
+            if snapshot_first {
+                match engine::snapshot_config_dirs(
+                    &engine::config_root(),
+                    &engine::backup_root(),
+                    &format!("Before {title_owned}"),
+                ) {
+                    Ok(meta) => {
+                        state.refresh_all();
+                        state.toast(&format!("Saved safety backup: {}", meta.id));
+                    }
+                    Err(e) => {
+                        state.toast(&format!("Backup warning: {e}"));
+                    }
+                }
+            }
+            let target = state.selected_distro.get();
+            match engine::launch_script_in_terminal(target, &title_owned, &body) {
+                Ok(_) => {
+                    state.toast("Launched setup terminal! Follow any sudo prompts there.");
+                    dialog.close();
+                }
+                Err(e) => state.toast(&e),
+            }
+        });
+    }
+
+    btns.append(&cancel);
+    btns.append(&copy_btn);
+    btns.append(&run_btn);
+    root.append(&btns);
+
+    dialog.set_child(Some(&root));
+    dialog.present();
+}
+
+fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
+    let use_lua = rice.supports_lua && state.danny_use_lua.get();
+    let include_nv = state.include_nvidia.get();
+    let files = builtin_rices::render_builtin_files(rice, use_lua, include_nv);
+    let diffs = engine::build_diff_previews(&engine::config_root(), &files);
+    let target = state.selected_distro.get();
+
+    let missing_deps: Vec<String> = rice
+        .dependencies
+        .iter()
+        .filter(|d| !distro::is_dep_installed(d))
+        .map(|s| (*s).to_string())
+        .collect();
+
+    let dialog = gtk::Window::builder()
+        .transient_for(&state.window)
+        .modal(true)
+        .title(&format!("Review & Apply — {}", rice.name))
+        .default_width(920)
+        .default_height(640)
+        .build();
+    dialog.add_css_class("hypruniverse");
+    dialog.add_css_class(if state.window.has_css_class("daylight") {
+        "daylight"
+    } else {
+        "cosmic"
+    });
+
+    let root = padded_vbox(16, 10);
+    let h = gtk::Label::new(Some(&format!("Review Changes — {}", rice.name)));
+    h.add_css_class("section-title");
+    h.set_xalign(0.0);
+
+    let dep_msg = if missing_deps.is_empty() {
+        "✓ All companion dependencies are installed. Applying writes these files atomically with a full rollback backup.".to_string()
+    } else if state.install_deps_with_builtin.get() {
+        format!(
+            "Missing {} deps for {} ({}). Confirming opens your terminal to install missing packages first, then applies these files with backup.",
+            missing_deps.len(),
+            target.short_name(),
+            missing_deps.join(", ")
+        )
+    } else {
+        format!(
+            "Config-only mode ({} missing deps skipped). Files will be written atomically with a full backup.",
+            missing_deps.len()
+        )
+    };
+    let sub = gtk::Label::new(Some(&dep_msg));
+    sub.add_css_class("dim-label");
+    sub.set_wrap(true);
+    sub.set_xalign(0.0);
+    root.append(&h);
+    root.append(&sub);
+
+    // Notebook with one tab per config file showing Current vs Proposed side-by-side
+    let notebook = gtk::Notebook::new();
+    notebook.set_scrollable(true);
+    notebook.set_vexpand(true);
+
+    for diff in &diffs {
+        let split = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        split.set_homogeneous(true);
+        split.set_margin_top(8);
+        split.set_margin_bottom(8);
+        split.set_margin_start(8);
+        split.set_margin_end(8);
+
+        let left = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        let l_hdr = gtk::Label::new(Some(&format!("Current ({})", diff.status)));
+        l_hdr.add_css_class("caption");
+        l_hdr.set_xalign(0.0);
+        let l_tv = code_view(&diff.current_text, 340);
+        l_tv.set_vexpand(true);
+        left.append(&l_hdr);
+        left.append(&l_tv);
+
+        let right = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        let r_hdr = gtk::Label::new(Some("Proposed (HyprUniverse)"));
+        r_hdr.add_css_class("caption");
+        r_hdr.set_xalign(0.0);
+        let r_tv = code_view(&diff.proposed_text, 340);
+        r_tv.set_vexpand(true);
+        right.append(&r_hdr);
+        right.append(&r_tv);
+
+        split.append(&left);
+        split.append(&right);
+
+        let tab_lbl = gtk::Label::new(Some(&format!("{} [{}]", diff.rel_path, diff.status)));
+        notebook.append_page(&split, Some(&tab_lbl));
+    }
+    root.append(&notebook);
+
+    let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    btns.set_halign(gtk::Align::End);
+
+    let cancel = gtk::Button::with_label("Cancel");
+    {
+        let dialog = dialog.clone();
+        cancel.connect_clicked(move |_| dialog.close());
+    }
+
+    let confirm_label = if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
+        format!("⚡ Install Deps ({}) & Apply Rice", target.short_name())
+    } else {
+        "⚡ Backup & Apply Now".to_string()
+    };
+    let confirm = gtk::Button::with_label(&confirm_label);
+    confirm.add_css_class("suggested-action");
+    {
+        let state = state.clone();
+        let dialog = dialog.clone();
+        confirm.connect_clicked(move |_| {
+            if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
+                let plan = distro::build_install_plan(
+                    target,
+                    &missing_deps,
+                    state.profile.aur_helper.as_deref(),
+                );
+                let deps_script = format!(
+                    "#!/usr/bin/env bash\nset -euo pipefail\n{}\n",
+                    plan.combined_shell()
+                );
+                match engine::launch_apply_with_deps_in_terminal(
+                    target,
+                    rice.name,
+                    Some(&deps_script),
+                    &files,
+                ) {
+                    Ok(_) => {
+                        state.toast("Opened setup terminal to install deps & apply rice!");
+                        dialog.close();
+                    }
+                    Err(e) => state.toast(&e),
+                }
+            } else {
+                match engine::apply_files_with_backup(
+                    &engine::config_root(),
+                    &engine::backup_root(),
+                    rice.name,
+                    &files,
+                ) {
+                    Ok(meta) => {
+                        let reloaded = engine::try_reload_hyprland();
+                        state.refresh_all();
+                        state.toast(&format!(
+                            "Applied {}! Backup saved: {}{}",
+                            rice.name,
+                            meta.id,
+                            if reloaded { " · Live Hyprland reloaded!" } else { "" }
+                        ));
+                        dialog.close();
+                    }
+                    Err(e) => state.toast(&format!("Apply failed: {e}")),
+                }
+            }
+        });
+    }
+
+    btns.append(&cancel);
+    btns.append(&confirm);
+    root.append(&btns);
+    dialog.set_child(Some(&root));
+    dialog.present();
+}
+
+fn load_logo_image(size: i32) -> Option<gtk::Picture> {
+    let loader = gtk::gdk_pixbuf::PixbufLoader::with_type("svg").ok()?;
+    loader.set_size(size * 2, size * 2);
+    loader.write(LOGO_SVG).ok()?;
+    loader.close().ok()?;
+    let pb = loader.pixbuf()?;
+    let tex = gdk::Texture::for_pixbuf(&pb);
+    let pic = gtk::Picture::for_paintable(&tex);
+    pic.set_size_request(size, size);
+    pic.set_can_shrink(true);
+    Some(pic)
+}
+
+fn padded_vbox(pad: i32, spacing: i32) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, spacing);
+    b.set_margin_top(pad);
+    b.set_margin_bottom(pad);
+    b.set_margin_start(pad);
+    b.set_margin_end(pad);
+    b
+}
+
+fn scrolled_page() -> gtk::ScrolledWindow {
+    let sc = gtk::ScrolledWindow::new();
+    sc.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    sc.set_hexpand(true);
+    sc.set_vexpand(true);
+    sc
+}
+
+fn code_view(text: &str, min_height: i32) -> gtk::ScrolledWindow {
+    let tv = gtk::TextView::new();
+    tv.set_editable(false);
+    tv.set_monospace(true);
+    tv.set_wrap_mode(gtk::WrapMode::WordChar);
+    tv.set_left_margin(10);
+    tv.set_right_margin(10);
+    tv.set_top_margin(8);
+    tv.set_bottom_margin(8);
+    tv.add_css_class("mono-code");
+    tv.buffer().set_text(text);
+
+    let sc = gtk::ScrolledWindow::new();
+    sc.set_min_content_height(min_height);
+    sc.add_css_class("code-frame");
+    sc.set_child(Some(&tv));
+    sc
+}
+
+fn clear_box(b: &gtk::Box) {
+    while let Some(child) = b.first_child() {
+        b.remove(&child);
+    }
+}
+
+fn copy_to_clipboard(text: &str) {
+    if let Some(display) = gdk::Display::default() {
+        display.clipboard().set_text(text);
+    }
+}

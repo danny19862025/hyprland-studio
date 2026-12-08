@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=HyprUniverse
+GenericName=Universal Hyprland Ricing Studio
+Comment=One-click Hyprland ricing and multi-distro dependency installer
+Exec=hypruniverse
+Icon=hypruniverse
+Terminal=false
+Type=Application
+Categories=System;Settings;DesktopSettings;
+Keywords=hyprland;wayland;rice;dotfiles;themes;linux;arch;nixos;fedora;gentoo;
+StartupNotify=true
+StartupWMClass=io.github.hypruniverse.App
+

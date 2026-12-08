@@ -1,0 +1,269 @@
+/* HyprUniverse — Cosmic Nebula Observatory Glass Theme
+   Inspired by ArchEasy Stellar, tuned for the Hyprland Universe:
+   void #050914 · deep glass #0b1224 · ink #eaf0fa · mute #96a4bd · faint #6f7d99
+   cyan #33ccff · violet #a78bfa · coral #ff7a66 · mint #7fe0b4 · warn #f4c26b */
+
+window.hypruniverse.cosmic {
+    background-color: #050914;
+    background-image:
+        radial-gradient(circle at 12% 10%, alpha(#33ccff, 0.11), transparent 42%),
+        radial-gradient(circle at 88% 18%, alpha(#a78bfa, 0.12), transparent 44%),
+        radial-gradient(circle at 60% 92%, alpha(#ff7a66, 0.08), transparent 40%);
+    color: #eaf0fa;
+    font-family: "Inter", "Cantarell", "Noto Sans", sans-serif;
+    font-size: 13.5px;
+}
+
+.cosmic label { color: inherit; }
+.cosmic .dim-label, .cosmic .subtitle { color: #96a4bd; opacity: 1; }
+.cosmic .caption { color: #7584a1; font-size: 12px; }
+.cosmic .brand-title { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; color: #ffffff; }
+.cosmic .hero-title { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; color: #ffffff; }
+.cosmic .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; color: #eaf0fa; }
+.cosmic .card-title { font-size: 15.5px; font-weight: 700; color: #ffffff; }
+.cosmic .mono-code { font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace; font-size: 12px; }
+
+/* Glass Cards */
+.cosmic .glass-card,
+.cosmic .hero-card,
+.cosmic popover > contents,
+.cosmic window.dialog {
+    background-color: alpha(#0b1224, 0.84);
+    background-image: linear-gradient(to bottom, alpha(#33ccff, 0.055), alpha(#0b1224, 0.0) 140px);
+    border: 1px solid alpha(#9ed6ff, 0.13);
+    border-radius: 20px;
+    box-shadow: inset 0 1px alpha(#ffffff, 0.07), 0 12px 30px -14px alpha(black, 0.72);
+    color: #eaf0fa;
+}
+
+.cosmic .hero-card {
+    background-image:
+        linear-gradient(135deg, alpha(#33ccff, 0.10), alpha(#a78bfa, 0.07) 55%, alpha(#ff7a66, 0.05));
+    border-color: alpha(#33ccff, 0.24);
+}
+
+.cosmic .glass-card:hover {
+    border-color: alpha(#33ccff, 0.28);
+}
+
+.cosmic .warn-banner {
+    background-color: alpha(#f4c26b, 0.12);
+    border: 1px solid alpha(#f4c26b, 0.42);
+    border-radius: 14px;
+    color: #fde6b8;
+    padding: 10px 14px;
+}
+
+/* Badges & Pills */
+.cosmic .star-pill {
+    background-color: alpha(#f4c26b, 0.16);
+    border: 1px solid alpha(#f4c26b, 0.40);
+    color: #ffd98a;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.cosmic .cyan-pill {
+    background-color: alpha(#33ccff, 0.15);
+    border: 1px solid alpha(#33ccff, 0.38);
+    color: #9ee8ff;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.cosmic .violet-pill {
+    background-color: alpha(#a78bfa, 0.16);
+    border: 1px solid alpha(#a78bfa, 0.38);
+    color: #d8c8ff;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.cosmic .ok-pill {
+    background-color: alpha(#7fe0b4, 0.15);
+    border: 1px solid alpha(#7fe0b4, 0.38);
+    color: #9bf0c9;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.cosmic .warn-pill {
+    background-color: alpha(#f4c26b, 0.15);
+    border: 1px solid alpha(#f4c26b, 0.38);
+    color: #f8d38d;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.cosmic .tag-chip {
+    background-color: alpha(#9ebef0, 0.08);
+    border: 1px solid alpha(#9ed6ff, 0.14);
+    color: #b7c6df;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+}
+
+/* Sidebar */
+.cosmic #hypruniverse-sidebar {
+    background-color: alpha(#0b1224, 0.78);
+    background-image: linear-gradient(to bottom, alpha(#33ccff, 0.05), transparent 160px);
+    border: 1px solid alpha(#9ed6ff, 0.13);
+    border-radius: 20px;
+    padding: 10px 8px;
+}
+
+.cosmic #hypruniverse-sidebar list { background: transparent; }
+.cosmic #hypruniverse-sidebar row {
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 3px 2px;
+    color: #96a4bd;
+    font-weight: 600;
+}
+.cosmic #hypruniverse-sidebar row:hover {
+    background-color: alpha(#33ccff, 0.08);
+    color: #eaf0fa;
+}
+.cosmic #hypruniverse-sidebar row:selected {
+    background-color: alpha(#33ccff, 0.16);
+    box-shadow: inset 3px 0 #33ccff;
+    color: #ffffff;
+}
+
+/* Buttons */
+.cosmic button,
+.cosmic dropdown,
+.cosmic dropdown > button {
+    background-color: alpha(#9ebef0, 0.09);
+    background-image: none;
+    color: #eaf0fa;
+    border: 1px solid alpha(#9ed6ff, 0.14);
+    border-radius: 11px;
+    box-shadow: inset 0 1px alpha(#ffffff, 0.06);
+    font-weight: 600;
+    min-height: 26px;
+}
+.cosmic dropdown > button { border: none; box-shadow: none; background: transparent; }
+.cosmic button:hover {
+    background-color: alpha(#9ebef0, 0.16);
+    border-color: alpha(#33ccff, 0.35);
+}
+.cosmic button.suggested-action,
+.cosmic .primary-btn {
+    background-color: #ff7a66;
+    background-image: linear-gradient(135deg, #ff8f7c, #ff6454);
+    color: #190805;
+    border: 1px solid alpha(#ffc2b8, 0.65);
+    box-shadow: inset 0 1px alpha(#ffffff, 0.35), 0 8px 20px -8px alpha(#ff7a66, 0.65);
+}
+.cosmic button.suggested-action label,
+.cosmic .primary-btn label { color: #190805; font-weight: 700; }
+.cosmic button.suggested-action:hover,
+.cosmic .primary-btn:hover {
+    background-image: linear-gradient(135deg, #ffa191, #ff7464);
+}
+.cosmic button.cyan-btn {
+    background-image: linear-gradient(135deg, #33ccff, #60a5fa);
+    color: #05111e;
+    border: 1px solid alpha(#b4eeff, 0.65);
+}
+.cosmic button.cyan-btn label { color: #05111e; font-weight: 700; }
+.cosmic button.destructive-action {
+    background-color: alpha(#ff6b7a, 0.16);
+    border-color: alpha(#ff6b7a, 0.45);
+    color: #ffb6be;
+}
+
+.cosmic .filter-chip {
+    border-radius: 999px;
+    padding: 4px 13px;
+    background-color: alpha(#9ebef0, 0.06);
+    color: #9fb0cc;
+}
+.cosmic .filter-chip:checked {
+    background-color: alpha(#33ccff, 0.20);
+    border-color: alpha(#33ccff, 0.55);
+    color: #d8f5ff;
+}
+
+/* Inputs & Code Views */
+.cosmic entry, .cosmic searchbar entry {
+    background-color: alpha(#080e1d, 0.9);
+    color: #eaf0fa;
+    border: 1px solid alpha(#9ed6ff, 0.18);
+    border-radius: 999px;
+    caret-color: #33ccff;
+}
+.cosmic entry:focus-within {
+    border-color: #33ccff;
+}
+.cosmic textview, .cosmic textview text {
+    background-color: #070c18;
+    color: #dce8ff;
+    border-radius: 12px;
+}
+.cosmic .code-frame {
+    border: 1px solid alpha(#9ed6ff, 0.16);
+    border-radius: 12px;
+    background-color: #070c18;
+}
+
+.cosmic progressbar trough {
+    background-color: alpha(#9ebef0, 0.12);
+    border-radius: 999px;
+    min-height: 8px;
+}
+.cosmic progressbar progress {
+    background-image: linear-gradient(90deg, #33ccff, #a78bfa, #ff7a66);
+    border-radius: 999px;
+}
+
+.cosmic headerbar { background: transparent; box-shadow: none; }
+.cosmic separator { background-color: alpha(#9ed6ff, 0.12); }
+.cosmic scrollbar slider { background-color: alpha(#9ed6ff, 0.26); border-radius: 999px; min-width: 6px; }
+
+/* Daylight (Light) Mode */
+window.hypruniverse.daylight {
+    background-color: #f3f6fb;
+    color: #161d2e;
+    font-family: "Inter", "Cantarell", "Noto Sans", sans-serif;
+    font-size: 13.5px;
+}
+.daylight .glass-card,
+.daylight .hero-card {
+    background-color: #ffffff;
+    border: 1px solid #d9e2f0;
+    border-radius: 18px;
+    box-shadow: 0 6px 18px -10px alpha(#0f172a, 0.16);
+}
+.daylight #hypruniverse-sidebar {
+    background-color: #ffffff;
+    border: 1px solid #d9e2f0;
+    border-radius: 18px;
+    padding: 10px 8px;
+}
+.daylight .brand-title { font-size: 17px; font-weight: 700; color: #0f172a; }
+.daylight .hero-title { font-size: 24px; font-weight: 700; color: #0f172a; }
+.daylight .section-title { font-size: 18px; font-weight: 700; color: #0f172a; }
+.daylight .card-title { font-size: 15.5px; font-weight: 700; color: #0f172a; }
+.daylight .star-pill { background-color: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; }
+.daylight .cyan-pill { background-color: #e0f2fe; border: 1px solid #0284c7; color: #075985; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.daylight .violet-pill { background-color: #ede9fe; border: 1px solid #7c3aed; color: #5b21b6; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.daylight .ok-pill { background-color: #dcfce7; border: 1px solid #16a34a; color: #166534; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.daylight .warn-pill { background-color: #fef3c7; border: 1px solid #d97706; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
+.daylight .tag-chip { background-color: #eef2f8; border: 1px solid #d5deec; color: #334155; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; }
+.daylight .warn-banner { background-color: #fffbeb; border: 1px solid #f59e0b; border-radius: 14px; color: #92400e; padding: 10px 14px; }
+.daylight .filter-chip { border-radius: 999px; padding: 4px 13px; }
+.daylight .code-frame { border: 1px solid #d5deec; border-radius: 12px; }
+.daylight .mono-code { font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace; font-size: 12px; }
