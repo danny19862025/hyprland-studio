@@ -32,7 +32,7 @@ fn main() -> ExitCode {
                     serde_json::to_string_pretty(&profile).unwrap_or_default()
                 );
             } else {
-                println!("HyprUniverse — System Detection");
+                println!("Hyprland Studio — System Detection");
                 println!("  OS:             {} ({})", profile.pretty_name, profile.os_id);
                 println!("  Distro Target:  {}", profile.distro.display_name());
                 println!("  Support Tier:   {}", profile.distro.support_tier().label());
@@ -86,11 +86,11 @@ fn main() -> ExitCode {
         }
         "--apply-builtin" => {
             let Some(id) = args.get(1) else {
-                eprintln!("Usage: hypruniverse --apply-builtin <id> [--lua] [--nvidia]");
+                eprintln!("Usage: hyprland-studio --apply-builtin <id> [--lua] [--nvidia]");
                 return ExitCode::FAILURE;
             };
             let Some(rice) = builtin_rices::find_builtin(id) else {
-                eprintln!("Unknown built-in rice ID: {id}. Run `hypruniverse --list-rices` to see IDs.");
+                eprintln!("Unknown built-in rice ID: {id}. Run `hyprland-studio --list-rices` to see IDs.");
                 return ExitCode::FAILURE;
             };
             let use_lua = args.iter().any(|a| a == "--lua") && rice.supports_lua;
@@ -130,7 +130,7 @@ fn main() -> ExitCode {
                 .collect();
             let plan = distro::build_install_plan(target, &deps, Some("yay"));
             println!(
-                "# HyprUniverse Core Dependency Plan for {} ({})",
+                "# Hyprland Studio Core Dependency Plan for {} ({})",
                 target.display_name(),
                 target.package_manager()
             );
@@ -151,7 +151,7 @@ fn main() -> ExitCode {
         }
         "--apply-job" => {
             let Some(path) = args.get(1) else {
-                eprintln!("Usage: hypruniverse --apply-job <job.json>");
+                eprintln!("Usage: hyprland-studio --apply-job <job.json>");
                 return ExitCode::FAILURE;
             };
             match engine::run_apply_job(&PathBuf::from(path)) {
@@ -181,20 +181,20 @@ fn main() -> ExitCode {
 
 fn print_help() {
     println!(
-        r#"HyprUniverse — Universal One-Click Hyprland Ricing Studio
+        r#"Hyprland Studio — Universal One-Click Hyprland Ricing Studio
 
 USAGE:
-  hypruniverse                         Launch the GTK4 / Libadwaita desktop app
-  hypruniverse --detect [--json]       Inspect detected Linux distro, GPU & Hyprland readiness
-  hypruniverse --list-rices            List all 15 curated GitHub rices + 6 instant built-in rices
-  hypruniverse --plan-deps [distro]    Print exact core dependency install command for a distro
+  hyprland-studio                         Launch the GTK4 / Libadwaita desktop app
+  hyprland-studio --detect [--json]       Inspect detected Linux distro, GPU & Hyprland readiness
+  hyprland-studio --list-rices            List all 15 curated GitHub rices + 6 instant built-in rices
+  hyprland-studio --plan-deps [distro]    Print exact core dependency install command for a distro
                                        (arch, nixos, fedora, gentoo, opensuse, debian, ubuntu,
                                         void, alpine, solus, nix)
-  hypruniverse --nixos-module [--nvidia]
-                                       Generate a declarative hypruniverse.nix NixOS module
-  hypruniverse --apply-builtin <id> [--lua] [--nvidia]
+  hyprland-studio --nixos-module [--nvidia]
+                                       Generate a declarative hyprland-studio.nix NixOS module
+  hyprland-studio --apply-builtin <id> [--lua] [--nvidia]
                                        One-click apply an instant built-in rice with backup
-  hypruniverse --apply-job <job.json>  Apply a reviewed rice job atomically with backup
+  hyprland-studio --apply-job <job.json>  Apply a reviewed rice job atomically with backup
 "#
     );
 }
@@ -293,7 +293,7 @@ mod tests {
 
     #[test]
     fn builtin_rices_render_and_atomic_backup_rollback_works() {
-        let base = std::env::temp_dir().join(format!("hypruniverse-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("hyprland-studio-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let cfg = base.join("config");
         let bak = base.join("backups");

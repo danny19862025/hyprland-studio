@@ -60,10 +60,10 @@ impl GithubRice {
         let mut lines = vec![
             "#!/usr/bin/env bash".to_string(),
             "set -euo pipefail".to_string(),
-            format!("# HyprUniverse — One-Click Rice Plan: {}", self.name),
+            format!("# Hyprland Studio — One-Click Rice Plan: {}", self.name),
             format!("# Repository: {}", self.github_url()),
             format!("# Target distro: {}", distro.display_name()),
-            "mkdir -p \"$HOME/HyprUniverse-Rices\"".to_string(),
+            "mkdir -p \"$HOME/HyprlandStudio-Rices\"".to_string(),
             String::new(),
         ];
 
@@ -105,7 +105,7 @@ pub fn fetch_live_stars(rices: &[GithubRice]) -> HashMap<String, u64> {
     let mut updated = HashMap::new();
     let Ok(client) = reqwest::blocking::Client::builder()
         .timeout(std::time::Duration::from_secs(6))
-        .user_agent("HyprUniverse/0.1")
+        .user_agent("HyprlandStudio/0.1")
         .build()
     else {
         return updated;

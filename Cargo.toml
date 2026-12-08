@@ -1,10 +1,10 @@
 [package]
-name = "hypruniverse"
+name = "hyprland-studio"
 version = "0.1.0"
 edition = "2024"
 description = "Universal one-click Hyprland ricing & multi-distro setup studio for Arch, NixOS, Fedora, Gentoo, openSUSE, Debian, Ubuntu, Void, Alpine, Solus & Nix"
 license = "MIT"
-repository = "https://github.com/danny19862025/HyprUniverse"
+repository = "https://github.com/danny19862025/hyprland-studio"
 readme = "README.md"
 
 [dependencies]

@@ -67,9 +67,9 @@ pub fn data_root() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME")
         && !xdg.is_empty()
     {
-        return PathBuf::from(xdg).join("hypruniverse");
+        return PathBuf::from(xdg).join("hyprland-studio");
     }
-    home_dir().join(".local/share/hypruniverse")
+    home_dir().join(".local/share/hyprland-studio")
 }
 
 pub fn backup_root() -> PathBuf {
@@ -80,9 +80,9 @@ pub fn runtime_dir() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_RUNTIME_DIR")
         && !xdg.is_empty()
     {
-        return PathBuf::from(xdg).join("hypruniverse");
+        return PathBuf::from(xdg).join("hyprland-studio");
     }
-    home_dir().join(".cache/hypruniverse")
+    home_dir().join(".cache/hyprland-studio")
 }
 
 pub fn home_dir() -> PathBuf {
@@ -146,7 +146,7 @@ fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<(), String> {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Could not create parent dir {}: {e}", parent.display()))?;
     }
-    let tmp = dest.with_extension(format!("hypruniverse-tmp-{}", std::process::id()));
+    let tmp = dest.with_extension(format!("hyprland-studio-tmp-{}", std::process::id()));
     {
         let mut f = fs::File::create(&tmp)
             .map_err(|e| format!("Could not create temp file {}: {e}", tmp.display()))?;

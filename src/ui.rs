@@ -15,7 +15,7 @@ use std::{
 };
 
 const CSS: &str = include_str!("style.css");
-const LOGO_SVG: &[u8] = include_bytes!("../assets/hypruniverse.svg");
+const LOGO_SVG: &[u8] = include_bytes!("../assets/hyprland-studio.svg");
 
 struct AppState {
     profile: SystemProfile,
@@ -63,7 +63,7 @@ impl AppState {
 
 pub fn run_gui() -> glib::ExitCode {
     let app = adw::Application::builder()
-        .application_id("io.github.hypruniverse.App")
+        .application_id("io.github.hyprlandstudio.App")
         .build();
 
     app.connect_startup(|_| {
@@ -109,11 +109,11 @@ fn build_ui(app: &adw::Application) {
     let toast_overlay = adw::ToastOverlay::new();
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title("HyprUniverse — Universal Hyprland Ricing Studio")
+        .title("Hyprland Studio — Universal Multi-Distro Ricing")
         .default_width(1140)
         .default_height(760)
         .build();
-    window.add_css_class("hypruniverse");
+    window.add_css_class("hyprland-studio");
     window.add_css_class("cosmic");
 
     let state = Rc::new(AppState {
@@ -141,10 +141,10 @@ fn build_ui(app: &adw::Application) {
         brand_box.append(&icon);
     }
     let brand_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let brand_title = gtk::Label::new(Some("HyprUniverse"));
+    let brand_title = gtk::Label::new(Some("Hyprland Studio"));
     brand_title.add_css_class("brand-title");
     brand_title.set_xalign(0.0);
-    let brand_sub = gtk::Label::new(Some("Universal One-Click Hyprland Studio"));
+    let brand_sub = gtk::Label::new(Some("Universal One-Click Multi-Distro Ricing"));
     brand_sub.add_css_class("caption");
     brand_sub.set_xalign(0.0);
     brand_col.append(&brand_title);
@@ -220,7 +220,7 @@ fn build_ui(app: &adw::Application) {
 
     let sidebar = gtk::StackSidebar::new();
     sidebar.set_stack(&stack);
-    sidebar.set_widget_name("hypruniverse-sidebar");
+    sidebar.set_widget_name("hyprland-studio-sidebar");
     sidebar.set_vexpand(true);
     sidebar_col.append(&sidebar);
 
@@ -367,7 +367,7 @@ fn build_overview_page(
                 let nv_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
                 nv_box.add_css_class("warn-banner");
                 let nv_lbl = gtk::Label::new(Some(
-                    "NVIDIA GPU detected — HyprUniverse automatically appends official Hyprland NVIDIA Wayland env vars to built-in rices and NixOS modules.",
+                    "NVIDIA GPU detected — Hyprland Studio automatically appends official Hyprland NVIDIA Wayland env vars to built-in rices and NixOS modules.",
                 ));
                 nv_lbl.set_wrap(true);
                 nv_lbl.set_xalign(0.0);
@@ -403,14 +403,14 @@ fn build_overview_page(
                         state.profile.aur_helper.as_deref(),
                     );
                     let script = format!(
-                        "#!/usr/bin/env bash\nset -euo pipefail\n# HyprUniverse Core Hyprland Stack ({})\n{}\n",
+                        "#!/usr/bin/env bash\nset -euo pipefail\n# Hyprland Studio Core Hyprland Stack ({})\n{}\n",
                         d.display_name(),
                         plan.combined_shell()
                     );
                     show_script_review_dialog(
                         state.clone(),
                         &format!("Install Core Hyprland Stack ({})", d.display_name()),
-                        "HyprUniverse will run the reviewed package manager commands below in your terminal.",
+                        "Hyprland Studio will run the reviewed package manager commands below in your terminal.",
                         &script,
                         false,
                     );
@@ -545,7 +545,7 @@ fn build_compact_spotlight_card(
                 state.clone(),
                 &format!("One-Click Rice — {}", rice.name),
                 &format!(
-                    "HyprUniverse will first snapshot your current ~/.config folders, then install missing {} dependencies and run {}.",
+                    "Hyprland Studio will first snapshot your current ~/.config folders, then install missing {} dependencies and run {}.",
                     distro.display_name(),
                     rice.repo
                 ),
@@ -1143,7 +1143,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 let combined = combined.clone();
                 run_btn.connect_clicked(move |_| {
                     let script = format!(
-                        "#!/usr/bin/env bash\nset -euo pipefail\n# HyprUniverse Universal Dependency Setup ({})\n{}\n",
+                        "#!/usr/bin/env bash\nset -euo pipefail\n# Hyprland Studio Universal Dependency Setup ({})\n{}\n",
                         target.display_name(),
                         combined
                     );
@@ -1222,7 +1222,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             if target == Distro::NixOS || target == Distro::NixUniversal {
                 let nix_card = padded_vbox(16, 10);
                 nix_card.add_css_class("hero-card");
-                let nix_title = gtk::Label::new(Some("❄ Declarative NixOS Module Generator (hypruniverse.nix)"));
+                let nix_title = gtk::Label::new(Some("❄ Declarative NixOS Module Generator (hyprland-studio.nix)"));
                 nix_title.add_css_class("section-title");
                 nix_title.set_xalign(0.0);
                 nix_card.append(&nix_title);
@@ -1231,15 +1231,15 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 nix_card.append(&code_view(&nix_code, 220));
 
                 let nix_btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-                let save_nix_btn = gtk::Button::with_label("Save ~/.config/hypruniverse/hypruniverse.nix");
+                let save_nix_btn = gtk::Button::with_label("Save ~/.config/hyprland-studio/hyprland-studio.nix");
                 save_nix_btn.add_css_class("cyan-btn");
                 {
                     let state = state.clone();
                     let nix_code = nix_code.clone();
                     save_nix_btn.connect_clicked(move |_| {
-                        let dir = engine::config_root().join("hypruniverse");
+                        let dir = engine::config_root().join("hyprland-studio");
                         let _ = std::fs::create_dir_all(&dir);
-                        let dest = dir.join("hypruniverse.nix");
+                        let dest = dir.join("hyprland-studio.nix");
                         match std::fs::write(&dest, nix_code.as_bytes()) {
                             Ok(_) => state.toast(&format!("Saved NixOS module to {}", dest.display())),
                             Err(e) => state.toast(&format!("Failed saving NixOS module: {e}")),
@@ -1252,7 +1252,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     let nix_code = nix_code.clone();
                     copy_nix_btn.connect_clicked(move |_| {
                         copy_to_clipboard(&nix_code);
-                        state.toast("Copied hypruniverse.nix to clipboard!");
+                        state.toast("Copied hyprland-studio.nix to clipboard!");
                     });
                 }
                 nix_btns.append(&save_nix_btn);
@@ -1559,7 +1559,7 @@ fn show_script_review_dialog(
         .default_width(760)
         .default_height(520)
         .build();
-    dialog.add_css_class("hypruniverse");
+    dialog.add_css_class("hyprland-studio");
     dialog.add_css_class(if state.window.has_css_class("daylight") {
         "daylight"
     } else {
@@ -1665,7 +1665,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         .default_width(920)
         .default_height(640)
         .build();
-    dialog.add_css_class("hypruniverse");
+    dialog.add_css_class("hyprland-studio");
     dialog.add_css_class(if state.window.has_css_class("daylight") {
         "daylight"
     } else {
@@ -1722,7 +1722,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         left.append(&l_tv);
 
         let right = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        let r_hdr = gtk::Label::new(Some("Proposed (HyprUniverse)"));
+        let r_hdr = gtk::Label::new(Some("Proposed (Hyprland Studio)"));
         r_hdr.add_css_class("caption");
         r_hdr.set_xalign(0.0);
         let r_tv = code_view(&diff.proposed_text, 340);

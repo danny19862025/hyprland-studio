@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/hypruniverse.svg" alt="HyprUniverse logo" width="96" height="96" />
+  <img src="assets/hyprland-studio.svg" alt="Hyprland Studio logo" width="96" height="96" />
 </p>
 
-<h1 align="center">HyprUniverse</h1>
+<h1 align="center">Hyprland Studio</h1>
 
 <p align="center">
   <strong>Universal One-Click Hyprland Ricing & Multi-Distro Setup Studio</strong><br />
@@ -13,12 +13,12 @@
 
 ## Supported Linux Distributions (11 First-Class Targets)
 
-HyprUniverse automatically detects your distribution from `/etc/os-release` and maps every Hyprland dependency to its exact native package manager — or lets you switch targets in the header to preview and export plans for any distro:
+Hyprland Studio automatically detects your distribution from `/etc/os-release` and maps every Hyprland dependency to its exact native package manager — or lets you switch targets in the header to preview and export plans for any distro:
 
 | Distro | Package Manager | Support Tier | Special Integration |
 | :--- | :--- | :--- | :--- |
 | **Arch Linux** (CachyOS, EndeavourOS, Manjaro, Garuda) | `pacman` + `paru`/`yay` | Officially Supported | Auto-detects AUR helper for Quickshell / AGS / Caelestia |
-| **NixOS** | `nix` / `nixos-rebuild` | Officially Supported | Built-in declarative `hypruniverse.nix` module generator + NVIDIA block |
+| **NixOS** | `nix` / `nixos-rebuild` | Officially Supported | Built-in declarative `hyprland-studio.nix` module generator + NVIDIA block |
 | **Fedora Linux** (Nobara, Ultramarine) | `dnf` + COPR | Community Supported | Auto-configures `solopasha/hyprland` COPR for companion tools |
 | **Gentoo Linux** | `emerge` (Portage) | Community Supported | Full category/atom mapping (`gui-wm/hyprland`) + USE flags & GURU guide |
 | **openSUSE Tumbleweed / Slowroll** | `zypper` | Well Supported (Rolling) | Native Tumbleweed package mapping |
@@ -77,7 +77,7 @@ Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `
 ### Compile & Launch
 ```bash
 cargo build --release
-./target/release/hypruniverse
+./target/release/hyprland-studio
 ```
 
 ### Install Desktop Entry
@@ -87,8 +87,8 @@ cargo build --release
 
 ### CLI Utilities
 ```bash
-hypruniverse --detect                 # Show detected distro, GPU & Hyprland readiness
-hypruniverse --list-rices             # List all 15 GitHub + 6 built-in rices
-hypruniverse --plan-deps nixos        # Print install plan for any distro (arch, nixos, gentoo, fedora, void, ...)
-hypruniverse --nixos-module --nvidia  # Output declarative hypruniverse.nix module
+hyprland-studio --detect                 # Show detected distro, GPU & Hyprland readiness
+hyprland-studio --list-rices             # List all 15 GitHub + 6 built-in rices
+hyprland-studio --plan-deps nixos        # Print install plan for any distro (arch, nixos, gentoo, fedora, void, ...)
+hyprland-studio --nixos-module --nvidia  # Output declarative hyprland-studio.nix module
 ```

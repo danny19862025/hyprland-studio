@@ -1,9 +1,9 @@
-/* HyprUniverse — Cosmic Nebula Observatory Glass Theme
+/* Hyprland Studio — Cosmic Nebula Observatory Glass Theme
    Inspired by ArchEasy Stellar, tuned for the Hyprland Universe:
    void #050914 · deep glass #0b1224 · ink #eaf0fa · mute #96a4bd · faint #6f7d99
    cyan #33ccff · violet #a78bfa · coral #ff7a66 · mint #7fe0b4 · warn #f4c26b */
 
-window.hypruniverse.cosmic {
+window.hyprland-studio.cosmic {
     background-color: #050914;
     background-image:
         radial-gradient(circle at 12% 10%, alpha(#33ccff, 0.11), transparent 42%),
@@ -115,7 +115,7 @@ window.hypruniverse.cosmic {
 }
 
 /* Sidebar */
-.cosmic #hypruniverse-sidebar {
+.cosmic #hyprland-studio-sidebar {
     background-color: alpha(#0b1224, 0.78);
     background-image: linear-gradient(to bottom, alpha(#33ccff, 0.05), transparent 160px);
     border: 1px solid alpha(#9ed6ff, 0.13);
@@ -123,19 +123,19 @@ window.hypruniverse.cosmic {
     padding: 10px 8px;
 }
 
-.cosmic #hypruniverse-sidebar list { background: transparent; }
-.cosmic #hypruniverse-sidebar row {
+.cosmic #hyprland-studio-sidebar list { background: transparent; }
+.cosmic #hyprland-studio-sidebar row {
     border-radius: 12px;
     padding: 10px 14px;
     margin: 3px 2px;
     color: #96a4bd;
     font-weight: 600;
 }
-.cosmic #hypruniverse-sidebar row:hover {
+.cosmic #hyprland-studio-sidebar row:hover {
     background-color: alpha(#33ccff, 0.08);
     color: #eaf0fa;
 }
-.cosmic #hypruniverse-sidebar row:selected {
+.cosmic #hyprland-studio-sidebar row:selected {
     background-color: alpha(#33ccff, 0.16);
     box-shadow: inset 3px 0 #33ccff;
     color: #ffffff;
@@ -234,7 +234,7 @@ window.hypruniverse.cosmic {
 .cosmic scrollbar slider { background-color: alpha(#9ed6ff, 0.26); border-radius: 999px; min-width: 6px; }
 
 /* Daylight (Light) Mode */
-window.hypruniverse.daylight {
+window.hyprland-studio.daylight {
     background-color: #f3f6fb;
     color: #161d2e;
     font-family: "Inter", "Cantarell", "Noto Sans", sans-serif;
@@ -247,7 +247,7 @@ window.hypruniverse.daylight {
     border-radius: 18px;
     box-shadow: 0 6px 18px -10px alpha(#0f172a, 0.16);
 }
-.daylight #hypruniverse-sidebar {
+.daylight #hyprland-studio-sidebar {
     background-color: #ffffff;
     border: 1px solid #d9e2f0;
     border-radius: 18px;

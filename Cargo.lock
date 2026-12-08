@@ -619,7 +619,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "hypruniverse"
+name = "hyprland-studio"
 version = "0.1.0"
 dependencies = [
  "gtk4",

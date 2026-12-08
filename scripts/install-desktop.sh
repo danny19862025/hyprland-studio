@@ -7,14 +7,14 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 
-echo "Building HyprUniverse (release)…"
+echo "Building Hyprland Studio (release)…"
 cargo build --release --manifest-path "$ROOT_DIR/Cargo.toml"
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR"
-install -m 755 "$ROOT_DIR/target/release/hypruniverse" "$BIN_DIR/hypruniverse"
-install -m 644 "$ROOT_DIR/assets/hypruniverse.svg" "$ICON_DIR/hypruniverse.svg"
-sed "s|^Exec=.*|Exec=$BIN_DIR/hypruniverse|" "$ROOT_DIR/assets/hypruniverse.desktop" > "$APP_DIR/hypruniverse.desktop"
-chmod 644 "$APP_DIR/hypruniverse.desktop"
+install -m 755 "$ROOT_DIR/target/release/hyprland-studio" "$BIN_DIR/hyprland-studio"
+install -m 644 "$ROOT_DIR/assets/hyprland-studio.svg" "$ICON_DIR/hyprland-studio.svg"
+sed "s|^Exec=.*|Exec=$BIN_DIR/hyprland-studio|" "$ROOT_DIR/assets/hyprland-studio.desktop" > "$APP_DIR/hyprland-studio.desktop"
+chmod 644 "$APP_DIR/hyprland-studio.desktop"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$APP_DIR" || true
@@ -26,5 +26,5 @@ if command -v kbuildsycoca6 >/dev/null 2>&1; then
     kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
 
-echo "Installed HyprUniverse to $BIN_DIR/hypruniverse and updated desktop launcher!"
+echo "Installed Hyprland Studio to $BIN_DIR/hyprland-studio and updated desktop launcher!"
 

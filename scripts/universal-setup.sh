@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Embedded in HyprUniverse and invoked via bash; runs dependency installation
+# Embedded in Hyprland Studio and invoked via bash; runs dependency installation
 # for any supported Linux distro, optional config apply job, or GitHub rice installer.
 set -u
 
@@ -14,7 +14,7 @@ result=0
 finish() {
     local code=$1
     printf '\n╔══════════════════════════════════════════════╗\n'
-    printf '║          HyprUniverse — Setup Summary        ║\n'
+    printf '║          Hyprland Studio — Setup Summary        ║\n'
     printf '╚══════════════════════════════════════════════╝\n'
     for line in "${summary[@]}"; do
         printf '  • %s\n' "$line"
@@ -32,7 +32,7 @@ finish() {
 trap 'summary+=("Interrupted by user."); finish 130' HUP INT TERM
 
 printf '╔══════════════════════════════════════════════╗\n'
-printf '║      HyprUniverse — Universal Installer      ║\n'
+printf '║      Hyprland Studio — Universal Installer      ║\n'
 printf '╚══════════════════════════════════════════════╝\n'
 printf 'Target distro: %s | Mode: %s\n\n' "$distro" "$mode"
 
