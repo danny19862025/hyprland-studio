@@ -367,9 +367,8 @@ fn build_overview_page(
 
             let tier_pill = gtk::Label::new(Some(target.support_tier().label()));
             tier_pill.add_css_class(match target.support_tier() {
-                distro::SupportTier::Official => "ok-pill",
-                distro::SupportTier::WellSupported => "cyan-pill",
-                _ => "violet-pill",
+                distro::SupportTier::Primary => "ok-pill",
+                distro::SupportTier::Experimental => "warn-pill",
             });
             tier_pill.set_valign(gtk::Align::Center);
             top_row.append(&title);
@@ -386,6 +385,17 @@ fn build_overview_page(
             sub.set_wrap(true);
             sub.set_xalign(0.0);
             hero.append(&sub);
+
+            if target.is_experimental() {
+                let exp = gtk::Label::new(Some(&format!(
+                    "⚠ {} support is experimental. Hyprland Studio is developed and tested on Arch Linux; commands for other distros are best-effort and may need manual fixes.",
+                    target.short_name()
+                )));
+                exp.add_css_class("warn-pill");
+                exp.set_wrap(true);
+                exp.set_xalign(0.0);
+                hero.append(&exp);
+            }
 
             // Readiness bar
             let prog_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -1544,7 +1554,7 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
         open_dir_btn.connect_clicked(move |_| {
             let dir = engine::backup_root();
             let _ = std::fs::create_dir_all(&dir);
-            let uri = format!("file://{}", dir.display());
+            let uri = gio::File::for_path(&dir).uri().to_string();
             open_external_url(&uri, &toast_overlay);
         });
     }
@@ -1608,6 +1618,16 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 meta_lbl.set_wrap(true);
                 col.append(&name);
                 col.append(&meta_lbl);
+                if b.incomplete {
+                    let warn = gtk::Label::new(Some(&format!(
+                        "⚠ Incomplete snapshot: {}",
+                        b.warnings.join("; ")
+                    )));
+                    warn.add_css_class("warn-pill");
+                    warn.set_wrap(true);
+                    warn.set_xalign(0.0);
+                    col.append(&warn);
+                }
 
                 let restore_btn = gtk::Button::with_label("↺ Restore Backup");
                 restore_btn.add_css_class("cyan-btn");
@@ -1622,7 +1642,10 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                             &bid,
                         ) {
                             Ok(n) => {
-                                state.toast(&format!("Restored {n} files from backup '{rname}'!"));
+                                state.refresh_all();
+                                state.toast(&format!(
+                                    "Restored {n} files from '{rname}'. Your previous state was saved as a new backup."
+                                ));
                             }
                             Err(e) => state.toast(&format!("Restore failed: {e}")),
                         }
@@ -1634,16 +1657,36 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 {
                     let state = state.clone();
                     let bid = b.id.clone();
+                    let rname = b.rice_name.clone();
                     del_btn.connect_clicked(move |_| {
-                        if let Err(e) = engine::delete_backup(&engine::backup_root(), &bid) {
-                            state.toast(&format!("Delete failed: {e}"));
-                        } else {
-                            let state = state.clone();
-                            glib::idle_add_local_once(move || {
-                                state.refresh_all();
-                                state.toast("Backup deleted.");
-                            });
-                        }
+                        let confirm = adw::MessageDialog::new(
+                            Some(&state.window),
+                            Some("Delete this backup?"),
+                            Some(&format!(
+                                "'{rname}' ({bid}) will be permanently deleted. You will no longer be able to restore it."
+                            )),
+                        );
+                        confirm.add_responses(&[("cancel", "Cancel"), ("delete", "Delete Backup")]);
+                        confirm.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
+                        confirm.set_default_response(Some("cancel"));
+                        confirm.set_close_response("cancel");
+                        let state = state.clone();
+                        let bid = bid.clone();
+                        confirm.connect_response(None, move |_, response| {
+                            if response != "delete" {
+                                return;
+                            }
+                            if let Err(e) = engine::delete_backup(&engine::backup_root(), &bid) {
+                                state.toast(&format!("Delete failed: {e}"));
+                            } else {
+                                let state = state.clone();
+                                glib::idle_add_local_once(move || {
+                                    state.refresh_all();
+                                    state.toast("Backup deleted.");
+                                });
+                            }
+                        });
+                        confirm.present();
                     });
                 }
 
@@ -1921,9 +1964,8 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         pm.add_css_class("tag-chip");
         let tier = gtk::Label::new(Some(d.support_tier().label()));
         tier.add_css_class(match d.support_tier() {
-            distro::SupportTier::Official => "ok-pill",
-            distro::SupportTier::WellSupported => "cyan-pill",
-            _ => "violet-pill",
+            distro::SupportTier::Primary => "ok-pill",
+            distro::SupportTier::Experimental => "warn-pill",
         });
         hdr.append(&name);
         hdr.append(&pm);
@@ -2236,11 +2278,11 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                         }
                         match result {
                             Ok(Some((tag, url))) => {
-                                let current = format!("v{}", env!("CARGO_PKG_VERSION"));
-                                let msg = if tag == current || tag == env!("CARGO_PKG_VERSION") {
-                                    format!("✓ You are running the latest release ({tag}).")
+                                let current = env!("CARGO_PKG_VERSION");
+                                let msg = if is_newer_version(&tag, current) {
+                                    format!("New release available: {tag} (you have v{current}) — download at {url}")
                                 } else {
-                                    format!("New release available: {tag} — download at {url}")
+                                    format!("✓ You are up to date (v{current}; latest release {tag}).")
                                 };
                                 if let Some(l) = lbl_w.upgrade() {
                                     l.set_text(&msg);
@@ -2386,6 +2428,23 @@ fn show_script_review_dialog(
 
     root.append(&h);
     root.append(&d);
+    let target_now = state.selected_distro.get();
+    if let Err(msg) = check_runnable_here(&state, target_now) {
+        let w = gtk::Label::new(Some(&format!("⚠ {msg}")));
+        w.add_css_class("warn-pill");
+        w.set_wrap(true);
+        w.set_xalign(0.0);
+        root.append(&w);
+    } else if target_now.is_experimental() {
+        let w = gtk::Label::new(Some(&format!(
+            "⚠ {} support is experimental — read every command before running it.",
+            target_now.short_name()
+        )));
+        w.add_css_class("warn-pill");
+        w.set_wrap(true);
+        w.set_xalign(0.0);
+        root.append(&w);
+    }
 
     let cv = code_view(script_body, 280);
     cv.set_vexpand(true);
@@ -2419,6 +2478,11 @@ fn show_script_review_dialog(
         let dialog = dialog.clone();
         let to = toast_overlay.clone();
         run_btn.connect_clicked(move |_| {
+            let target = state.selected_distro.get();
+            if let Err(msg) = check_runnable_here(&state, target) {
+                show_toast(&to, &msg);
+                return;
+            }
             if snapshot_first {
                 match engine::snapshot_config_dirs(
                     &engine::config_root(),
@@ -2427,14 +2491,26 @@ fn show_script_review_dialog(
                 ) {
                     Ok(meta) => {
                         state.refresh_all();
-                        state.toast(&format!("Saved safety backup: {}", meta.id));
+                        if meta.incomplete {
+                            state.toast(&format!(
+                                "Saved safety backup {} — INCOMPLETE: {}",
+                                meta.id,
+                                meta.warnings.join("; ")
+                            ));
+                        } else {
+                            state.toast(&format!("Saved safety backup: {}", meta.id));
+                        }
                     }
                     Err(e) => {
-                        show_toast(&to, &format!("Backup warning: {e}"));
+                        // Never run a third-party installer without a backup.
+                        show_toast(
+                            &to,
+                            &format!("Safety backup failed, installer NOT started: {e}"),
+                        );
+                        return;
                     }
                 }
             }
-            let target = state.selected_distro.get();
             match engine::launch_script_in_terminal(target, &title_owned, &body) {
                 Ok(_) => {
                     state.toast("Launched setup terminal! Follow any sudo prompts there.");
@@ -2576,6 +2652,10 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         let dialog = dialog.clone();
         confirm.connect_clicked(move |_| {
             if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
+                if let Err(msg) = check_runnable_here(&state, target) {
+                    state.toast(&msg);
+                    return;
+                }
                 let plan = distro::build_install_plan(
                     target,
                     &missing_deps,
@@ -3186,6 +3266,40 @@ fn copy_to_clipboard(text: &str) {
     if let Some(display) = gdk::Display::default() {
         display.clipboard().set_text(text);
     }
+}
+
+/// The distro dropdown lets you *preview* any distro's commands, but running
+/// them only makes sense on a machine that actually is that distro.
+fn check_runnable_here(state: &AppState, target: Distro) -> Result<(), String> {
+    let here = state.profile.distro;
+    if target == here || (target == Distro::NixUniversal && state.profile.has_nix) {
+        return Ok(());
+    }
+    Err(format!(
+        "These are {} commands, but this machine runs {}. Switch the Distro selector back to {} to run them here, or use Copy Script to run them on a {} machine.",
+        target.short_name(),
+        here.short_name(),
+        here.short_name(),
+        target.short_name()
+    ))
+}
+
+/// True when `latest` (a release tag like "v0.2.0") is newer than `current`.
+pub(crate) fn is_newer_version(latest: &str, current: &str) -> bool {
+    fn parse(v: &str) -> Vec<u64> {
+        v.trim()
+            .trim_start_matches(['v', 'V'])
+            .split(['.', '-', '+'])
+            .map_while(|p| p.parse().ok())
+            .collect()
+    }
+    let (l, c) = (parse(latest), parse(current));
+    if l.is_empty() {
+        return false;
+    }
+    let n = l.len().max(c.len());
+    let pad = |v: &[u64]| (0..n).map(|i| v.get(i).copied().unwrap_or(0)).collect::<Vec<_>>();
+    pad(&l) > pad(&c)
 }
 
 fn show_toast(overlay: &adw::ToastOverlay, msg: &str) {

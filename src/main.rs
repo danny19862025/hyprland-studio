@@ -2,6 +2,7 @@ mod animate;
 mod builtin_rices;
 mod catalog;
 mod distro;
+mod dry_run;
 mod engine;
 mod preview;
 mod ui;
@@ -97,6 +98,22 @@ fn main() -> ExitCode {
             };
             let use_lua = args.iter().any(|a| a == "--lua") && rice.supports_lua;
             let nvidia = args.iter().any(|a| a == "--nvidia");
+            if args.iter().any(|a| a == "--dry-run") {
+                let profile = distro::detect_system();
+                print!(
+                    "{}",
+                    dry_run::builtin_report(
+                        &engine::config_root(),
+                        &engine::backup_root(),
+                        rice,
+                        use_lua,
+                        nvidia,
+                        profile.distro,
+                        profile.aur_helper.as_deref(),
+                    )
+                );
+                return ExitCode::SUCCESS;
+            }
             let files = builtin_rices::render_builtin_files(rice, use_lua, nvidia);
             match engine::apply_files_with_backup(
                 &engine::config_root(),
@@ -120,6 +137,33 @@ fn main() -> ExitCode {
                     ExitCode::FAILURE
                 }
             }
+        }
+        "--plan-rice" => {
+            let Some(id) = args.get(1).filter(|a| !a.starts_with("--")) else {
+                eprintln!("Usage: hyprland-studio --plan-rice <id> [distro]");
+                return ExitCode::FAILURE;
+            };
+            let rices = catalog::load_github_rices();
+            let Some(rice) = rices.iter().find(|r| &r.id == id) else {
+                eprintln!("Unknown GitHub rice ID: {id}. Run `hyprland-studio --list-rices` to see IDs.");
+                return ExitCode::FAILURE;
+            };
+            let profile = distro::detect_system();
+            let target = args
+                .get(2)
+                .and_then(|s| Distro::from_id(s))
+                .unwrap_or(profile.distro);
+            print!(
+                "{}",
+                dry_run::rice_report(
+                    &engine::config_root(),
+                    &engine::backup_root(),
+                    rice,
+                    target,
+                    profile.aur_helper.as_deref(),
+                )
+            );
+            ExitCode::SUCCESS
         }
         "--plan-deps" => {
             let target = args
@@ -197,8 +241,13 @@ USAGE:
                                         void, alpine, solus, nix)
   hyprland-studio --nixos-module [--nvidia]
                                        Generate a declarative hyprland-studio.nix NixOS module
-  hyprland-studio --apply-builtin <id> [--lua] [--nvidia]
+  hyprland-studio --apply-builtin <id> [--lua] [--nvidia] [--dry-run]
                                        One-click apply an instant built-in rice with backup
+                                       (--dry-run: list packages, files and backup location
+                                        without changing anything)
+  hyprland-studio --plan-rice <id> [distro]
+                                       Dry run for a GitHub rice: packages, pinned clones,
+                                       backup folders and the full script (never runs it)
   hyprland-studio --apply-job <job.json>  Apply a reviewed rice job atomically with backup
 "#
     );
@@ -450,15 +499,16 @@ mod tests {
 
         let script = format!(
             "set -euo pipefail\n{}\nhs_clone {o} {d} --depth=1\nhs_clone {o} {d} --depth=1\n\
-             mkdir -p {x} && touch {x}/f && ! hs_clone {o} {x}\n",
+             mkdir -p {x} && touch {x}/f && ! hs_clone {o} {x} 2>/dev/null\n",
             catalog::SCRIPT_HELPERS,
-            o = origin.display(),
+            o = format!("file://{}", origin.display()),
             d = base.join("dest").display(),
             x = base.join("occupied").display(),
         );
         let ok = std::process::Command::new("bash")
             .arg("-c")
             .arg(script)
+            .stderr(std::process::Stdio::null())
             .status()
             .unwrap()
             .success();
@@ -489,5 +539,344 @@ mod tests {
                 );
             }
         }
+    }
+
+    // ---------- Safety fixes ----------
+
+    #[test]
+    fn half_finished_apply_rolls_everything_back() {
+        let base = scratch("rollback");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
+        // A *file* named "waybar" makes writing waybar/config.jsonc fail midway.
+        fs::write(cfg.join("waybar"), b"blocker").unwrap();
+
+        let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
+        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let err = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap_err();
+        assert!(err.contains("rolled every change back"), "{err}");
+
+        // Everything is exactly as before: original kept, nothing new left behind.
+        assert_eq!(fs::read(cfg.join("hypr/hyprland.conf")).unwrap(), b"original");
+        assert_eq!(fs::read(cfg.join("waybar")).unwrap(), b"blocker");
+        for f in &files {
+            if f.rel_path != "hypr/hyprland.conf" && !f.rel_path.starts_with("waybar") {
+                assert!(!cfg.join(&f.rel_path).exists(), "{} left behind", f.rel_path);
+            }
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn restore_saves_current_state_and_cleans_empty_folders() {
+        let base = scratch("restore-undo");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
+        let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
+        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let meta = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
+        let applied = fs::read(cfg.join("hypr/hyprland.conf")).unwrap();
+
+        engine::restore_backup(&cfg, &bak, &meta.id).unwrap();
+        // Folders the rice created (e.g. waybar/) are removed when empty.
+        assert!(!cfg.join("waybar").exists());
+        assert!(cfg.join("hypr").is_dir(), "pre-existing folder must stay");
+
+        // The restore itself can be undone: the applied state was backed up first.
+        let undo = engine::list_backups(&bak)
+            .into_iter()
+            .find(|b| b.rice_name.starts_with("Before restoring"))
+            .expect("restore must save the current state first");
+        engine::restore_backup(&cfg, &bak, &undo.id).unwrap();
+        assert_eq!(fs::read(cfg.join("hypr/hyprland.conf")).unwrap(), applied);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn snapshot_includes_symlinked_files_and_flags_gaps() {
+        let base = scratch("snapshot");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        let stow = base.join("dotfiles");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::create_dir_all(stow.join("scripts")).unwrap();
+        fs::write(stow.join("hyprland.conf"), b"stowed").unwrap();
+        std::os::unix::fs::symlink(stow.join("hyprland.conf"), cfg.join("hypr/hyprland.conf"))
+            .unwrap();
+        std::os::unix::fs::symlink(stow.join("scripts"), cfg.join("hypr/scripts")).unwrap();
+
+        let meta = engine::snapshot_config_dirs(&cfg, &bak, "test").unwrap();
+        assert!(meta.saved_files.contains(&"hypr/hyprland.conf".to_string()));
+        assert!(meta.incomplete, "a skipped symlinked folder must be reported");
+        assert!(meta.warnings.iter().any(|w| w.contains("hypr/scripts")));
+
+        // Size limits are reported instead of silently truncating.
+        for i in 0..5 {
+            fs::write(cfg.join(format!("hypr/f{i}.conf")), b"x").unwrap();
+        }
+        let limits = engine::SnapshotLimits { max_depth: 12, max_files: 2, max_bytes: 1 << 20 };
+        let small = engine::snapshot_config_dirs_with_limits(&cfg, &bak, "small", limits).unwrap();
+        assert!(small.incomplete && small.warnings.iter().any(|w| w.contains("size limit")));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // ---------- Dry run ----------
+
+    #[test]
+    fn builtin_dry_run_reports_without_changing_anything() {
+        let base = scratch("dry-run");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
+        let rice = builtin_rices::find_builtin("catppuccin-mocha").unwrap();
+
+        let report =
+            dry_run::builtin_report(&cfg, &bak, rice, false, false, Distro::Arch, Some("paru"));
+        println!("{report}");
+        assert!(report.contains(&format!("OVERWRITE {}", cfg.join("hypr/hyprland.conf").display())));
+        assert!(report.contains(&format!("create    {}", cfg.join("waybar/config.jsonc").display())));
+        assert!(report.contains(&bak.display().to_string()));
+        // Nothing changed on disk.
+        assert_eq!(fs::read(cfg.join("hypr/hyprland.conf")).unwrap(), b"original");
+        assert!(!cfg.join("waybar").exists());
+        assert!(!bak.exists(), "dry run must not create a backup");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn rice_dry_run_lists_pins_and_never_runs() {
+        let base = scratch("plan-rice");
+        let cfg = base.join("config");
+        let bak = base.join("backups");
+        let rices = catalog::load_github_rices();
+        let hyde = rices.iter().find(|r| r.id == "hyde-project").unwrap();
+        let report = dry_run::rice_report(&cfg, &bak, hyde, Distro::Arch, Some("paru"));
+        println!("{report}");
+        assert!(report.contains("pinned to reviewed commit"));
+        assert!(report.contains("$HOME/HyDE"));
+        assert!(report.contains("hs_clone() {"), "full script is shown");
+        assert!(!cfg.exists() && !bak.exists());
+
+        let dux = rices.iter().find(|r| r.id == "dank-material-shell").unwrap();
+        let report = dry_run::rice_report(&cfg, &bak, dux, Distro::Arch, None);
+        assert!(report.contains("only if its SHA-256 is"));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // ---------- Pinning ----------
+
+    #[test]
+    fn every_clone_is_pinned_and_no_raw_curl_pipes_remain() {
+        let is_hex = |s: &str, n: usize| s.len() == n && s.chars().all(|c| c.is_ascii_hexdigit());
+        for r in catalog::load_github_rices() {
+            assert!(!r.pinned_on.is_empty(), "{} has no review date", r.id);
+            for cmd in std::iter::once(&r.default_command).chain(r.distro_commands.values()) {
+                let words: Vec<&str> = cmd.split_whitespace().collect();
+                for (i, w) in words.iter().enumerate() {
+                    if *w == "hs_clone" {
+                        let url = words[i + 1];
+                        let sha = r.pins.get(url).unwrap_or_else(|| panic!("{}: {url} not pinned", r.id));
+                        assert!(is_hex(sha, 40), "{}: bad commit {sha}", r.id);
+                    }
+                    if *w == "hs_run_remote" {
+                        assert!(is_hex(words[i + 3], 64), "{}: bad sha256", r.id);
+                    }
+                }
+                assert!(!cmd.contains("<(curl"), "{}: unpinned bash <(curl …)", r.id);
+                assert!(
+                    !(cmd.contains("curl") && (cmd.contains("| sh") || cmd.contains("| bash"))),
+                    "{}: unpinned curl | sh",
+                    r.id
+                );
+            }
+        }
+    }
+
+    fn git_ok(args: &[&str], cwd: &std::path::Path) -> String {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(cwd)
+            .env("GIT_AUTHOR_NAME", "t")
+            .env("GIT_AUTHOR_EMAIL", "t@t")
+            .env("GIT_COMMITTER_NAME", "t")
+            .env("GIT_COMMITTER_EMAIL", "t@t")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    #[test]
+    fn hs_clone_checks_out_the_pinned_commit() {
+        if !distro::command_exists("git") {
+            return;
+        }
+        let base = scratch("hs-pin");
+        let origin = base.join("origin");
+        fs::create_dir_all(&origin).unwrap();
+        git_ok(&["init", "-q"], &origin);
+        git_ok(&["config", "uploadpack.allowReachableSHA1InWant", "true"], &origin);
+        fs::write(origin.join("README"), "reviewed").unwrap();
+        git_ok(&["add", "."], &origin);
+        git_ok(&["commit", "-qm", "reviewed"], &origin);
+        let reviewed = git_ok(&["rev-parse", "HEAD"], &origin);
+        fs::write(origin.join("README"), "newer, unreviewed").unwrap();
+        git_ok(&["commit", "-qam", "newer"], &origin);
+
+        let url = format!("file://{}", origin.display());
+        let dest = base.join("dest");
+        let script = format!(
+            "set -euo pipefail\n{}\ndeclare -A HS_PINS=([{u}]={reviewed})\nhs_clone {u} {d}\nhs_clone {u} {d}\n",
+            catalog::SCRIPT_HELPERS,
+            u = catalog::shell_quote(&url),
+            d = dest.display(),
+        );
+        let out = std::process::Command::new("bash").arg("-c").arg(script).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(fs::read_to_string(dest.join("README")).unwrap(), "reviewed");
+        assert_eq!(git_ok(&["rev-parse", "HEAD"], &dest), reviewed);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn hs_run_remote_refuses_changed_installers() {
+        if !distro::command_exists("curl") || !distro::command_exists("sha256sum") {
+            return;
+        }
+        let base = scratch("hs-remote");
+        let installer = base.join("install.sh");
+        let marker = base.join("ran");
+        fs::write(&installer, format!("touch {}\n", marker.display())).unwrap();
+        let sha = std::process::Command::new("sha256sum").arg(&installer).output().unwrap();
+        let sha = String::from_utf8_lossy(&sha.stdout).split_whitespace().next().unwrap().to_string();
+        let url = format!("file://{}", installer.display());
+        let run = |want: &str| {
+            std::process::Command::new("bash")
+                .arg("-c")
+                .arg(format!(
+                    "set -euo pipefail\n{}\nhs_run_remote bash {url} {want}\n",
+                    catalog::SCRIPT_HELPERS
+                ))
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        assert!(!run(&"0".repeat(64)), "a changed installer must be refused");
+        assert!(!marker.exists(), "a refused installer must not run");
+        assert!(run(&sha));
+        assert!(marker.exists(), "the reviewed installer runs");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // ---------- Distro focus & smaller fixes ----------
+
+    #[test]
+    fn only_arch_is_primary_and_others_warn() {
+        for &d in Distro::ALL {
+            assert_eq!(d.is_experimental(), d != Distro::Arch, "{d:?}");
+        }
+        let rice = &catalog::load_github_rices()[0];
+        assert!(rice.build_install_script(Distro::Fedora, None, false).contains("experimental"));
+        assert!(!rice.build_install_script(Distro::Arch, None, false).contains("experimental"));
+    }
+
+    #[test]
+    fn fedora_uses_maintained_copr_and_existing_packages() {
+        let deps: Vec<String> =
+            ["rofi", "hyprlock", "ghostty", "starship"].map(String::from).to_vec();
+        let plan = distro::build_install_plan(Distro::Fedora, &deps, None);
+        let shell = plan.combined_shell();
+        assert!(shell.contains("copr enable -y sdegler/hyprland"), "{shell}");
+        assert!(!shell.contains("solopasha") && !shell.contains("rofi-wayland"));
+        assert!(!shell.contains("ghostty") && !shell.contains("starship"), "{shell}");
+        assert!(plan.notes.iter().any(|n| n.contains("ghostty")));
+    }
+
+    #[test]
+    fn update_check_compares_versions_numerically() {
+        use crate::ui::is_newer_version as newer;
+        assert!(newer("v0.2.0", "0.1.0"));
+        assert!(newer("v0.10.0", "0.9.9"));
+        assert!(!newer("v0.1.0", "0.1.0"));
+        assert!(!newer("v0.1.0", "0.2.0"), "an older release is not an update");
+        assert!(!newer("nightly", "0.1.0"));
+    }
+
+    // ---------- One-command installer (runs only against a fake local release) ----------
+
+    #[test]
+    fn install_script_verifies_checksum_and_installs_for_user_only() {
+        for tool in ["bash", "curl", "tar", "sha256sum"] {
+            if !distro::command_exists(tool) {
+                return;
+            }
+        }
+        let base = scratch("installer");
+        let version = "v9.9.9";
+        let name = format!("hyprland-studio-{version}-x86_64-linux");
+        let releases = base.join("releases");
+        let dl = releases.join("download").join(version);
+        let pkg = base.join("pkg").join(&name);
+        fs::create_dir_all(&dl).unwrap();
+        fs::create_dir_all(&pkg).unwrap();
+        fs::write(releases.join("latest"), version).unwrap();
+        // A stand-in binary: the test must never run the real app.
+        fs::write(pkg.join("hyprland-studio"), "#!/bin/sh\necho fake\n").unwrap();
+        fs::set_permissions(
+            pkg.join("hyprland-studio"),
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+        fs::copy("assets/hyprland-studio.desktop", pkg.join("hyprland-studio.desktop")).unwrap();
+        fs::copy("assets/hyprland-studio.svg", pkg.join("hyprland-studio.svg")).unwrap();
+        let tarball = dl.join(format!("{name}.tar.gz"));
+        assert!(std::process::Command::new("tar")
+            .arg("-C").arg(base.join("pkg")).arg("-czf").arg(&tarball).arg(&name)
+            .status().unwrap().success());
+        let sum = std::process::Command::new("sha256sum").arg(format!("{name}.tar.gz"))
+            .current_dir(&dl).output().unwrap();
+        fs::write(dl.join(format!("{name}.tar.gz.sha256")), &sum.stdout).unwrap();
+
+        let run = |home: &std::path::Path, extra: &[&str]| {
+            fs::create_dir_all(home).unwrap();
+            std::process::Command::new("bash")
+                .arg("scripts/install.sh")
+                .args(extra)
+                .env("HOME", home)
+                .env_remove("XDG_DATA_HOME")
+                .env("HS_RELEASE_BASE_URL", format!("file://{}", releases.display()))
+                .env("HS_NO_DESKTOP_REFRESH", "1")
+                .output()
+                .unwrap()
+        };
+
+        // Happy path: installs binary, icon and launcher under $HOME only.
+        let home = base.join("home");
+        let out = run(&home, &[]);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let bin = home.join(".local/bin/hyprland-studio");
+        assert!(bin.is_file());
+        assert!(home.join(".local/share/icons/hicolor/scalable/apps/hyprland-studio.svg").is_file());
+        let desktop = fs::read_to_string(home.join(".local/share/applications/hyprland-studio.desktop")).unwrap();
+        assert!(desktop.contains(&format!("Exec={}", bin.display())));
+
+        // Uninstall removes exactly what was installed.
+        assert!(run(&home, &["--uninstall"]).status.success());
+        assert!(!bin.exists());
+
+        // Tampered download: checksum mismatch, nothing installed.
+        fs::write(dl.join(format!("{name}.tar.gz.sha256")), format!("{}  {name}.tar.gz\n", "0".repeat(64))).unwrap();
+        let home2 = base.join("home2");
+        let out = run(&home2, &[]);
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("checksum mismatch"));
+        assert!(!home2.join(".local/bin/hyprland-studio").exists());
+        let _ = fs::remove_dir_all(&base);
     }
 }

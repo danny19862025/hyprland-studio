@@ -1,0 +1,51 @@
+name: Release
+
+# Publishing a version tag (e.g. `git tag v0.2.0 && git push origin v0.2.0`)
+# builds the Linux binary and attaches it to a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Built on Ubuntu 24.04 (glibc 2.39, GTK 4.14, libadwaita 1.5) so the binary
+    # also runs on rolling distros such as Arch, which ship newer libraries.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK4 / libadwaita
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check tag matches Cargo.toml version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version v$version" >&2
+            exit 1
+          fi
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Package
+        run: |
+          name="hyprland-studio-${GITHUB_REF_NAME}-x86_64-linux"
+          mkdir -p "dist/$name"
+          cp target/release/hyprland-studio "dist/$name/"
+          cp assets/hyprland-studio.desktop assets/hyprland-studio.svg LICENSE README.md "dist/$name/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Hyprland Studio $GITHUB_REF_NAME" \
+            --generate-notes \
+            dist/*.tar.gz dist/*.tar.gz.sha256

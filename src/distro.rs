@@ -19,21 +19,18 @@ pub enum Distro {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SupportTier {
-    Official,
-    WellSupported,
-    Community,
-    ThirdPartyRepo,
-    UniversalFallback,
+    /// Arch Linux (and derivatives): the platform Hyprland Studio is developed
+    /// and tested on.
+    Primary,
+    /// Package names and commands are best-effort and not regularly tested.
+    Experimental,
 }
 
 impl SupportTier {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Official => "Officially Supported",
-            Self::WellSupported => "Well Supported (Rolling)",
-            Self::Community => "Community Supported",
-            Self::ThirdPartyRepo => "Community Repo",
-            Self::UniversalFallback => "Universal Nix Fallback",
+            Self::Primary => "Primary · Tested",
+            Self::Experimental => "Experimental",
         }
     }
 }
@@ -140,21 +137,20 @@ impl Distro {
 
     pub fn support_tier(self) -> SupportTier {
         match self {
-            Self::Arch | Self::NixOS => SupportTier::Official,
-            Self::OpenSuse => SupportTier::WellSupported,
-            Self::Fedora | Self::Gentoo | Self::Debian | Self::Ubuntu | Self::Alpine | Self::Solus => {
-                SupportTier::Community
-            }
-            Self::Void => SupportTier::ThirdPartyRepo,
-            Self::NixUniversal => SupportTier::UniversalFallback,
+            Self::Arch => SupportTier::Primary,
+            _ => SupportTier::Experimental,
         }
+    }
+
+    pub fn is_experimental(self) -> bool {
+        self.support_tier() == SupportTier::Experimental
     }
 
     pub fn wiki_note(self) -> &'static str {
         match self {
             Self::Arch => "Officially tested by Hyprland. Core packages come from extra; Quickshell/AGS/Caelestia/Wallust use paru or yay.",
-            Self::NixOS => "Officially tested by Hyprland. Enable programs.hyprland in configuration.nix or Flakes; Hyprland Studio generates your ready-to-import .nix module.",
-            Self::Fedora => "Fedora 40+ ships Hyprland in official repos. Enable COPR solopasha/hyprland for extra companion tools like swww, cliphist, and quickshell.",
+            Self::NixOS => "Supported by Hyprland upstream (experimental in Hyprland Studio). Enable programs.hyprland in configuration.nix or Flakes; Hyprland Studio generates your ready-to-import .nix module.",
+            Self::Fedora => "Fedora 40+ ships Hyprland in official repos. Extra companion tools (hyprlock, hypridle, hyprpaper, swww) come from the maintained sdegler/hyprland COPR.",
             Self::Gentoo => "Hyprland lives in Gentoo's main tree (gui-wm/hyprland). Add the GURU overlay (eselect repository enable guru) for extras like cliphist & swww.",
             Self::OpenSuse => "Well supported on Tumbleweed & Slowroll via zypper. Not supported on openSUSE Leap due to older Wayland/compiler libraries.",
             Self::Debian => "Requires Debian Trixie (testing) or Sid (unstable). Bookworm/stable lacks modern Wayland and compiler dependencies.",
@@ -678,12 +674,15 @@ pub fn resolve_package(distro: Distro, dep_id: &str) -> PackageMapping {
             "hypridle" => PackageMapping::extra("hypridle", "COPR"),
             "hyprpaper" => PackageMapping::extra("hyprpaper", "COPR"),
             "swww" => PackageMapping::extra("swww", "COPR"),
-            "swaync" => PackageMapping::extra("SwayNotificationCenter", "COPR"),
-            "cliphist" => PackageMapping::extra("cliphist", "COPR"),
-            "quickshell" => PackageMapping::extra("quickshell", "COPR"),
-            "ghostty" => PackageMapping::extra("ghostty", "COPR"),
-            "starship" => PackageMapping::extra("starship", "COPR"),
-            "rofi" => PackageMapping::official("rofi-wayland"),
+            // In Fedora's own repos since Fedora 42+.
+            "swaync" => PackageMapping::official("SwayNotificationCenter"),
+            "cliphist" => PackageMapping::official("cliphist"),
+            "quickshell" => PackageMapping::official("quickshell"),
+            // Not in Fedora or the COPR: listing them would fail the whole
+            // `dnf install` transaction, so report them as manual instead.
+            "ghostty" => PackageMapping::extra("ghostty", "Manual/Nix"),
+            "starship" => PackageMapping::extra("starship", "Manual/Nix"),
+            "rofi" => PackageMapping::official("rofi"),
             "nerd-fonts" => PackageMapping::official("jetbrains-mono-fonts-all"),
             other => PackageMapping::official(other),
         },
@@ -908,9 +907,11 @@ else echo 'warning: no AUR helper found; skipping AUR packages: {pkgs}' >&2; fi"
         }
         Distro::Fedora => {
             if !extra.is_empty() {
-                pre_commands.push("sudo dnf copr enable -y solopasha/hyprland".to_string());
+                // solopasha/hyprland stopped publishing for current Fedora releases
+                // (Rawhide only since 2025); sdegler/hyprland is its maintained fork.
+                pre_commands.push("sudo dnf copr enable -y sdegler/hyprland".to_string());
                 notes.push(
-                    "COPR solopasha/hyprland provides extra Hyprland companion packages on Fedora."
+                    "COPR sdegler/hyprland (maintained fork of solopasha/hyprland) provides extra Hyprland companion packages on Fedora."
                         .to_string(),
                 );
             }
@@ -971,7 +972,8 @@ else echo 'warning: no AUR helper found; skipping AUR packages: {pkgs}' >&2; fi"
         Distro::Void => {
             if !extra.is_empty() {
                 pre_commands.push(
-                    "echo 'repository=https://raw.githubusercontent.com/Makrennel/hyprland-void/repository-x86_64-glibc' | sudo tee /etc/xbps.d/hyprland-void.conf"
+                    "echo 'notice: adding the third-party Makrennel/hyprland-void package repository to /etc/xbps.d (it stays enabled after this script).'\n\
+echo 'repository=https://raw.githubusercontent.com/Makrennel/hyprland-void/repository-x86_64-glibc' | sudo tee /etc/xbps.d/hyprland-void.conf"
                         .to_string(),
                 );
                 notes.push(

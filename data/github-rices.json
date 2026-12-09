@@ -54,7 +54,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/omacom/omarchy"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/omacom/omarchy.git": "e828d50c00739abde15ceeb8d783971447ce324f"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "end-4-illogical-impulse",
@@ -107,14 +111,18 @@
     ],
     "default_command": "hs_clone https://github.com/end-4/dots-hyprland.git \"$HOME/HyprlandStudio-Rices/dots-hyprland\" --recursive && cd \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && ./setup install",
     "distro_commands": {
-      "arch": "bash <(curl -fsSL https://ii.clsty.link/get) || (hs_clone https://github.com/end-4/dots-hyprland.git \"$HOME/HyprlandStudio-Rices/dots-hyprland\" --recursive && cd \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && ./setup install)"
+      "arch": "hs_clone https://github.com/end-4/dots-hyprland.git \"$HOME/HyprlandStudio-Rices/dots-hyprland\" --recursive && cd \"$HOME/HyprlandStudio-Rices/dots-hyprland\" && ./setup install"
     },
     "preview_images": [
       "https://github.com/user-attachments/assets/9d7af13f-89ef-470d-ba78-d2288b79cf60",
       "https://github.com/user-attachments/assets/02983b9b-79ba-4c25-8717-90bef2357ae5",
       "https://opengraph.githubassets.com/1/end-4/dots-hyprland"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/end-4/dots-hyprland.git": "cbd6bd02f80547431d0e68b095f1d3ae4aeab201"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "caelestia-shell",
@@ -165,13 +173,18 @@
     "default_command": "hs_clone https://github.com/caelestia-dots/caelestia.git \"$HOME/HyprlandStudio-Rices/caelestia\" && echo 'Install the packages in manifest.toml, then link the configs (see README).'",
     "distro_commands": {
       "arch": "hs_aur caelestia-cli && caelestia install",
-      "nixos": "nix flake show github:caelestia-dots/shell && echo 'Add github:caelestia-dots/shell to your flake.nix inputs and enable programs.caelestia!'"
+      "nixos": "nix flake show github:caelestia-dots/shell/466aaaf5bc9ce2adf73e590ca0f8f45f69d7f2a3 && echo 'Add github:caelestia-dots/shell/466aaaf5bc9ce2adf73e590ca0f8f45f69d7f2a3 to your flake.nix inputs and enable programs.caelestia!'"
     },
     "preview_images": [
       "https://github.com/user-attachments/assets/0840f496-575c-4ca6-83a8-87bb01a85c5f",
       "https://opengraph.githubassets.com/1/caelestia-dots/shell"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/caelestia-dots/caelestia.git": "66125ba4c71072fe1a290f40c9656b7917b7a8c9",
+      "https://github.com/caelestia-dots/shell.git": "466aaaf5bc9ce2adf73e590ca0f8f45f69d7f2a3"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "noctalia-shell",
@@ -220,12 +233,16 @@
     "default_command": "hs_clone https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\" --depth=1 && echo 'Cloned Noctalia Shell! Launch with: qs -c noctalia-shell'",
     "distro_commands": {
       "arch": "hs_aur noctalia-shell || hs_clone https://github.com/noctalia-dev/noctalia.git \"$HOME/.config/quickshell/noctalia-shell\" --depth=1",
-      "nixos": "nix flake show github:noctalia-dev/noctalia && echo 'Add github:noctalia-dev/noctalia to your NixOS flake inputs!'"
+      "nixos": "nix flake show github:noctalia-dev/noctalia/6465dad5b0eaf93e0c3f7150446a0994469ecdb8 && echo 'Add github:noctalia-dev/noctalia/6465dad5b0eaf93e0c3f7150446a0994469ecdb8 to your NixOS flake inputs!'"
     },
     "preview_images": [
       "https://opengraph.githubassets.com/1/noctalia-dev/noctalia"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/noctalia-dev/noctalia.git": "6465dad5b0eaf93e0c3f7150446a0994469ecdb8"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "hyde-project",
@@ -280,7 +297,11 @@
       "https://raw.githubusercontent.com/HyDE-Project/HyDE/master/Source/assets/hyde_banner.png",
       "https://opengraph.githubassets.com/1/HyDE-Project/HyDE"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/HyDE-Project/HyDE.git": "cc824554ac63417d58253ea6764dc0045d963dce"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "dank-material-shell",
@@ -331,14 +352,18 @@
       "git",
       "curl"
     ],
-    "default_command": "curl -fsSL https://install.duxlabs.dev | sh",
+    "default_command": "hs_run_remote sh https://install.duxlabs.dev 64dc0fe0ac3dea6f9716df119d0d1c135847ba901fdfee154a40d207d079b63e",
     "distro_commands": {
-      "nixos": "nix flake show github:duxlabs-dev/dux-shell && echo 'Add github:duxlabs-dev/dux-shell to your NixOS flake inputs!'"
+      "nixos": "nix flake show github:duxlabs-dev/dux-shell/d9edcf2b0a1b6c33e5a8e6a068422b8f1fb7b48d && echo 'Add github:duxlabs-dev/dux-shell/d9edcf2b0a1b6c33e5a8e6a068422b8f1fb7b48d to your NixOS flake inputs!'"
     },
     "preview_images": [
       "https://opengraph.githubassets.com/1/duxlabs-dev/dux-shell"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/duxlabs-dev/dux-shell.git": "d9edcf2b0a1b6c33e5a8e6a068422b8f1fb7b48d"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "serpantinum",
@@ -389,12 +414,16 @@
     ],
     "default_command": "hs_clone https://github.com/ilyamiro/serpantinum.git \"$HOME/HyprlandStudio-Rices/serpantinum\" && cd \"$HOME/HyprlandStudio-Rices/serpantinum\" && echo 'Review install/install.sh, then run: bash install/install.sh'",
     "distro_commands": {
-      "nixos": "nix flake show github:ilyamiro/serpantinum && echo 'See https://serpantinum.dev/installation/nixos for the flake module.'"
+      "nixos": "nix flake show github:ilyamiro/serpantinum/6686fad2bdb6405e82211bcf6ddb43c9564c6376 && echo 'See https://serpantinum.dev/installation/nixos for the flake module.'"
     },
     "preview_images": [
       "https://opengraph.githubassets.com/1/ilyamiro/serpantinum"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/ilyamiro/serpantinum.git": "6686fad2bdb6405e82211bcf6ddb43c9564c6376"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "ml4w-dotfiles",
@@ -449,18 +478,22 @@
       "git",
       "curl"
     ],
-    "default_command": "bash <(curl -fsSL https://ml4w.com/os/stable)",
+    "default_command": "hs_run_remote bash https://ml4w.com/os/stable b9aeb0b95385a1b35d90b11580bc37f03e1f2915a1e9d1cad79ddd3abdc317e4",
     "distro_commands": {
-      "arch": "bash <(curl -fsSL https://ml4w.com/os/stable)",
-      "fedora": "bash <(curl -fsSL https://ml4w.com/os/stable)",
-      "opensuse": "bash <(curl -fsSL https://ml4w.com/os/stable)"
+      "arch": "hs_run_remote bash https://ml4w.com/os/stable b9aeb0b95385a1b35d90b11580bc37f03e1f2915a1e9d1cad79ddd3abdc317e4",
+      "fedora": "hs_run_remote bash https://ml4w.com/os/stable b9aeb0b95385a1b35d90b11580bc37f03e1f2915a1e9d1cad79ddd3abdc317e4",
+      "opensuse": "hs_run_remote bash https://ml4w.com/os/stable b9aeb0b95385a1b35d90b11580bc37f03e1f2915a1e9d1cad79ddd3abdc317e4"
     },
     "preview_images": [
       "https://ml4w.com/os/screen-2171.jpg",
       "https://ml4w.com/os/screen-217-2.jpg",
       "https://opengraph.githubassets.com/1/mylinuxforwork/dotfiles"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/mylinuxforwork/dotfiles.git": "543bafd3971c34bbca5d90df9de2237ffe843c7a"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "jakoolit-hyprland",
@@ -531,7 +564,17 @@
       "https://raw.githubusercontent.com/JaKooLit/Hyprland-Dots/main/assets/latte.png",
       "https://opengraph.githubassets.com/1/JaKooLit/Hyprland-Dots"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/JaKooLit/Arch-Hyprland.git": "7a3d6609b6419527c9ae79399a183b2ec6c1075d",
+      "https://github.com/JaKooLit/Debian-Hyprland.git": "5f24f6c0e411e5a5d7da7959b4869eea500bfb9c",
+      "https://github.com/JaKooLit/Fedora-Hyprland.git": "ba98ee3d8941b256bba8a36a0bffdfc91c3ea20d",
+      "https://github.com/JaKooLit/Hyprland-Dots.git": "c093e836764d62346390ba307c9163ca11d0229b",
+      "https://github.com/JaKooLit/NixOS-Hyprland.git": "6cb73d7d92e9dac4623db4adf54a322bc6b835f1",
+      "https://github.com/JaKooLit/OpenSuse-Hyprland.git": "0eb685ecbb4015462cbc91da782b9ab3567e2704",
+      "https://github.com/JaKooLit/Ubuntu-Hyprland.git": "9a81d8ff62843e8caf4c4b2453fa83472bde7675"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "aylur-dotfiles",
@@ -581,7 +624,11 @@
       "https://marble-shell.pages.dev/full.png",
       "https://opengraph.githubassets.com/1/Aylur/dotfiles"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/Aylur/dotfiles.git": "b3a43b1229d747ec089b62b06303eb09cb01d389"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "hyprpanel",
@@ -629,14 +676,18 @@
     "default_command": "hs_clone https://github.com/Jas-SinghFSU/HyprPanel.git \"$HOME/HyprlandStudio-Rices/HyprPanel\" --depth=1 && cd \"$HOME/HyprlandStudio-Rices/HyprPanel\" && echo 'Cloned HyprPanel! Run meson setup build && meson compile -C build && meson install -C build'",
     "distro_commands": {
       "arch": "hs_aur ags-hyprpanel-git",
-      "nixos": "nix flake show github:Jas-SinghFSU/HyprPanel && echo 'Add HyprPanel overlay to your NixOS/Home Manager flake!'"
+      "nixos": "nix flake show github:Jas-SinghFSU/HyprPanel/1961ba86ad5ab880beb639e5454054b2b5037e0d && echo 'Add HyprPanel overlay to your NixOS/Home Manager flake!'"
     },
     "preview_images": [
       "https://raw.githubusercontent.com/Jas-SinghFSU/HyprPanel/master/assets/hp1.png",
       "https://raw.githubusercontent.com/Jas-SinghFSU/HyprPanel/master/assets/hp2.png",
       "https://opengraph.githubassets.com/1/Jas-SinghFSU/HyprPanel"
     ],
-    "archived": true
+    "archived": true,
+    "pins": {
+      "https://github.com/Jas-SinghFSU/HyprPanel.git": "1961ba86ad5ab880beb639e5454054b2b5037e0d"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "43pr-dotfiles",
@@ -685,7 +736,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/43PR/dotfiles"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/43PR/dotfiles.git": "3855e505d9ae5baf78e2e7bbfe257b80abc25b7f"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "ambxst",
@@ -733,12 +788,16 @@
     ],
     "default_command": "hs_clone https://github.com/Axenide/Ambxst.git \"$HOME/HyprlandStudio-Rices/Ambxst\" && cd \"$HOME/HyprlandStudio-Rices/Ambxst\" && echo 'Review install.sh, then run ./install.sh'",
     "distro_commands": {
-      "nixos": "nix flake show github:Axenide/Ambxst && echo 'Add github:Axenide/Ambxst to your flake inputs!'"
+      "nixos": "nix flake show github:Axenide/Ambxst/bbef2ed289b60f5730f3c3e04d6c72a610efae69 && echo 'Add github:Axenide/Ambxst/bbef2ed289b60f5730f3c3e04d6c72a610efae69 to your flake inputs!'"
     },
     "preview_images": [
       "https://opengraph.githubassets.com/1/Axenide/Ambxst"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/Axenide/Ambxst.git": "bbef2ed289b60f5730f3c3e04d6c72a610efae69"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "linuxmobile-hyprland",
@@ -794,7 +853,11 @@
       "https://raw.githubusercontent.com/linuxmobile/hyprland-dots/Sakura/assets/r-unixporn.webp",
       "https://opengraph.githubassets.com/1/linuxmobile/hyprland-dots"
     ],
-    "archived": true
+    "archived": true,
+    "pins": {
+      "https://github.com/linuxmobile/hyprland-dots.git": "ccf0161276fac2e87301d399609dcad377038c4e"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "hyprland-material-you",
@@ -848,7 +911,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/koeqaife/hyprland-material-you"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/koeqaife/hyprland-material-you.git": "651c69f9188be975fe3f50310b5afe2b3e754930"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "axenide-ax-shell",
@@ -893,13 +960,17 @@
       "git",
       "curl"
     ],
-    "default_command": "curl -fsSL https://raw.githubusercontent.com/Axenide/Ax-Shell/main/install.sh | bash",
+    "default_command": "hs_run_remote bash https://raw.githubusercontent.com/Axenide/Ax-Shell/1a3551fb6d1d5354c99f31880a39f7c7149da78e/install.sh 61f0e36a1f31124f7d2bf4e44caaea895355b0e55999fc56a110ca2f03cf91f6",
     "distro_commands": {},
     "preview_images": [
       "https://raw.githubusercontent.com/Axenide/Ax-Shell/main/assets/cover.png",
       "https://opengraph.githubassets.com/1/Axenide/Ax-Shell"
     ],
-    "archived": true
+    "archived": true,
+    "pins": {
+      "https://github.com/Axenide/Ax-Shell.git": "1a3551fb6d1d5354c99f31880a39f7c7149da78e"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "fufexan-nixos-dots",
@@ -949,7 +1020,11 @@
       "https://github.com/user-attachments/assets/97f033ba-408e-4463-bf86-1d9729b3689c",
       "https://opengraph.githubassets.com/1/fufexan/dotfiles"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/fufexan/dotfiles.git": "ded2b5edd9a7a61b30dc0a9558fe520d4915c64f"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "wayle",
@@ -995,7 +1070,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/wayle-rs/wayle"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/wayle-rs/wayle.git": "e4a1e0d62cc16984439e4cb5b4634589a4619222"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "linkfrg-dotfiles",
@@ -1040,7 +1119,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/linkfrg/dotfiles"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/linkfrg/dotfiles.git": "9d1e780d5c5fd6067bd3ce6d7cbdccd196afbd72"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "linux-retroism",
@@ -1090,7 +1173,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/diinki/linux-retroism"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/diinki/linux-retroism.git": "255eb6a7b5a0d26413eea8dc5f47e8d67bb4b1ff"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "archeclipse",
@@ -1136,12 +1223,16 @@
       "curl",
       "hyprpaper"
     ],
-    "default_command": "python3 <(curl -fsSL https://raw.githubusercontent.com/AymanLyesri/ArchEclipse/refs/heads/master/.config/hypr/maintenance/install.py)",
+    "default_command": "hs_run_remote python3 https://raw.githubusercontent.com/AymanLyesri/ArchEclipse/8293d0f4867c4b3dd5de9b9d45db31c04f44a3fb/.config/hypr/maintenance/install.py adb079a19949b85946bd6fbccbd994dbc3c7ffb94a7f105f559ffa80d07c9936",
     "distro_commands": {},
     "preview_images": [
       "https://opengraph.githubassets.com/1/AymanLyesri/ArchEclipse"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/AymanLyesri/ArchEclipse.git": "8293d0f4867c4b3dd5de9b9d45db31c04f44a3fb"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "nucleus-shell",
@@ -1192,7 +1283,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/nucleus-hq/nucleus-shell"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/nucleus-hq/nucleus-shell.git": "969f2f303f74eb7d3bf196f70055e55364e341df"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "sly-harvey-nixos",
@@ -1237,7 +1332,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/Sly-Harvey/NixOS"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/Sly-Harvey/NixOS.git": "20cbc6b92cf4b4ac4c5bddf890372ff70e7e59af"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "soldoestech-hyprv4",
@@ -1291,7 +1390,11 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/SolDoesTech/HyprV4"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/SolDoesTech/HyprV4.git": "c81cf650443d680bf7a589de6128d01020dd1bc6"
+    },
+    "pinned_on": "2026-12-09"
   },
   {
     "id": "hyprconf",
@@ -1343,6 +1446,10 @@
     "preview_images": [
       "https://opengraph.githubassets.com/1/shell-ninja/hyprconf"
     ],
-    "archived": false
+    "archived": false,
+    "pins": {
+      "https://github.com/shell-ninja/hyprconf.git": "ef4f3027d73a5a2764e5ae41e9ad0846b9a9fbf9"
+    },
+    "pinned_on": "2026-12-09"
   }
 ]

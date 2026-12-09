@@ -1,7 +1,7 @@
 use crate::distro::{self, Distro};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{HashMap, hash_map::DefaultHasher},
+    collections::{BTreeMap, HashMap, hash_map::DefaultHasher},
     fs,
     hash::{Hash, Hasher},
     path::PathBuf,
@@ -33,31 +33,64 @@ pub struct GithubRice {
     /// Upstream repository is archived (read-only) on GitHub.
     #[serde(default)]
     pub archived: bool,
+    /// Reviewed commit for every repository this rice clones (clone URL -> SHA).
+    /// `hs_clone` checks out exactly this commit instead of the moving default branch.
+    #[serde(default)]
+    pub pins: BTreeMap<String, String>,
+    /// Date the pins were last reviewed (YYYY-MM-DD).
+    #[serde(default)]
+    pub pinned_on: String,
 }
 
 /// Shell helpers prepended to every generated rice install script.
 ///
-/// `hs_clone URL DIR [git-clone flags…]` makes re-running an installer safe: an
-/// existing checkout is fast-forwarded instead of `git clone` failing on a
-/// non-empty directory. `hs_aur PKG…` installs from the AUR with paru or yay and
-/// fails with a readable message when neither helper is present.
+/// * `hs_clone URL DIR [git-clone flags…]` — if `HS_PINS[URL]` holds a reviewed
+///   commit, fetches and checks out exactly that commit; otherwise clones the
+///   default branch with a warning. Re-running is safe: an existing checkout is
+///   moved to the pin (or fast-forwarded) instead of `git clone` failing.
+/// * `hs_aur PKG…` — installs from the AUR with paru or yay, or fails with a
+///   readable message when neither helper is present.
+/// * `hs_run_remote INTERPRETER URL SHA256` — the safe replacement for
+///   `curl … | bash`: downloads to a temp file, refuses to run it unless its
+///   SHA-256 matches the reviewed version, then runs it.
 pub const SCRIPT_HELPERS: &str = r#"hs_clone() {
     local url=$1 dir=$2
     shift 2
+    local pin=""
+    # Only read HS_PINS when it is declared as an associative array; otherwise
+    # bash would evaluate the URL as an arithmetic index and abort.
+    if [[ "$(declare -p HS_PINS 2>/dev/null)" == "declare -A"* ]]; then
+        pin=${HS_PINS[$url]:-}
+    fi
+    if [[ -z "$pin" ]]; then
+        echo "warning: $url is not pinned to a reviewed commit — using its latest default branch" >&2
+    fi
     if [[ -d "$dir/.git" ]]; then
         echo "==> $dir already exists — updating existing checkout"
-        git -C "$dir" pull --ff-only || echo "warning: could not fast-forward $dir; continuing with the existing checkout"
-        if [[ -f "$dir/.gitmodules" ]]; then
-            git -C "$dir" submodule update --init --recursive || true
+        if [[ -n "$pin" ]]; then
+            git -C "$dir" fetch --depth=1 "$url" "$pin"
+            git -C "$dir" -c advice.detachedHead=false checkout --quiet "$pin"
+        else
+            git -C "$dir" pull --ff-only || echo "warning: could not fast-forward $dir; continuing with the existing checkout"
         fi
     elif [[ -e "$dir" && -n "$(ls -A "$dir" 2>/dev/null)" ]]; then
         echo "error: $dir exists but is not a git checkout — move it aside and retry" >&2
         return 1
+    elif [[ -n "$pin" ]]; then
+        echo "==> Fetching $url at reviewed commit ${pin:0:12}"
+        git init --quiet "$dir"
+        git -C "$dir" remote add origin "$url"
+        git -C "$dir" fetch --depth=1 origin "$pin"
+        git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
     else
         git clone "$@" "$url" "$dir"
     fi
+    if [[ -f "$dir/.gitmodules" ]]; then
+        git -C "$dir" submodule update --init --recursive --depth=1 || true
+    fi
 }
 hs_aur() {
+    echo "note: AUR packages are built from the AUR's latest PKGBUILD and cannot be pinned: $*" >&2
     if command -v paru >/dev/null 2>&1; then
         paru -S --needed -- "$@"
     elif command -v yay >/dev/null 2>&1; then
@@ -66,6 +99,26 @@ hs_aur() {
         echo "error: no AUR helper (paru or yay) found — cannot install: $*" >&2
         return 1
     fi
+}
+hs_run_remote() {
+    local interp=$1 url=$2 want=$3 tmp got
+    tmp=$(mktemp) || return 1
+    if ! curl -fsSL "$url" -o "$tmp"; then
+        rm -f "$tmp"
+        echo "error: could not download $url" >&2
+        return 1
+    fi
+    got=$(sha256sum "$tmp" | cut -d' ' -f1)
+    if [[ "$got" != "$want" ]]; then
+        rm -f "$tmp"
+        echo "error: $url changed since it was reviewed (expected sha256 $want, got $got)." >&2
+        echo "error: refusing to run an unreviewed installer. Update Hyprland Studio or review it manually." >&2
+        return 1
+    fi
+    local status=0
+    "$interp" "$tmp" || status=$?
+    rm -f "$tmp"
+    return "$status"
 }"#;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -127,6 +180,20 @@ impl GithubRice {
         }
     }
 
+    /// `declare -A HS_PINS=(…)` line consumed by `hs_clone`.
+    pub fn pins_declaration(&self) -> String {
+        let entries: Vec<String> = self
+            .pins
+            .iter()
+            .map(|(url, sha)| format!("[{}]={}", shell_quote(url), shell_quote(sha)))
+            .collect();
+        let mut out = format!("declare -A HS_PINS=({})", entries.join(" "));
+        if !self.pinned_on.is_empty() {
+            out = format!("# Commits reviewed on {}\n{out}", self.pinned_on);
+        }
+        out
+    }
+
     /// Build the exact transparent shell script to install dependencies (for the
     /// user's distro) and launch this GitHub rice's installer safely.
     pub fn build_install_script(
@@ -145,7 +212,18 @@ impl GithubRice {
             String::new(),
             SCRIPT_HELPERS.to_string(),
             String::new(),
+            self.pins_declaration(),
+            String::new(),
         ];
+        if distro.is_experimental() {
+            lines.push(format!(
+                "echo {}",
+                shell_quote(&format!(
+                    "warning: {} support is experimental — these commands are not regularly tested.",
+                    distro.display_name()
+                ))
+            ));
+        }
         if self.archived {
             lines.push(format!(
                 "echo {}",
