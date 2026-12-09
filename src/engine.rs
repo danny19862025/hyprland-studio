@@ -39,6 +39,11 @@ pub struct BackupMeta {
     /// Human-readable reasons a snapshot is incomplete.
     #[serde(default)]
     pub warnings: Vec<String>,
+    /// Config folders a full snapshot covers (relative to the config dir).
+    /// Restoring a complete snapshot also removes files added to these folders
+    /// afterwards, e.g. by a rice installer. Empty for apply backups.
+    #[serde(default)]
+    pub snapshot_dirs: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -351,6 +356,7 @@ fn backup_paths(
             total_bytes,
             incomplete: false,
             warnings: Vec::new(),
+            snapshot_dirs: Vec::new(),
         };
         let manifest_bytes = serde_json::to_vec_pretty(&meta).map_err(|e| e.to_string())?;
         atomic_write(&snap_dir.join("manifest.json"), &manifest_bytes)?;
@@ -432,6 +438,7 @@ pub fn snapshot_config_dirs_with_limits(
             introduced_files: Vec::new(),
             total_bytes: c.total_bytes,
             warnings: c.warnings,
+            snapshot_dirs: RICE_CONFIG_DIRS.iter().map(|d| d.to_string()).collect(),
         };
         let manifest_bytes = serde_json::to_vec_pretty(&meta).map_err(|e| e.to_string())?;
         atomic_write(&snap_dir.join("manifest.json"), &manifest_bytes)?;
@@ -506,10 +513,14 @@ fn collect_dir_recursive(c: &mut Collector, current: &Path, depth: usize) -> Res
             }
             return Ok(());
         }
-        if let Ok(bytes) = fs::read(&path) {
-            c.total_bytes += bytes.len() as u64;
-            atomic_write_mode(&c.dest_root.join(&rel_str), &bytes, file_mode(&path))?;
-            c.saved_files.push(rel_str);
+        match fs::read(&path) {
+            Ok(bytes) => {
+                c.total_bytes += bytes.len() as u64;
+                atomic_write_mode(&c.dest_root.join(&rel_str), &bytes, file_mode(&path))?;
+                c.saved_files.push(rel_str);
+            }
+            // Never skip silently: the snapshot would claim to be complete.
+            Err(e) => c.warnings.push(format!("could not read {rel_str}: {e}")),
         }
     }
     Ok(())
@@ -544,10 +555,12 @@ pub fn restore_backup(
     let snap_dir = backup_dir.join(backup_id);
     let meta = read_manifest(&snap_dir)?;
 
+    let added = files_added_since(config_dir, &meta);
     let affected: Vec<String> = meta
         .saved_files
         .iter()
         .chain(meta.introduced_files.iter())
+        .chain(added.iter())
         .cloned()
         .collect();
     if !affected.is_empty() {
@@ -560,7 +573,8 @@ pub fn restore_backup(
         .map_err(|e| format!("Could not save current state before restoring: {e}"))?;
     }
 
-    let restored = restore_from_snapshot(config_dir, &snap_dir, &meta)?;
+    let mut restored = restore_from_snapshot(config_dir, &snap_dir, &meta)?;
+    restored += remove_added_files(config_dir, &added);
     try_reload_hyprland();
     Ok(restored)
 }
@@ -599,6 +613,79 @@ fn restore_from_snapshot(
         }
     }
     Ok(restored)
+}
+
+/// Files that now exist in a complete snapshot's folders but were not in the
+/// snapshot — what a rice installer added after it was taken. Follows the same
+/// rules as the snapshot walk (no `.git`, no symlinked folders) and never looks
+/// inside git checkouts, so cloned repositories are left alone. Incomplete
+/// snapshots return nothing: a file missing from them may simply have been
+/// skipped, and deleting it would lose data.
+fn files_added_since(config_dir: &Path, meta: &BackupMeta) -> Vec<String> {
+    if meta.incomplete {
+        return Vec::new();
+    }
+    let saved: std::collections::HashSet<&str> =
+        meta.saved_files.iter().map(String::as_str).collect();
+    let mut out = Vec::new();
+    for dir in &meta.snapshot_dirs {
+        if validate_rel_path(dir).is_ok() {
+            walk_added(config_dir, &config_dir.join(dir), &saved, 0, &mut out);
+        }
+    }
+    out.sort();
+    out
+}
+
+fn walk_added(
+    config_dir: &Path,
+    dir: &Path,
+    saved: &std::collections::HashSet<&str>,
+    depth: usize,
+    out: &mut Vec<String>,
+) {
+    let is_real_dir = fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir());
+    if depth > 64 || !is_real_dir || dir.join(".git").exists() {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.is_dir() {
+            walk_added(config_dir, &path, saved, depth + 1, out);
+            continue;
+        }
+        // A symlink to a folder was never backed up; leave it alone.
+        if meta.file_type().is_symlink() && fs::metadata(&path).is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let Ok(rel) = path.strip_prefix(config_dir) else {
+            continue;
+        };
+        let Some(rel) = rel.to_str() else {
+            continue;
+        };
+        if validate_rel_path(rel).is_ok() && !saved.contains(rel) {
+            out.push(rel.to_string());
+        }
+    }
+}
+
+fn remove_added_files(config_dir: &Path, added: &[String]) -> usize {
+    let mut removed = 0;
+    for rel in added {
+        let target = config_dir.join(rel);
+        if fs::symlink_metadata(&target).is_ok_and(|m| !m.is_dir()) && fs::remove_file(&target).is_ok() {
+            removed += 1;
+            remove_empty_parents(config_dir, &target);
+        }
+    }
+    removed
 }
 
 /// After deleting a file the rice introduced, also remove folders it created
@@ -770,34 +857,8 @@ fn resolve_current_exe() -> Result<PathBuf, String> {
     ))
 }
 
-fn terminal_candidates() -> Vec<String> {
-    let mut out = Vec::new();
-    if let Ok(env_term) = std::env::var("TERMINAL") {
-        let trimmed = env_term.trim();
-        if !trimmed.is_empty() && distro::command_exists(trimmed) {
-            out.push(trimmed.to_string());
-        }
-    }
-    for t in [
-        "ghostty",
-        "kitty",
-        "alacritty",
-        "foot",
-        "wezterm",
-        "konsole",
-        "gnome-terminal",
-        "xfce4-terminal",
-        "xterm",
-    ] {
-        if distro::command_exists(t) && !out.iter().any(|x| x == t) {
-            out.push(t.to_string());
-        }
-    }
-    out
-}
-
 fn spawn_any_terminal(cmd_args: &[String]) -> Result<(), String> {
-    let candidates = terminal_candidates();
+    let candidates = distro::terminal_candidates();
     if candidates.is_empty() {
         return Err(
             "No supported terminal emulator found. Install ghostty, kitty, alacritty, foot, konsole, gnome-terminal, or xterm."

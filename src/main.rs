@@ -954,4 +954,114 @@ mod tests {
         assert_eq!(mode(&script), 0o755, "restore dropped the executable bit");
         let _ = fs::remove_dir_all(&base);
     }
+
+    #[test]
+    fn restoring_a_snapshot_removes_files_added_after_it() {
+        let base = scratch("snap-added");
+        let config = base.join("config");
+        let backups = base.join("backups");
+        fs::create_dir_all(config.join("hypr")).unwrap();
+        fs::write(config.join("hypr/hyprland.conf"), "mine").unwrap();
+        let snap = engine::snapshot_config_dirs(&config, &backups, "Before rice").unwrap();
+        assert!(!snap.incomplete);
+
+        // A rice installer rewrites one file, adds files and a whole folder,
+        // and clones a repository (which restore must leave alone).
+        fs::write(config.join("hypr/hyprland.conf"), "rice").unwrap();
+        fs::create_dir_all(config.join("hypr/rice/scripts")).unwrap();
+        fs::write(config.join("hypr/rice/scripts/bar.sh"), "x").unwrap();
+        fs::create_dir_all(config.join("waybar")).unwrap();
+        fs::write(config.join("waybar/config.jsonc"), "{}").unwrap();
+        let clone = config.join("quickshell/shell");
+        fs::create_dir_all(clone.join(".git")).unwrap();
+        fs::write(clone.join("shell.qml"), "qml").unwrap();
+        // Files outside the snapshot's folders are never touched.
+        fs::create_dir_all(config.join("gtk-3.0")).unwrap();
+        fs::write(config.join("gtk-3.0/settings.ini"), "keep").unwrap();
+
+        engine::restore_backup(&config, &backups, &snap.id).unwrap();
+        assert_eq!(fs::read_to_string(config.join("hypr/hyprland.conf")).unwrap(), "mine");
+        assert!(!config.join("hypr/rice").exists(), "added folder should be gone");
+        assert!(!config.join("waybar").exists(), "folder created after the snapshot should be gone");
+        assert!(clone.join("shell.qml").exists(), "git checkouts are left alone");
+        assert!(config.join("gtk-3.0/settings.ini").exists());
+
+        // The removal is undoable: the "Before restoring" backup has them.
+        let undo = engine::list_backups(&backups)
+            .into_iter()
+            .find(|b| b.rice_name.starts_with("Before restoring"))
+            .unwrap();
+        assert!(undo.saved_files.contains(&"waybar/config.jsonc".to_string()));
+        engine::restore_backup(&config, &backups, &undo.id).unwrap();
+        assert_eq!(fs::read_to_string(config.join("waybar/config.jsonc")).unwrap(), "{}");
+        assert_eq!(fs::read_to_string(config.join("hypr/hyprland.conf")).unwrap(), "rice");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn incomplete_snapshot_restore_never_deletes_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = scratch("snap-unreadable");
+        let config = base.join("config");
+        let backups = base.join("backups");
+        fs::create_dir_all(config.join("hypr")).unwrap();
+        fs::write(config.join("hypr/hyprland.conf"), "mine").unwrap();
+        let secret = config.join("hypr/secret.conf");
+        fs::write(&secret, "s").unwrap();
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read(&secret).is_ok() {
+            // Running as root: permissions don't stop reads, nothing to test.
+            let _ = fs::set_permissions(&secret, fs::Permissions::from_mode(0o600));
+            let _ = fs::remove_dir_all(&base);
+            return;
+        }
+        let snap = engine::snapshot_config_dirs(&config, &backups, "partial").unwrap();
+        assert!(snap.incomplete, "an unreadable file must mark the snapshot incomplete");
+        assert!(snap.warnings.iter().any(|w| w.contains("hypr/secret.conf")), "{:?}", snap.warnings);
+
+        fs::set_permissions(&secret, fs::Permissions::from_mode(0o600)).unwrap();
+        engine::restore_backup(&config, &backups, &snap.id).unwrap();
+        assert!(secret.exists(), "a file skipped by an incomplete snapshot must not be deleted");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn setup_runner_cleans_up_its_temp_files() {
+        let base = scratch("runner-clean");
+        fs::create_dir_all(&base).unwrap();
+        let runner = std::path::Path::new("scripts/universal-setup.sh");
+        let job = base.join("job.json");
+        let deps = base.join("deps.sh");
+        let payload = base.join("payload.sh");
+        for (f, body) in [(&job, "{}"), (&deps, "true\n"), (&payload, "true\n")] {
+            fs::write(f, body).unwrap();
+        }
+        let run = |args: &[&str]| {
+            std::process::Command::new("bash")
+                .arg(runner)
+                .args(args)
+                .stdin(std::process::Stdio::null())
+                .output()
+                .unwrap()
+        };
+        let s = |p: &std::path::Path| p.to_str().unwrap().to_string();
+        // Failed apply: the job file (a full copy of the configs) is still removed.
+        let out = run(&["apply-with-deps", "arch", &s(&job), "false", &s(&deps)]);
+        assert!(!out.status.success());
+        assert!(!job.exists() && !deps.exists(), "job/deps temp files left behind");
+        assert!(!base.join("job.json.done").exists(), "stray .done marker");
+
+        let out = run(&["run-script", "arch", "-", &s(&payload)]);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+        assert!(!payload.exists(), "script payload left behind");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn detect_reports_the_terminal_the_launcher_tries_first() {
+        assert_eq!(
+            distro::detect_terminal(),
+            distro::terminal_candidates().into_iter().next()
+        );
+    }
 }

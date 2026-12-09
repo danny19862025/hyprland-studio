@@ -10,6 +10,9 @@ shift 3 2>/dev/null || true
 
 summary=()
 result=0
+# Temp files Hyprland Studio wrote for this run (job JSON with full config
+# copies, dependency/rice scripts). Removed when the run ends, pass or fail.
+cleanup_files=()
 
 finish() {
     local code=$1
@@ -20,7 +23,10 @@ finish() {
         printf '  • %s\n' "$line"
     done
     if [[ "$job_file" != "-" && -n "$job_file" ]]; then
-        printf '%s\n' "$code" > "${job_file}.done"
+        cleanup_files+=("$job_file")
+    fi
+    if [[ ${#cleanup_files[@]} -gt 0 ]]; then
+        rm -f -- "${cleanup_files[@]}"
     fi
     if [[ -t 0 ]]; then
         printf '\nPress Enter to close this terminal…'
@@ -49,6 +55,7 @@ run_step_file() {
 case "$mode" in
     run-script)
         script_path=${1:-}
+        [[ -n "$script_path" ]] && cleanup_files+=("$script_path")
         if run_step_file "$script_path"; then
             summary+=("Completed successfully.")
         else
@@ -59,6 +66,7 @@ case "$mode" in
     apply-with-deps)
         binary=${1:-}
         deps_script=${2:-}
+        [[ -n "$deps_script" ]] && cleanup_files+=("$deps_script")
         if [[ -n "$deps_script" && -f "$deps_script" ]]; then
             printf 'Step 1/2: Installing missing dependencies for %s…\n\n' "$distro"
             if bash "$deps_script"; then

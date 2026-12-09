@@ -327,23 +327,37 @@ fn detect_hyprland_version() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-pub fn detect_terminal() -> Option<String> {
-    for term in [
+/// Terminals Hyprland Studio can open, in the order it tries them: `$TERMINAL`
+/// first, then a fixed preference list. `--detect` and the launcher share this
+/// list so the reported terminal is the one that actually opens.
+pub fn terminal_candidates() -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(env_term) = std::env::var("TERMINAL") {
+        let trimmed = env_term.trim();
+        if !trimmed.is_empty() && command_exists(trimmed) {
+            out.push(trimmed.to_string());
+        }
+    }
+    for t in [
         "ghostty",
         "kitty",
-        "foot",
         "alacritty",
+        "foot",
         "wezterm",
         "konsole",
         "gnome-terminal",
         "xfce4-terminal",
         "xterm",
     ] {
-        if command_exists(term) {
-            return Some(term.to_string());
+        if command_exists(t) && !out.iter().any(|x| x == t) {
+            out.push(t.to_string());
         }
     }
-    None
+    out
+}
+
+pub fn detect_terminal() -> Option<String> {
+    terminal_candidates().into_iter().next()
 }
 
 #[derive(Clone, Copy, Debug)]
