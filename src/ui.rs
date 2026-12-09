@@ -238,9 +238,10 @@ fn build_ui(app: &adw::Application) {
     // Sidebar Quick Status Card
     let status_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
     status_card.add_css_class("glass-card");
+    status_card.add_css_class("compact-card");
     status_card.set_margin_top(2);
     status_card.set_margin_bottom(2);
-    let status_inner = padded_vbox(12, 4);
+    let status_inner = gtk::Box::new(gtk::Orientation::Vertical, 5);
     let detected_lbl = gtk::Label::new(Some(&format!("Detected: {}", state.profile.pretty_name)));
     detected_lbl.add_css_class("caption");
     detected_lbl.set_wrap(true);
@@ -345,7 +346,7 @@ fn build_overview_page(
                 .collect();
 
             // HERO CARD
-            let hero = padded_vbox(22, 12);
+            let hero = gtk::Box::new(gtk::Orientation::Vertical, 12);
             hero.add_css_class("hero-card");
 
             let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -473,7 +474,7 @@ fn build_overview_page(
             dynamic_box.append(&hero);
 
             // UNIVERSAL DISTRO MATRIX STRIP
-            let distro_card = padded_vbox(18, 10);
+            let distro_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
             distro_card.add_css_class("glass-card");
             let d_title = gtk::Label::new(Some("Universal Distro Engine — Click Any Distro to Switch Target"));
             d_title.add_css_class("section-title");
@@ -549,10 +550,6 @@ fn build_compact_spotlight_card(
     card.add_css_class("glass-card");
 
     let inner = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    inner.set_margin_top(14);
-    inner.set_margin_bottom(14);
-    inner.set_margin_start(14);
-    inner.set_margin_end(14);
     inner.set_hexpand(true);
 
     // Compact left preview thumbnail (matching GitHub Top Rices)
@@ -862,10 +859,6 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     card.set_margin_end(2);
 
     let inner = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    inner.set_margin_top(14);
-    inner.set_margin_bottom(14);
-    inner.set_margin_start(14);
-    inner.set_margin_end(14);
     inner.set_hexpand(true);
 
     // Left live screenshot thumbnail (Cairo mockup placeholder -> crossfades to real GitHub screenshot)
@@ -1024,7 +1017,7 @@ fn build_builtin_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     let scroller = scrolled_page();
     let container = padded_vbox(8, 14);
 
-    let header_card = padded_vbox(16, 10);
+    let header_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     header_card.add_css_class("glass-card");
 
     let title = gtk::Label::new(Some("Instant Universal Built-in Rices (Works Offline on Every Distro)"));
@@ -1085,7 +1078,7 @@ fn build_builtin_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 }
 
 fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::Box {
-    let card = padded_vbox(16, 10);
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     card.add_css_class("glass-card");
 
     let palette_vec = [
@@ -1202,7 +1195,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             let target = state.selected_distro.get();
 
             // Action & Command Preview Card
-            let cmd_card = padded_vbox(16, 10);
+            let cmd_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
             cmd_card.add_css_class("glass-card");
 
             let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -1342,7 +1335,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
             // NixOS Declarative Module Generator (always accessible, highlighted on NixOS!)
             if target == Distro::NixOS || target == Distro::NixUniversal {
-                let nix_card = padded_vbox(16, 10);
+                let nix_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
                 nix_card.add_css_class("hero-card");
                 let nix_title = gtk::Label::new(Some("❄ Declarative NixOS Module Generator (hyprland-studio.nix)"));
                 nix_title.add_css_class("section-title");
@@ -1385,7 +1378,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
             // Gentoo USE-Flags & GURU Overlay Guide
             if target == Distro::Gentoo {
-                let gentoo_card = padded_vbox(16, 10);
+                let gentoo_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
                 gentoo_card.add_css_class("hero-card");
                 let g_title = gtk::Label::new(Some("Gentoo Portage USE-Flags & GURU Overlay Guide"));
                 g_title.add_css_class("section-title");
@@ -1407,7 +1400,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             }
 
             // Package Matrix List
-            let matrix_card = padded_vbox(16, 8);
+            let matrix_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
             matrix_card.add_css_class("glass-card");
             let m_title = gtk::Label::new(Some(&format!(
                 "Hyprland Ecosystem Package Matrix ({} packages mapped for {})",
@@ -1503,7 +1496,7 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     let scroller = scrolled_page();
     let container = padded_vbox(8, 14);
 
-    let top_card = padded_vbox(16, 10);
+    let top_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     top_card.add_css_class("glass-card");
 
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -1572,7 +1565,7 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             clear_box(&list_box);
             let backups = engine::list_backups(&engine::backup_root());
             if backups.is_empty() {
-                let empty = padded_vbox(24, 6);
+                let empty = gtk::Box::new(gtk::Orientation::Vertical, 6);
                 empty.add_css_class("glass-card");
                 let lbl = gtk::Label::new(Some("No backups saved yet. Apply any rice or click 'Create Snapshot Now' above."));
                 lbl.add_css_class("dim-label");
@@ -1586,10 +1579,6 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 row_card.add_css_class("glass-card");
 
                 let inner = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                inner.set_margin_top(12);
-                inner.set_margin_bottom(12);
-                inner.set_margin_start(14);
-                inner.set_margin_end(14);
                 inner.set_hexpand(true);
 
                 let col = gtk::Box::new(gtk::Orientation::Vertical, 3);
@@ -1670,7 +1659,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     let container = padded_vbox(8, 16);
 
     // 1. HERO WELCOME CARD
-    let hero = padded_vbox(20, 10);
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 10);
     hero.add_css_class("hero-card");
 
     let hero_title = gtk::Label::new(Some("Hyprland Studio — Complete Step-by-Step Guide"));
@@ -1709,7 +1698,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     container.append(&hero);
 
     // 2. STEP-BY-STEP QUICK START
-    let steps_card = padded_vbox(18, 12);
+    let steps_card = gtk::Box::new(gtk::Orientation::Vertical, 12);
     steps_card.add_css_class("glass-card");
 
     let steps_title = gtk::Label::new(Some("How to Use Hyprland Studio — Step by Step"));
@@ -1793,7 +1782,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     container.append(&steps_card);
 
     // 3. TAB-BY-TAB FEATURE OVERVIEW
-    let tabs_card = padded_vbox(18, 10);
+    let tabs_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     tabs_card.add_css_class("glass-card");
 
     let tabs_title = gtk::Label::new(Some("What Every Tab & Control Does"));
@@ -1844,7 +1833,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     container.append(&tabs_card);
 
     // 4. ESSENTIAL HYPRLAND KEYBOARD SHORTCUTS (BUILT-IN RICES)
-    let keys_card = padded_vbox(18, 10);
+    let keys_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     keys_card.add_css_class("glass-card");
 
     let keys_title = gtk::Label::new(Some("Hyprland Keyboard Shortcuts (Built-in Instant Rices)"));
@@ -1905,7 +1894,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     container.append(&keys_card);
 
     // 5. DISTRO-SPECIFIC GUIDE (ALL 11 DISTROS)
-    let distro_guide = padded_vbox(18, 10);
+    let distro_guide = gtk::Box::new(gtk::Orientation::Vertical, 10);
     distro_guide.add_css_class("glass-card");
 
     let dg_title = gtk::Label::new(Some("Distro-Specific Tips (All 11 Supported Distros)"));
@@ -1944,7 +1933,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     container.append(&distro_guide);
 
     // 6. SAFETY, NVIDIA & CLI CHEATSHEET
-    let safety_card = padded_vbox(18, 10);
+    let safety_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     safety_card.add_css_class("glass-card");
 
     let safety_title = gtk::Label::new(Some("Troubleshooting, NVIDIA & CLI Commands"));
@@ -2046,7 +2035,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     animate_tab_entrance(&container);
 
     // 1. HERO IDENTITY CARD (ArchEasy About style)
-    let hero = padded_vbox(24, 16);
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 16);
     hero.add_css_class("hero-card");
 
     let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 24);
@@ -2165,7 +2154,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     container.append(&hero);
 
     // 2. UPDATES CARD (like ArchEasy's update check strip)
-    let updates_card = padded_vbox(18, 10);
+    let updates_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     updates_card.add_css_class("glass-card");
 
     let upd_head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -2287,7 +2276,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     container.append(&updates_card);
 
     // 3. SYSTEM & ENVIRONMENT DETAILS CARD
-    let sys_card = padded_vbox(18, 10);
+    let sys_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     sys_card.add_css_class("glass-card");
 
     let sys_title = gtk::Label::new(Some("Application & System Info"));
@@ -2753,8 +2742,9 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     root.append(&meta_flow);
 
     // Fixed-height screenshot gallery viewer (NEVER inflates past 235px tall!)
-    let gallery_card = padded_vbox(10, 8);
+    let gallery_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
     gallery_card.add_css_class("glass-card");
+    gallery_card.add_css_class("compact-card");
 
     let hero_canvas = preview::PreviewCanvas::new(
         rice.palette.clone(),

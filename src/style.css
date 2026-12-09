@@ -45,10 +45,19 @@ window.hyprland-studio.cosmic {
     color: #eaf0fa;
 }
 
+.cosmic .glass-card {
+    padding: 18px 22px;
+}
+
 .cosmic .hero-card {
+    padding: 22px 26px;
     background-image:
         linear-gradient(135deg, alpha(#33ccff, 0.10), alpha(#a78bfa, 0.07) 55%, alpha(#ff7a66, 0.05));
     border-color: alpha(#33ccff, 0.24);
+}
+
+.cosmic .compact-card {
+    padding: 12px 14px;
 }
 
 .cosmic .glass-card:hover {
@@ -182,9 +191,11 @@ window.hyprland-studio.cosmic {
     border-radius: 11px;
     box-shadow: inset 0 1px alpha(#ffffff, 0.06);
     font-weight: 600;
-    min-height: 26px;
+    min-height: 28px;
+    padding: 5px 13px;
 }
-.cosmic dropdown > button { border: none; box-shadow: none; background: transparent; }
+.cosmic dropdown { padding: 0 4px; }
+.cosmic dropdown > button { border: none; box-shadow: none; background: transparent; padding: 4px 10px; }
 .cosmic button:hover {
     background-color: alpha(#9ebef0, 0.16);
     border-color: alpha(#33ccff, 0.35);
@@ -365,6 +376,9 @@ window.hyprland-studio.daylight {
     border-radius: 18px;
     box-shadow: 0 6px 18px -10px alpha(#0f172a, 0.16);
 }
+.daylight .glass-card { padding: 18px 22px; }
+.daylight .hero-card { padding: 22px 26px; }
+.daylight .compact-card { padding: 12px 14px; }
 .daylight #hyprland-studio-sidebar {
     background-color: #ffffff;
     border: 1px solid #d9e2f0;
