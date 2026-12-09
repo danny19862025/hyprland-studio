@@ -16,6 +16,8 @@ use std::{
 };
 
 const CSS: &str = include_str!("style.css");
+const COFFEE_SVG: &[u8] = include_bytes!("../assets/coffee.svg");
+const GITHUB_SVG: &[u8] = include_bytes!("../assets/github.svg");
 
 struct AppState {
     profile: SystemProfile,
@@ -273,13 +275,14 @@ fn build_ui(app: &adw::Application) {
     body.append(&sidebar_col);
     body.append(&stack);
 
-    // Build all 6 pages
+    // Build all 7 pages
     let overview_page = build_overview_page(state.clone(), stack.clone(), distro_dropdown.clone());
     let github_page = build_github_page(state.clone());
     let builtin_page = build_builtin_page(state.clone());
     let deps_page = build_deps_page(state.clone());
     let backups_page = build_backups_page(state.clone());
     let instructions_page = build_instructions_page(state.clone(), stack.clone());
+    let about_page = build_about_page(state.clone());
 
     stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
     let github_count = state.github_rices.borrow().len();
@@ -296,6 +299,7 @@ fn build_ui(app: &adw::Application) {
     stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
     stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
     stack.add_titled(&instructions_page, Some("instructions"), "Instructions & Guide");
+    stack.add_titled(&about_page, Some("about"), "About");
 
     root.append(&body);
     toast_overlay.set_child(Some(&root));
@@ -1976,6 +1980,366 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     }
     safety_card.append(&copy_cli);
     container.append(&safety_card);
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn svg_icon_widget(bytes: &[u8], size: i32, fallback: &str) -> gtk::Image {
+    if let Ok(loader) = gtk::gdk_pixbuf::PixbufLoader::with_type("svg") {
+        loader.set_size(size * 2, size * 2);
+        if loader.write(bytes).is_ok()
+            && loader.close().is_ok()
+            && let Some(pixbuf) = loader.pixbuf()
+        {
+            let image = gtk::Image::from_pixbuf(Some(&pixbuf));
+            image.set_pixel_size(size);
+            return image;
+        }
+    }
+    gtk::Image::from_icon_name(fallback)
+}
+
+fn animate_tab_entrance(body: &gtk::Box) {
+    let generation = Rc::new(Cell::new(0_u64));
+    let current = generation.clone();
+    body.connect_unmap(move |b| {
+        current.set(current.get().wrapping_add(1));
+        b.set_opacity(1.0);
+        b.set_margin_top(8);
+    });
+    body.connect_map(move |b| {
+        let id = generation.get().wrapping_add(1);
+        generation.set(id);
+        if gtk::Settings::default().is_some_and(|s| !s.is_gtk_enable_animations()) {
+            b.set_opacity(1.0);
+            return;
+        }
+        b.set_opacity(0.0);
+        let generation = generation.clone();
+        let start = Cell::new(None);
+        b.add_tick_callback(move |b, clock| {
+            if generation.get() != id || !b.is_mapped() {
+                return glib::ControlFlow::Break;
+            }
+            let started = start.get().unwrap_or_else(|| {
+                start.set(Some(clock.frame_time()));
+                clock.frame_time()
+            });
+            let progress = ((clock.frame_time() - started) as f64 / 320_000.0).clamp(0.0, 1.0);
+            let eased = 1.0 - (1.0 - progress).powi(3);
+            let offset = ((1.0 - eased) * 14.0).round() as i32;
+            b.set_opacity(eased);
+            b.set_margin_top(8 + offset);
+            if progress >= 1.0 {
+                glib::ControlFlow::Break
+            } else {
+                glib::ControlFlow::Continue
+            }
+        });
+    });
+}
+
+fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 16);
+    animate_tab_entrance(&container);
+
+    // 1. HERO IDENTITY CARD (ArchEasy About style)
+    let hero = padded_vbox(24, 16);
+    hero.add_css_class("hero-card");
+
+    let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 20);
+    let anim_logo = animate::animated_header_logo(84);
+    anim_logo.set_valign(gtk::Align::Center);
+    top_row.append(&anim_logo);
+
+    let identity = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    identity.set_valign(gtk::Align::Center);
+    identity.set_hexpand(true);
+
+    let title = gtk::Label::new(Some("Hyprland Studio"));
+    title.add_css_class("hero-title");
+    title.set_xalign(0.0);
+
+    let version = gtk::Label::new(Some(&format!(
+        "Version {}  ·  MIT License",
+        env!("CARGO_PKG_VERSION")
+    )));
+    version.add_css_class("cyan-pill");
+    version.set_halign(gtk::Align::Start);
+
+    let author = gtk::Label::new(Some("Created by Danny Rudd"));
+    author.add_css_class("card-title");
+    author.set_xalign(0.0);
+    author.set_margin_top(4);
+
+    identity.append(&title);
+    identity.append(&version);
+    identity.append(&author);
+    top_row.append(&identity);
+    hero.append(&top_row);
+
+    // Description + Links side-by-side (just like ArchEasy's About window!)
+    let overview = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+
+    let description = gtk::Label::new(Some(
+        "A universal, beginner-friendly Hyprland ricing & multi-distro dependency studio built in Rust, GTK4, and Libadwaita.\n\nInspired by ArchEasy and engineered to work across Arch Linux, NixOS, Fedora, Gentoo, openSUSE, Debian, Ubuntu, Void, Alpine, Solus, and Universal Nix — with live GitHub repository previews, curated top-starred rices, instant offline themes, and atomic rollback backups.",
+    ));
+    description.add_css_class("dim-label");
+    description.set_wrap(true);
+    description.set_xalign(0.0);
+    description.set_valign(gtk::Align::Start);
+    description.set_hexpand(true);
+    description.set_selectable(true);
+
+    let links = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    links.set_valign(gtk::Align::Start);
+
+    // Danny's GitHub Profile button
+    let profile_btn = gtk::Button::new();
+    profile_btn.set_tooltip_text(Some("Open Danny Rudd's GitHub profile"));
+    let profile_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    profile_box.append(&svg_icon_widget(GITHUB_SVG, 20, "web-browser-symbolic"));
+    profile_box.append(&gtk::Label::new(Some("danny19862025 · GitHub")));
+    profile_btn.set_child(Some(&profile_box));
+    {
+        let to = state.toast_overlay.clone();
+        profile_btn.connect_clicked(move |_| {
+            open_external_url("https://github.com/danny19862025", &to);
+        });
+    }
+
+    // Hyprland Studio Repo button
+    let repo_btn = gtk::Button::new();
+    repo_btn.add_css_class("cyan-btn");
+    repo_btn.set_tooltip_text(Some("Open Hyprland Studio repository on GitHub"));
+    let repo_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    repo_box.append(&svg_icon_widget(GITHUB_SVG, 20, "web-browser-symbolic"));
+    repo_box.append(&gtk::Label::new(Some("Hyprland Studio · Source")));
+    repo_btn.set_child(Some(&repo_box));
+    {
+        let to = state.toast_overlay.clone();
+        repo_btn.connect_clicked(move |_| {
+            open_external_url("https://github.com/danny19862025/hyprland-studio", &to);
+        });
+    }
+
+    // ArchEasy Sister Project button
+    let archeasy_btn = gtk::Button::with_label("ArchEasy · Sister Project ↗");
+    archeasy_btn.set_tooltip_text(Some("Open ArchEasy on GitHub"));
+    {
+        let to = state.toast_overlay.clone();
+        archeasy_btn.connect_clicked(move |_| {
+            open_external_url("https://github.com/danny19862025/ArchEasy", &to);
+        });
+    }
+
+    // Buy Me a Coffee button (matching ArchEasy!)
+    let coffee_btn = gtk::Button::new();
+    coffee_btn.add_css_class("suggested-action");
+    coffee_btn.set_tooltip_text(Some("Support Danny on Buy Me a Coffee"));
+    let coffee_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    coffee_box.append(&svg_icon_widget(
+        COFFEE_SVG,
+        20,
+        "emblem-favorite-symbolic",
+    ));
+    coffee_box.append(&gtk::Label::new(Some("Buy Me a Coffee")));
+    coffee_btn.set_child(Some(&coffee_box));
+    {
+        let to = state.toast_overlay.clone();
+        coffee_btn.connect_clicked(move |_| {
+            open_external_url("https://buymeacoffee.com/danny1986", &to);
+        });
+    }
+
+    links.append(&repo_btn);
+    links.append(&profile_btn);
+    links.append(&archeasy_btn);
+    links.append(&coffee_btn);
+
+    overview.append(&description);
+    overview.append(&links);
+    hero.append(&overview);
+    container.append(&hero);
+
+    // 2. UPDATES CARD (like ArchEasy's update check strip)
+    let updates_card = padded_vbox(18, 10);
+    updates_card.add_css_class("glass-card");
+
+    let upd_head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let upd_title = gtk::Label::new(Some("Updates"));
+    upd_title.add_css_class("section-title");
+    upd_title.set_xalign(0.0);
+    upd_title.set_hexpand(true);
+
+    let check_upd_btn = gtk::Button::with_label("↻ Check for Updates");
+    upd_head.append(&upd_title);
+    upd_head.append(&check_upd_btn);
+    updates_card.append(&upd_head);
+
+    let upd_status = gtk::Label::new(Some(&format!(
+        "Installed version: v{}  ·  Click 'Check for Updates' to check GitHub for newer releases.",
+        env!("CARGO_PKG_VERSION")
+    )));
+    upd_status.add_css_class("dim-label");
+    upd_status.set_wrap(true);
+    upd_status.set_xalign(0.0);
+    updates_card.append(&upd_status);
+
+    {
+        let btn = check_upd_btn.clone();
+        let status_lbl = upd_status.clone();
+        let to = state.toast_overlay.clone();
+        check_upd_btn.connect_clicked(move |_| {
+            btn.set_sensitive(false);
+            btn.set_label("Checking GitHub…");
+            status_lbl.set_text("Contacting GitHub Releases for danny19862025/hyprland-studio…");
+
+            let (tx, rx) = mpsc::channel::<Result<Option<(String, String)>, String>>();
+            std::thread::spawn(move || {
+                let res = (|| -> Result<Option<(String, String)>, String> {
+                    let client = reqwest::blocking::Client::builder()
+                        .timeout(std::time::Duration::from_secs(8))
+                        .user_agent("HyprlandStudio/0.1")
+                        .build()
+                        .map_err(|e| e.to_string())?;
+                    let resp = client
+                        .get("https://api.github.com/repos/danny19862025/hyprland-studio/releases/latest")
+                        .send()
+                        .map_err(|e| e.to_string())?;
+                    if resp.status().as_u16() == 404 {
+                        return Ok(None);
+                    }
+                    if !resp.status().is_success() {
+                        return Err(format!("GitHub API HTTP {}", resp.status()));
+                    }
+                    let json: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+                    let tag = json["tag_name"].as_str().unwrap_or("").to_string();
+                    let html = json["html_url"]
+                        .as_str()
+                        .unwrap_or("https://github.com/danny19862025/hyprland-studio/releases")
+                        .to_string();
+                    Ok(Some((tag, html)))
+                })();
+                let _ = tx.send(res);
+            });
+
+            let btn_w = btn.downgrade();
+            let lbl_w = status_lbl.downgrade();
+            let to_w = to.downgrade();
+            glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
+                match rx.try_recv() {
+                    Ok(result) => {
+                        if let Some(b) = btn_w.upgrade() {
+                            b.set_sensitive(true);
+                            b.set_label("↻ Check for Updates");
+                        }
+                        match result {
+                            Ok(Some((tag, url))) => {
+                                let current = format!("v{}", env!("CARGO_PKG_VERSION"));
+                                let msg = if tag == current || tag == env!("CARGO_PKG_VERSION") {
+                                    format!("✓ You are running the latest release ({tag}).")
+                                } else {
+                                    format!("New release available: {tag} — download at {url}")
+                                };
+                                if let Some(l) = lbl_w.upgrade() {
+                                    l.set_text(&msg);
+                                }
+                                if let Some(t) = to_w.upgrade() {
+                                    show_toast(&t, &msg);
+                                }
+                            }
+                            Ok(None) => {
+                                let msg = format!(
+                                    "✓ Running v{} (main branch build — no tagged GitHub release published yet).",
+                                    env!("CARGO_PKG_VERSION")
+                                );
+                                if let Some(l) = lbl_w.upgrade() {
+                                    l.set_text(&msg);
+                                }
+                                if let Some(t) = to_w.upgrade() {
+                                    show_toast(&t, "You're on the latest Hyprland Studio build!");
+                                }
+                            }
+                            Err(e) => {
+                                let msg = format!("Could not check updates ({e}).");
+                                if let Some(l) = lbl_w.upgrade() {
+                                    l.set_text(&msg);
+                                }
+                            }
+                        }
+                        glib::ControlFlow::Break
+                    }
+                    Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        if let Some(b) = btn_w.upgrade() {
+                            b.set_sensitive(true);
+                            b.set_label("↻ Check for Updates");
+                        }
+                        glib::ControlFlow::Break
+                    }
+                }
+            });
+        });
+    }
+    container.append(&updates_card);
+
+    // 3. SYSTEM & ENVIRONMENT DETAILS CARD
+    let sys_card = padded_vbox(18, 10);
+    sys_card.add_css_class("glass-card");
+
+    let sys_title = gtk::Label::new(Some("Application & System Info"));
+    sys_title.add_css_class("section-title");
+    sys_title.set_xalign(0.0);
+    sys_card.append(&sys_title);
+
+    let github_count = state.github_rices.borrow().len();
+    let details: Vec<(&str, String)> = vec![
+        ("Application", format!("Hyprland Studio v{}", env!("CARGO_PKG_VERSION"))),
+        ("Author", "Danny Rudd (danny19862025)".to_string()),
+        ("License", "MIT License".to_string()),
+        ("Stack", "Rust + GTK4 + Libadwaita + Cairo".to_string()),
+        (
+            "Curated Catalog",
+            format!(
+                "{github_count} GitHub Rices · {} Instant Offline Rices · {} Supported Distros",
+                builtin_rices::BUILTIN_RICES.len(),
+                Distro::ALL.len()
+            ),
+        ),
+        ("Detected OS", state.profile.pretty_name.clone()),
+        (
+            "Hyprland",
+            state
+                .profile
+                .hyprland_version
+                .clone()
+                .unwrap_or_else(|| "Not installed yet".to_string()),
+        ),
+        ("Config Folder", engine::config_root().display().to_string()),
+        ("Backups Folder", engine::backup_root().display().to_string()),
+    ];
+
+    for (k, v) in details {
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let kl = gtk::Label::new(Some(k));
+        kl.add_css_class("caption");
+        kl.set_xalign(0.0);
+        kl.set_width_chars(18);
+        let vl = gtk::Label::new(Some(&v));
+        vl.add_css_class("mono-code");
+        vl.set_xalign(0.0);
+        vl.set_selectable(true);
+        vl.set_wrap(true);
+        vl.set_hexpand(true);
+        row.append(&kl);
+        row.append(&vl);
+        sys_card.append(&row);
+    }
+
+    container.append(&sys_card);
 
     scroller.set_child(Some(&container));
     scroller
