@@ -184,6 +184,18 @@ fn ensure_private_dir(path: &Path) -> Result<(), String> {
 }
 
 fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    atomic_write_mode(dest, bytes, None)
+}
+
+fn file_mode(path: &Path) -> Option<u32> {
+    fs::metadata(path).ok().map(|m| m.permissions().mode() & 0o7777)
+}
+
+/// Like `atomic_write`, but the new file gets `mode` when given, otherwise the
+/// permissions of the file it replaces. Without this every rewrite came out as
+/// a plain 0644 file, so executable rice scripts (waybar modules, keybind
+/// helpers) stopped working after an apply or a restore.
+fn atomic_write_mode(dest: &Path, bytes: &[u8], mode: Option<u32>) -> Result<(), String> {
     // Write through symlinks (e.g. GNU Stow / chezmoi managed dotfiles) instead
     // of replacing the link itself with a regular file.
     let resolved;
@@ -209,8 +221,14 @@ fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     {
         let mut f = fs::File::create(&tmp)
             .map_err(|e| format!("Could not create temp file {}: {e}", tmp.display()))?;
-        f.write_all(bytes)
-            .map_err(|e| format!("Write failed for {}: {e}", tmp.display()))?;
+        let written = f.write_all(bytes).and_then(|()| match mode.or_else(|| file_mode(dest)) {
+            Some(m) => f.set_permissions(fs::Permissions::from_mode(m)),
+            None => Ok(()),
+        });
+        if let Err(e) = written {
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("Write failed for {}: {e}", tmp.display()));
+        }
         f.sync_all().ok();
     }
     fs::rename(&tmp, dest).map_err(|e| {
@@ -318,7 +336,7 @@ fn backup_paths(
                 let data = fs::read(&target)
                     .map_err(|e| format!("Failed reading existing {}: {e}", target.display()))?;
                 total_bytes += data.len() as u64;
-                atomic_write(&files_dir.join(rel), &data)?;
+                atomic_write_mode(&files_dir.join(rel), &data, file_mode(&target))?;
                 saved_files.push(rel.clone());
             } else {
                 introduced_files.push(rel.clone());
@@ -490,7 +508,7 @@ fn collect_dir_recursive(c: &mut Collector, current: &Path, depth: usize) -> Res
         }
         if let Ok(bytes) = fs::read(&path) {
             c.total_bytes += bytes.len() as u64;
-            atomic_write(&c.dest_root.join(&rel_str), &bytes)?;
+            atomic_write_mode(&c.dest_root.join(&rel_str), &bytes, file_mode(&path))?;
             c.saved_files.push(rel_str);
         }
     }
@@ -566,7 +584,7 @@ fn restore_from_snapshot(
         let src = files_dir.join(rel);
         if src.is_file() {
             let data = fs::read(&src).map_err(|e| format!("Failed reading backup {rel}: {e}"))?;
-            atomic_write(&config_dir.join(rel), &data)?;
+            atomic_write_mode(&config_dir.join(rel), &data, file_mode(&src))?;
             restored += 1;
         }
     }

@@ -469,6 +469,7 @@ fn build_overview_page(
                         "Hyprland Studio will run the reviewed package manager commands below in your terminal.",
                         &script,
                         false,
+                        d,
                     );
                 });
             }
@@ -652,6 +653,7 @@ fn build_compact_spotlight_card(
                 ),
                 &script,
                 true,
+                distro,
             );
         });
     }
@@ -989,6 +991,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
                 ),
                 &script,
                 true,
+                d,
             );
         });
     }
@@ -1290,6 +1293,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                         "Review the exact commands below before launching your terminal.",
                         &script,
                         false,
+                        target,
                     );
                 });
             }
@@ -2054,6 +2058,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
                     "Review the exact installation command below before launching your terminal.",
                     &script,
                     false,
+                    d,
                 );
             });
         }
@@ -2478,6 +2483,9 @@ fn show_script_review_dialog(
     description: &str,
     script_body: &str,
     snapshot_first: bool,
+    // The distro the script was written for. The Instructions tab offers a
+    // Run button per distro, so this can differ from the selector.
+    target: Distro,
 ) {
     let mut builder = gtk::Window::builder()
         .transient_for(&state.window)
@@ -2515,7 +2523,7 @@ fn show_script_review_dialog(
 
     root.append(&h);
     root.append(&d);
-    let target_now = state.selected_distro.get();
+    let target_now = target;
     if let Err(msg) = check_runnable_here(&state, target_now) {
         let w = gtk::Label::new(Some(&format!("⚠ {msg}")));
         w.add_css_class("warn-pill");
@@ -2565,7 +2573,6 @@ fn show_script_review_dialog(
         let dialog = dialog.clone();
         let to = toast_overlay.clone();
         run_btn.connect_clicked(move |_| {
-            let target = state.selected_distro.get();
             if let Err(msg) = check_runnable_here(&state, target) {
                 show_toast(&to, &msg);
                 return;
@@ -3288,6 +3295,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                     ),
                     &script,
                     true,
+                    target,
                 );
             });
         });

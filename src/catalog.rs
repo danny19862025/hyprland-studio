@@ -68,8 +68,14 @@ pub const SCRIPT_HELPERS: &str = r#"hs_clone() {
     if [[ -d "$dir/.git" ]]; then
         echo "==> $dir already exists — updating existing checkout"
         if [[ -n "$pin" ]]; then
-            git -C "$dir" fetch --depth=1 "$url" "$pin"
-            git -C "$dir" -c advice.detachedHead=false checkout --quiet "$pin"
+            # Explicit `|| return 1`: callers use `hs_clone … && ./install.sh`,
+            # where bash ignores `set -e`, so a failed fetch must not fall
+            # through and run whatever version is already checked out.
+            if ! { git -C "$dir" fetch --depth=1 "$url" "$pin" &&
+                git -C "$dir" -c advice.detachedHead=false checkout --quiet "$pin"; }; then
+                echo "error: could not move $dir to reviewed commit ${pin:0:12} — stopping instead of running another version" >&2
+                return 1
+            fi
         else
             git -C "$dir" pull --ff-only || echo "warning: could not fast-forward $dir; continuing with the existing checkout"
         fi
@@ -78,12 +84,15 @@ pub const SCRIPT_HELPERS: &str = r#"hs_clone() {
         return 1
     elif [[ -n "$pin" ]]; then
         echo "==> Fetching $url at reviewed commit ${pin:0:12}"
-        git init --quiet "$dir"
-        git -C "$dir" remote add origin "$url"
-        git -C "$dir" fetch --depth=1 origin "$pin"
-        git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+        if ! { git init --quiet "$dir" &&
+            git -C "$dir" remote add origin "$url" &&
+            git -C "$dir" fetch --depth=1 origin "$pin" &&
+            git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; }; then
+            echo "error: could not fetch $url at reviewed commit ${pin:0:12}" >&2
+            return 1
+        fi
     else
-        git clone "$@" "$url" "$dir"
+        git clone "$@" "$url" "$dir" || return 1
     fi
     if [[ -f "$dir/.gitmodules" ]]; then
         git -C "$dir" submodule update --init --recursive --depth=1 || true

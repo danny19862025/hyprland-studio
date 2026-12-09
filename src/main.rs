@@ -865,6 +865,14 @@ mod tests {
         assert!(home.join(".local/share/icons/hicolor/scalable/apps/hyprland-studio.svg").is_file());
         let desktop = fs::read_to_string(home.join(".local/share/applications/hyprland-studio.desktop")).unwrap();
         assert!(desktop.contains(&format!("Exec={}", bin.display())));
+        // When GTK4 + libadwaita are installed, no false "missing libraries"
+        // warning (pipefail + `grep -q` used to report them missing every time).
+        let libs = std::process::Command::new("ldconfig").arg("-p").output().map(|o| o.stdout).unwrap_or_default();
+        let libs = String::from_utf8_lossy(&libs);
+        if libs.contains("libgtk-4.so.1") && libs.contains("libadwaita-1.so.0") {
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(!err.contains("missing runtime libraries"), "false warning: {err}");
+        }
 
         // Uninstall removes exactly what was installed.
         assert!(run(&home, &["--uninstall"]).status.success());
@@ -877,6 +885,73 @@ mod tests {
         assert!(!out.status.success());
         assert!(String::from_utf8_lossy(&out.stderr).contains("checksum mismatch"));
         assert!(!home2.join(".local/bin/hyprland-studio").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn failed_hs_clone_stops_the_install_chain() {
+        if !distro::command_exists("git") {
+            return;
+        }
+        let base = scratch("hs-clone-fail");
+        let origin = base.join("origin");
+        fs::create_dir_all(&origin).unwrap();
+        git_ok(&["init", "-q"], &origin);
+        fs::write(origin.join("install.sh"), "old, unreviewed").unwrap();
+        git_ok(&["add", "."], &origin);
+        git_ok(&["commit", "-qm", "old"], &origin);
+        let url = format!("file://{}", origin.display());
+        let missing_pin = "0123456789abcdef0123456789abcdef01234567";
+        let marker = base.join("installer-ran");
+
+        // Case 1: an existing checkout cannot be moved to the pin (fetch fails).
+        // Case 2: a fresh pinned clone cannot be fetched.
+        let existing = base.join("existing");
+        git_ok(&["clone", "-q", &url, existing.to_str().unwrap()], &base);
+        for dest in [existing, base.join("fresh")] {
+            let script = format!(
+                "set -euo pipefail\n{}\ndeclare -A HS_PINS=([{u}]={missing_pin})\nhs_clone {u} {d} && touch {m}\n",
+                catalog::SCRIPT_HELPERS,
+                u = catalog::shell_quote(&url),
+                d = dest.display(),
+                m = marker.display(),
+            );
+            let out = std::process::Command::new("bash").arg("-c").arg(script).output().unwrap();
+            assert!(!out.status.success(), "script must fail when {} cannot be fetched", dest.display());
+            assert!(!marker.exists(), "installer ran after a failed clone into {}", dest.display());
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn apply_and_restore_keep_file_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = scratch("perm-keep");
+        let config = base.join("config");
+        let backups = base.join("backups");
+        let script = config.join("waybar/scripts/weather.sh");
+        fs::create_dir_all(script.parent().unwrap()).unwrap();
+        fs::write(&script, "#!/bin/sh\necho sunny\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+
+        let snap = engine::snapshot_config_dirs(&config, &backups, "perm").unwrap();
+        // Overwriting an executable through the apply path keeps it executable.
+        let files = vec![builtin_rices::RiceFile {
+            rel_path: "waybar/scripts/weather.sh".to_string(),
+            content: b"#!/bin/sh\necho rainy\n".to_vec(),
+        }];
+        engine::apply_files_with_backup(&config, &backups, "perm2", &files).unwrap();
+        assert_eq!(mode(&script), 0o755, "apply dropped the executable bit");
+
+        // A rice installer replaces the script with a plain file; restoring the
+        // snapshot must bring back the original executable script.
+        fs::remove_file(&script).unwrap();
+        fs::write(&script, "broken").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o644)).unwrap();
+        engine::restore_backup(&config, &backups, &snap.id).unwrap();
+        assert_eq!(fs::read_to_string(&script).unwrap(), "#!/bin/sh\necho sunny\n");
+        assert_eq!(mode(&script), 0o755, "restore dropped the executable bit");
         let _ = fs::remove_dir_all(&base);
     }
 }

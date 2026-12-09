@@ -54,12 +54,15 @@ for tool in curl tar sha256sum; do
 done
 
 # Runtime libraries the prebuilt binary links against.
+# (Read the list once: `ldconfig -p | grep -q` under pipefail reports a miss
+# whenever grep exits early and ldconfig dies of SIGPIPE.)
 missing_libs=()
-for lib in libgtk-4.so.1 libadwaita-1.so.0; do
-    if ! ldconfig -p 2>/dev/null | grep -q "$lib"; then
-        missing_libs+=("$lib")
-    fi
-done
+lib_cache=$( (ldconfig -p || /sbin/ldconfig -p) 2>/dev/null || true)
+if [[ -n "$lib_cache" ]]; then
+    for lib in libgtk-4.so.1 libadwaita-1.so.0; do
+        [[ "$lib_cache" == *"$lib"* ]] || missing_libs+=("$lib")
+    done
+fi
 if [[ ${#missing_libs[@]} -gt 0 ]]; then
     echo "warning: missing runtime libraries: ${missing_libs[*]}" >&2
     echo "         on Arch: sudo pacman -S --needed gtk4 libadwaita" >&2
