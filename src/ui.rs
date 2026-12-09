@@ -134,8 +134,9 @@ fn build_ui(app: &adw::Application) {
 
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
 
-    // Header Bar
+    // Header Bar (empty center title widget so the left brand mark owns the title cleanly)
     let header = adw::HeaderBar::new();
+    header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     if let Some(icon) = load_logo_image(28) {
         brand_box.append(&icon);
@@ -484,24 +485,28 @@ fn build_overview_page(
             distro_card.append(&flow);
             dynamic_box.append(&distro_card);
 
-            // SPOTLIGHT TOP RICES
+            // SPOTLIGHT TOP RICES (compact horizontal cards matching GitHub Top Rices)
+            let rices = state.github_rices.borrow().clone();
+            let spot_head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
             let spot_lbl = gtk::Label::new(Some("Most Starred GitHub Hyprland Rices — Spotlight"));
             spot_lbl.add_css_class("section-title");
             spot_lbl.set_xalign(0.0);
-            dynamic_box.append(&spot_lbl);
+            spot_lbl.set_hexpand(true);
 
-            let spot_flow = gtk::FlowBox::new();
-            spot_flow.set_selection_mode(gtk::SelectionMode::None);
-            spot_flow.set_row_spacing(12);
-            spot_flow.set_column_spacing(12);
-            spot_flow.set_min_children_per_line(1);
-            spot_flow.set_max_children_per_line(3);
-            spot_flow.set_homogeneous(true);
-            let rices = state.github_rices.borrow().clone();
-            for rice in rices.iter().take(3) {
-                spot_flow.insert(&build_compact_spotlight_card(state.clone(), rice, target), -1);
+            let see_all_btn = gtk::Button::with_label(&format!("View all {} →", rices.len()));
+            {
+                let stack = stack.clone();
+                see_all_btn.connect_clicked(move |_| stack.set_visible_child_name("github"));
             }
-            dynamic_box.append(&spot_flow);
+            spot_head.append(&spot_lbl);
+            spot_head.append(&see_all_btn);
+            dynamic_box.append(&spot_head);
+
+            let spot_list = gtk::Box::new(gtk::Orientation::Vertical, 12);
+            for rice in rices.iter().take(3) {
+                spot_list.append(&build_compact_spotlight_card(state.clone(), rice, target));
+            }
+            dynamic_box.append(&spot_list);
         })
     };
 
@@ -517,42 +522,75 @@ fn build_compact_spotlight_card(
     rice: &GithubRice,
     distro: Distro,
 ) -> gtk::Box {
-    let card = padded_vbox(14, 10);
+    let card = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     card.add_css_class("glass-card");
 
-    let thumb = build_live_repo_thumbnail(state.clone(), rice, 220, 126);
-    card.append(&thumb);
+    let inner = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    inner.set_margin_top(14);
+    inner.set_margin_bottom(14);
+    inner.set_margin_start(14);
+    inner.set_margin_end(14);
+    inner.set_hexpand(true);
 
-    let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    // Compact left preview thumbnail (matching GitHub Top Rices)
+    let left_col = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    left_col.set_valign(gtk::Align::Center);
+    let thumb = build_live_repo_thumbnail(state.clone(), rice, 224, 130);
+    left_col.append(&thumb);
+    let repo_lbl = gtk::Label::new(Some(&rice.repo));
+    repo_lbl.add_css_class("caption");
+    repo_lbl.add_css_class("mono-code");
+    repo_lbl.set_xalign(0.0);
+    left_col.append(&repo_lbl);
+    inner.append(&left_col);
+
+    // Right info & sleek compact actions
+    let right_col = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    right_col.set_hexpand(true);
+    right_col.set_valign(gtk::Align::Center);
+
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let name = gtk::Label::new(Some(&rice.name));
     name.add_css_class("card-title");
     name.set_xalign(0.0);
     name.set_hexpand(true);
     name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+
     let stars = gtk::Label::new(Some(&format!("★ {}", rice.formatted_stars())));
     stars.add_css_class("star-pill");
+
+    let engine_pill = gtk::Label::new(Some(&rice.shell_engine));
+    engine_pill.add_css_class("cyan-pill");
+
+    let compat_pill = gtk::Label::new(Some(&rice.compat_label(distro)));
+    compat_pill.add_css_class(if rice.supports_distro_natively(distro) {
+        "ok-pill"
+    } else {
+        "violet-pill"
+    });
+
     head.append(&name);
+    if rice.archived {
+        let arch_pill = gtk::Label::new(Some("Archived"));
+        arch_pill.add_css_class("warn-pill");
+        head.append(&arch_pill);
+    }
     head.append(&stars);
-    card.append(&head);
+    head.append(&engine_pill);
+    head.append(&compat_pill);
+    right_col.append(&head);
 
     let tag = gtk::Label::new(Some(&rice.tagline));
     tag.add_css_class("dim-label");
     tag.set_wrap(true);
     tag.set_xalign(0.0);
-    tag.set_vexpand(true);
-    card.append(&tag);
+    right_col.append(&tag);
 
-    let btns = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let preview_btn = gtk::Button::with_label("Preview");
-    {
-        let state = state.clone();
-        let rice = rice.clone();
-        preview_btn.connect_clicked(move |_| show_repo_preview_dialog(state.clone(), rice.clone()));
-    }
+    let btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    btns.set_margin_top(4);
 
-    let btn = gtk::Button::with_label("⚡ 1-Click Rice");
+    let btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", distro.short_name()));
     btn.add_css_class("suggested-action");
-    btn.set_hexpand(true);
     {
         let state = state.clone();
         let rice = rice.clone();
@@ -575,9 +613,34 @@ fn build_compact_spotlight_card(
             );
         });
     }
-    btns.append(&preview_btn);
+
+    let preview_btn = gtk::Button::with_label("Preview Repo");
+    preview_btn.add_css_class("cyan-btn");
+    {
+        let state = state.clone();
+        let rice = rice.clone();
+        preview_btn.connect_clicked(move |_| show_repo_preview_dialog(state.clone(), rice.clone()));
+    }
+
+    let gh_btn = gtk::Button::with_label("GitHub ↗");
+    {
+        let url = rice.github_url();
+        let state = state.clone();
+        gh_btn.connect_clicked(move |_| {
+            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
+                copy_to_clipboard(&url);
+                state.toast(&format!("Copied GitHub URL: {url}"));
+            }
+        });
+    }
+
     btns.append(&btn);
-    card.append(&btns);
+    btns.append(&preview_btn);
+    btns.append(&gh_btn);
+    right_col.append(&btns);
+
+    inner.append(&right_col);
+    card.append(&inner);
     card
 }
 
@@ -1884,9 +1947,9 @@ fn build_live_repo_thumbnail(
 
     // Load cached/live real GitHub preview screenshot in background
     let candidates = rice.preview_candidates();
-    let (tx, rx) = mpsc::channel::<Option<std::path::PathBuf>>();
+    let (tx, rx) = mpsc::channel::<Option<(String, std::path::PathBuf)>>();
     std::thread::spawn(move || {
-        let found = catalog::fetch_first_preview_image(&candidates).map(|(_, p)| p);
+        let found = catalog::fetch_first_preview_image(&candidates);
         let _ = tx.send(found);
     });
 
@@ -1897,8 +1960,13 @@ fn build_live_repo_thumbnail(
             return glib::ControlFlow::Break;
         };
         match rx.try_recv() {
-            Ok(Some(path)) => {
+            Ok(Some((url, path))) => {
                 if let Ok(tex) = gdk::Texture::from_filename(&path) {
+                    if url.contains("opengraph.githubassets.com") {
+                        p.set_content_fit(gtk::ContentFit::Contain);
+                    } else {
+                        p.set_content_fit(gtk::ContentFit::Cover);
+                    }
                     p.set_paintable(Some(&tex));
                     st.set_visible_child_name("real");
                 }
@@ -1911,6 +1979,9 @@ fn build_live_repo_thumbnail(
 
     let btn = gtk::Button::new();
     btn.add_css_class("preview-click-btn");
+    btn.set_hexpand(false);
+    btn.set_halign(gtk::Align::Start);
+    btn.set_valign(gtk::Align::Center);
     btn.set_tooltip_text(Some("Click to open full GitHub repository preview (screenshots, README & files)"));
     btn.set_child(Some(&stack));
     {

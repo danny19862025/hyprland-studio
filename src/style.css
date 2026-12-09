@@ -223,11 +223,13 @@ window.hyprland-studio.cosmic {
     border-radius: 14px;
     border: 1px solid alpha(#9ed6ff, 0.22);
     background-color: #070c18;
+    box-shadow: 0 6px 18px -10px alpha(black, 0.75);
 }
 
 .cosmic .preview-click-btn {
     padding: 0;
     border: none;
+    border-radius: 14px;
     background: transparent;
     box-shadow: none;
 }
@@ -235,7 +237,10 @@ window.hyprland-studio.cosmic {
 .cosmic .preview-click-btn:hover {
     background: transparent;
     border: none;
-    opacity: 0.94;
+}
+
+.cosmic .preview-click-btn:hover .preview-frame {
+    border-color: alpha(#33ccff, 0.60);
 }
 
 .cosmic progressbar trough {
@@ -248,7 +253,71 @@ window.hyprland-studio.cosmic {
     border-radius: 999px;
 }
 
-.cosmic headerbar { background: transparent; box-shadow: none; }
+.cosmic headerbar {
+    background: transparent;
+    box-shadow: none;
+    padding: 8px 14px 4px 14px;
+    min-height: 52px;
+}
+
+/* Polished circular window control buttons (minimize / maximize / close) */
+.cosmic headerbar windowcontrols {
+    margin-left: 8px;
+    border-spacing: 6px;
+}
+.cosmic headerbar windowcontrols button {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    margin: 0 2px;
+    border-radius: 999px;
+    background-color: alpha(#9ebef0, 0.10);
+    background-image: none;
+    border: 1px solid alpha(#9ed6ff, 0.18);
+    color: #dbe7fa;
+    box-shadow: inset 0 1px alpha(#ffffff, 0.08);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.cosmic headerbar windowcontrols button > image {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    min-width: 14px;
+    min-height: 14px;
+    color: inherit;
+}
+.cosmic headerbar windowcontrols button:hover {
+    background-color: alpha(#9ebef0, 0.22);
+    border-color: alpha(#9ed6ff, 0.42);
+    color: #ffffff;
+}
+.cosmic headerbar windowcontrols button.minimize:hover {
+    background-color: alpha(#f4c26b, 0.24);
+    border-color: alpha(#f4c26b, 0.60);
+    color: #ffe2a8;
+}
+.cosmic headerbar windowcontrols button.maximize:hover {
+    background-color: alpha(#33ccff, 0.24);
+    border-color: alpha(#33ccff, 0.60);
+    color: #c2f0ff;
+}
+.cosmic headerbar windowcontrols button.close:hover {
+    background-color: alpha(#ff5c6c, 0.34);
+    border-color: alpha(#ff5c6c, 0.78);
+    color: #ffffff;
+}
+.cosmic headerbar windowcontrols button:active {
+    background-color: alpha(#9ebef0, 0.08);
+}
+
+.cosmic flowboxchild {
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+}
 .cosmic separator { background-color: alpha(#9ed6ff, 0.12); }
 .cosmic scrollbar slider { background-color: alpha(#9ed6ff, 0.26); border-radius: 999px; min-width: 6px; }
 
@@ -286,4 +355,21 @@ window.hyprland-studio.daylight {
 .daylight .warn-banner { background-color: #fffbeb; border: 1px solid #f59e0b; border-radius: 14px; color: #92400e; padding: 10px 14px; }
 .daylight .filter-chip { border-radius: 999px; padding: 4px 13px; }
 .daylight .code-frame { border: 1px solid #d5deec; border-radius: 12px; }
+.daylight .preview-frame { border-radius: 14px; border: 1px solid #cbd5e1; background-color: #0f172a; }
+.daylight .preview-click-btn { padding: 0; border: none; border-radius: 14px; background: transparent; box-shadow: none; }
+.daylight headerbar { background: transparent; box-shadow: none; padding: 8px 14px 4px 14px; min-height: 52px; }
+.daylight headerbar windowcontrols { margin-left: 8px; border-spacing: 6px; }
+.daylight headerbar windowcontrols button {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    margin: 0 2px;
+    border-radius: 999px;
+    background-color: alpha(#0f172a, 0.06);
+    border: 1px solid alpha(#0f172a, 0.12);
+    color: #334155;
+}
+.daylight headerbar windowcontrols button > image { background: transparent; border: none; box-shadow: none; padding: 0; }
+.daylight headerbar windowcontrols button:hover { background-color: alpha(#0f172a, 0.12); color: #0f172a; }
+.daylight headerbar windowcontrols button.close:hover { background-color: #ef4444; border-color: #dc2626; color: #ffffff; }
 .daylight .mono-code { font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace; font-size: 12px; }
