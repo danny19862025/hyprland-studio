@@ -294,6 +294,29 @@ window.hyprland-studio.cosmic {
     border-radius: 999px;
 }
 
+.cosmic scale trough {
+    background-color: alpha(#9ebef0, 0.16);
+    border-radius: 999px;
+    min-height: 6px;
+}
+.cosmic scale highlight {
+    background-image: linear-gradient(90deg, #33ccff, #a78bfa);
+    border-radius: 999px;
+}
+.cosmic scale slider {
+    background-color: #eaf0fa;
+    border: 2px solid #33ccff;
+    border-radius: 999px;
+    min-width: 16px;
+    min-height: 16px;
+}
+
+.cosmic .settings-gear-btn > button {
+    min-width: 34px;
+    min-height: 30px;
+    padding: 4px 8px;
+}
+
 .cosmic headerbar {
     background: transparent;
     box-shadow: none;

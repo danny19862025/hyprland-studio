@@ -210,6 +210,10 @@ fn build_ui(app: &adw::Application) {
     }
     header.pack_end(&theme_btn);
 
+    // Settings Gear Icon (Click sound Mute/Volume + Window Opacity slider)
+    let settings_gear = animate::install_settings_gear(&window);
+    header.pack_end(&settings_gear);
+
     root.append(&header);
 
     // Main Split: Sidebar + Stack
@@ -283,9 +287,14 @@ fn build_ui(app: &adw::Application) {
     let deps_page = build_deps_page(state.clone());
     let backups_page = build_backups_page(state.clone());
     let instructions_page = build_instructions_page(state.clone(), stack.clone());
+    let instructions_with_backdrop = animate::faded_logo_backdrop(&instructions_page);
     let about_page = build_about_page(state.clone());
 
-    stack.add_titled(&instructions_page, Some("instructions"), "Instructions & Guide");
+    stack.add_titled(
+        &instructions_with_backdrop,
+        Some("instructions"),
+        "Instructions & Guide",
+    );
     stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
     let github_count = state.github_rices.borrow().len();
     stack.add_titled(

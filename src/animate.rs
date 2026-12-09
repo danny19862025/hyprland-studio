@@ -1,12 +1,15 @@
+use crate::distro;
 use adw::prelude::*;
 use gtk::{gdk::prelude::GdkCairoContextExt, gdk_pixbuf, glib};
 use std::{
     cell::{Cell, RefCell},
+    path::PathBuf,
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const LOGO_SVG: &[u8] = include_bytes!("../assets/hyprland-studio.svg");
+const CLICK_WAV: &[u8] = include_bytes!("../assets/click.wav");
 
 fn load_logo_pixbuf(size: i32) -> Option<gdk_pixbuf::Pixbuf> {
     let loader = gdk_pixbuf::PixbufLoader::with_type("svg").ok()?;
@@ -408,4 +411,452 @@ pub fn animate_brand_text(title: &gtk::Label, subtitle: &gtk::Label) {
         ));
         glib::ControlFlow::Continue
     });
+}
+
+// ============================================================================
+// Big Faded Animated Logo Backdrop (ONLY for the Instructions & Guide tab)
+// ============================================================================
+
+/// Wraps `content` in a `gtk::Overlay` with a large, softly faded breathing
+/// Hyprland Studio emblem and 3 giant tilted 3D orbital rings floating behind
+/// the translucent cards. Pauses automatically when the tab is not visible.
+pub fn faded_logo_backdrop(content: &impl IsA<gtk::Widget>) -> gtk::Overlay {
+    let overlay = gtk::Overlay::new();
+    overlay.set_hexpand(true);
+    overlay.set_vexpand(true);
+
+    let bg = gtk::DrawingArea::builder()
+        .hexpand(true)
+        .vexpand(true)
+        .can_target(false)
+        .build();
+
+    let logo = load_logo_pixbuf(512);
+    let elapsed = Rc::new(Cell::new(0.0_f64));
+    let elapsed_draw = elapsed.clone();
+
+    bg.set_draw_func(move |_, cr, width, height| {
+        let t = elapsed_draw.get();
+        let w = f64::from(width);
+        let h = f64::from(height);
+        if w < 100.0 || h < 100.0 {
+            return;
+        }
+
+        // Large ambient emblem positioned gracefully toward center-right behind cards
+        let cx = w * 0.62;
+        let cy = h * 0.46;
+        let breathe = (t * 1.15).sin();
+        let logo_size = (w.min(h) * 0.56).clamp(260.0, 400.0) * (1.0 + 0.025 * breathe);
+        let base_alpha = 0.125 + 0.025 * breathe;
+
+        // Soft ambient nebula halo behind the giant faded logo
+        let halo = gtk::cairo::RadialGradient::new(cx, cy, 12.0, cx, cy, logo_size * 0.95);
+        halo.add_color_stop_rgba(0.0, 0.20, 0.80, 1.0, 0.085 + 0.015 * breathe);
+        halo.add_color_stop_rgba(0.55, 0.65, 0.55, 0.98, 0.045);
+        halo.add_color_stop_rgba(1.0, 0.0, 0.0, 0.0, 0.0);
+        if cr.set_source(&halo).is_ok() {
+            cr.arc(cx, cy, logo_size * 0.95, 0.0, std::f64::consts::TAU);
+            let _ = cr.fill();
+        }
+
+        let orbits = [
+            (logo_size * 0.66, 0.34, -0.34, 0.55, 0.4, 5.5, (0.20, 0.80, 1.0)),
+            (logo_size * 0.80, 0.28, 0.38, -0.42, 2.3, 4.8, (1.0, 0.48, 0.40)),
+            (logo_size * 0.94, 0.22, -0.10, 0.31, 4.4, 3.8, (0.65, 0.55, 0.98)),
+        ];
+
+        let draw_orbits = |cr: &gtk::cairo::Context, front: bool| {
+            for (rad, flat, tilt, speed, phase, dot, (r, g, b)) in orbits {
+                if cr.save().is_err() {
+                    continue;
+                }
+                cr.translate(cx, cy);
+                cr.rotate(tilt);
+
+                if !front {
+                    if cr.save().is_ok() {
+                        cr.scale(1.0, flat);
+                        cr.arc(0.0, 0.0, rad, 0.0, std::f64::consts::TAU);
+                        let _ = cr.restore();
+                    }
+                    cr.set_line_width(1.2);
+                    cr.set_source_rgba(0.62, 0.84, 1.0, 0.14);
+                    let _ = cr.stroke();
+                }
+
+                let angle = phase + t * speed;
+                if (angle.sin() > 0.0) == front {
+                    let (mx, my) = (rad * angle.cos(), rad * flat * angle.sin());
+                    let depth = 0.82 + 0.20 * angle.sin();
+                    let glow = gtk::cairo::RadialGradient::new(mx, my, 0.0, mx, my, dot * 3.8);
+                    glow.add_color_stop_rgba(0.0, r, g, b, 0.32);
+                    glow.add_color_stop_rgba(1.0, r, g, b, 0.0);
+                    if cr.set_source(&glow).is_ok() {
+                        cr.arc(mx, my, dot * 3.8, 0.0, std::f64::consts::TAU);
+                        let _ = cr.fill();
+                    }
+                    cr.set_source_rgba(r, g, b, 0.58);
+                    cr.arc(mx, my, dot * depth, 0.0, std::f64::consts::TAU);
+                    let _ = cr.fill();
+                }
+                let _ = cr.restore();
+            }
+        };
+
+        draw_orbits(cr, false);
+
+        if let Some(ref pb) = logo {
+            let bob = (t * 0.9).sin() * 6.0;
+            if cr.save().is_ok() {
+                cr.translate(cx - logo_size / 2.0, cy - logo_size / 2.0 + bob);
+                cr.scale(
+                    logo_size / f64::from(pb.width()),
+                    logo_size / f64::from(pb.height()),
+                );
+                cr.set_source_pixbuf(pb, 0.0, 0.0);
+                let _ = cr.paint_with_alpha(base_alpha);
+                let _ = cr.restore();
+            }
+        }
+
+        draw_orbits(cr, true);
+    });
+
+    if animations_enabled() {
+        let start = Cell::new(None);
+        bg.add_tick_callback(move |area, clock| {
+            if !area.is_mapped() {
+                return glib::ControlFlow::Continue;
+            }
+            let now = clock.frame_time();
+            let first = start.get().unwrap_or(now);
+            start.set(Some(first));
+            elapsed.set((now - first) as f64 / 1_000_000.0);
+            area.queue_draw();
+            glib::ControlFlow::Continue
+        });
+    }
+
+    overlay.set_child(Some(&bg));
+    content.set_hexpand(true);
+    content.set_vexpand(true);
+    overlay.add_overlay(content);
+    overlay.set_measure_overlay(content, true);
+    overlay
+}
+
+// ============================================================================
+// Click Sound Engine & Header Settings Gear (Volume, Mute, Window Opacity)
+// ============================================================================
+
+fn pref_path(name: &str) -> PathBuf {
+    glib::user_config_dir().join("hyprland-studio").join(name)
+}
+
+fn save_pref(name: &str, value: &str) {
+    let path = pref_path(name);
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(path, value);
+}
+
+fn click_wav_at_volume(volume: u8) -> Vec<u8> {
+    let mut wav = CLICK_WAV.to_vec();
+    let mut chunk = 12;
+    while chunk + 8 <= wav.len() {
+        let length = u32::from_le_bytes([
+            wav[chunk + 4],
+            wav[chunk + 5],
+            wav[chunk + 6],
+            wav[chunk + 7],
+        ]) as usize;
+        let start = chunk + 8;
+        let end = (start + length).min(wav.len());
+        if &wav[chunk..chunk + 4] == b"data" {
+            let factor = f64::from(volume.min(100)) / 100.0;
+            for sample in wav[start..end].as_chunks_mut::<2>().0 {
+                let value = i16::from_le_bytes([sample[0], sample[1]]);
+                let scaled = (f64::from(value) * factor).round().clamp(-32768.0, 32767.0) as i16;
+                sample.copy_from_slice(&scaled.to_le_bytes());
+            }
+            break;
+        }
+        chunk = end + (length % 2);
+    }
+    wav
+}
+
+struct ClickSound {
+    enabled: Cell<bool>,
+    volume: Cell<u8>,
+    last_played: Cell<Option<Instant>>,
+    player: Option<&'static str>,
+    cache_dir: Option<PathBuf>,
+}
+
+impl ClickSound {
+    fn new() -> Self {
+        let enabled = std::fs::read_to_string(pref_path("sound"))
+            .map(|s| s.trim() != "off")
+            .unwrap_or(true);
+        let volume = std::fs::read_to_string(pref_path("sound-volume"))
+            .ok()
+            .and_then(|s| s.trim().parse::<u8>().ok())
+            .filter(|n| *n <= 100)
+            .unwrap_or(40);
+        let player = ["pw-play", "paplay", "aplay"]
+            .into_iter()
+            .find(|p| distro::command_exists(p));
+        let dir = glib::user_cache_dir().join("hyprland-studio/audio");
+        let ok = std::fs::create_dir_all(&dir).is_ok();
+        Self {
+            enabled: Cell::new(enabled),
+            volume: Cell::new(volume),
+            last_played: Cell::new(None),
+            player,
+            cache_dir: ok.then_some(dir),
+        }
+    }
+
+    fn play(&self) {
+        if !self.enabled.get()
+            || self.volume.get() == 0
+            || self
+                .last_played
+                .get()
+                .is_some_and(|t| t.elapsed() < Duration::from_millis(80))
+        {
+            return;
+        }
+        let (Some(player), Some(dir)) = (self.player, self.cache_dir.as_ref()) else {
+            return;
+        };
+        self.last_played.set(Some(Instant::now()));
+        let volume = self.volume.get();
+        let wav_path = dir.join(format!("click-v1-{volume}.wav"));
+        std::thread::spawn(move || {
+            if !wav_path.is_file() {
+                let tmp = wav_path.with_extension("tmp");
+                if std::fs::write(&tmp, click_wav_at_volume(volume)).is_err()
+                    || std::fs::rename(&tmp, &wav_path).is_err()
+                {
+                    let _ = std::fs::remove_file(&tmp);
+                    return;
+                }
+            }
+            let mut cmd = std::process::Command::new(player);
+            if player == "pw-play" {
+                cmd.args(["--media-role", "Notification"]);
+            }
+            let _ = cmd
+                .arg(&wav_path)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        });
+    }
+}
+
+fn is_clickable_control(mut widget: Option<gtk::Widget>) -> bool {
+    while let Some(cur) = widget {
+        if (cur.is::<gtk::Button>()
+            || cur.is::<gtk::DropDown>()
+            || cur.is::<gtk::CheckButton>()
+            || cur.is::<gtk::Switch>()
+            || cur.is::<gtk::ListBoxRow>())
+            && cur.is_sensitive()
+        {
+            return true;
+        }
+        widget = cur.parent();
+    }
+    false
+}
+
+/// Installs global click sound capture + saved window opacity on `window`,
+/// returning a Settings Gear (`⚙`) `MenuButton` for the headerbar with:
+/// - Click Sound Mute/Unmute switch
+/// - Click Volume slider (0–100%)
+/// - Window Opacity slider (55–100%) + Reset
+pub fn install_settings_gear(window: &adw::ApplicationWindow) -> gtk::MenuButton {
+    let sound = Rc::new(ClickSound::new());
+
+    // Capture mouse clicks across all controls without claiming the event
+    let gesture = gtk::GestureClick::new();
+    gesture.set_button(1);
+    gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
+    {
+        let clicks = sound.clone();
+        gesture.connect_pressed(move |g, _, x, y| {
+            if let Some(w) = g.widget()
+                && is_clickable_control(w.pick(x, y, gtk::PickFlags::DEFAULT))
+            {
+                clicks.play();
+            }
+        });
+    }
+    window.add_controller(gesture);
+
+    // Capture keyboard activation (Enter / Space) on focused controls
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    {
+        let clicks = sound.clone();
+        let weak = window.downgrade();
+        keys.connect_key_released(move |_, key, _, _| {
+            if matches!(
+                key,
+                gtk::gdk::Key::space | gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter
+            ) && let Some(win) = weak.upgrade()
+                && is_clickable_control(gtk::prelude::GtkWindowExt::focus(&win))
+            {
+                clicks.play();
+            }
+        });
+    }
+    window.add_controller(keys);
+
+    // Restore saved window opacity (55%..=100%)
+    let saved_opacity = std::fs::read_to_string(pref_path("opacity"))
+        .ok()
+        .and_then(|s| s.trim().parse::<u8>().ok())
+        .map(|v| v.clamp(55, 100))
+        .unwrap_or(100);
+    window.set_opacity(f64::from(saved_opacity) / 100.0);
+
+    // Settings Gear Button + Glass Popover
+    let gear = gtk::MenuButton::builder()
+        .icon_name("emblem-system-symbolic")
+        .tooltip_text("Sound & Window Opacity Settings")
+        .valign(gtk::Align::Center)
+        .build();
+    gear.add_css_class("settings-gear-btn");
+
+    let popover = gtk::Popover::new();
+    let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    body.set_margin_top(14);
+    body.set_margin_bottom(14);
+    body.set_margin_start(16);
+    body.set_margin_end(16);
+    body.set_width_request(255);
+
+    let title = gtk::Label::new(Some("Studio Settings"));
+    title.add_css_class("card-title");
+    title.set_xalign(0.0);
+    body.append(&title);
+    body.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+
+    // Row 1: Click Sound Mute / Unmute
+    let sound_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let sound_lbl = gtk::Label::new(Some("Click sound"));
+    sound_lbl.set_xalign(0.0);
+    sound_lbl.set_hexpand(true);
+
+    let mute_btn = gtk::ToggleButton::with_label(if sound.enabled.get() {
+        "🔊 On"
+    } else {
+        "🔇 Muted"
+    });
+    mute_btn.set_active(sound.enabled.get());
+    {
+        let sound_t = sound.clone();
+        mute_btn.connect_toggled(move |btn| {
+            let on = btn.is_active();
+            sound_t.enabled.set(on);
+            btn.set_label(if on { "🔊 On" } else { "🔇 Muted" });
+            save_pref("sound", if on { "on" } else { "off" });
+            if on {
+                sound_t.play();
+            }
+        });
+    }
+    sound_row.append(&sound_lbl);
+    sound_row.append(&mute_btn);
+    body.append(&sound_row);
+
+    // Row 2: Click Volume Slider (0–100%)
+    let vol_col = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let vol_hdr = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let vol_lbl = gtk::Label::new(Some("Click volume"));
+    vol_lbl.add_css_class("caption");
+    vol_lbl.set_xalign(0.0);
+    vol_lbl.set_hexpand(true);
+    let vol_val = gtk::Label::new(Some(&format!("{}%", sound.volume.get())));
+    vol_val.add_css_class("mono-code");
+    vol_val.add_css_class("caption");
+    vol_hdr.append(&vol_lbl);
+    vol_hdr.append(&vol_val);
+
+    let vol_scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 100.0, 1.0);
+    vol_scale.set_draw_value(false);
+    vol_scale.set_value(f64::from(sound.volume.get()));
+    {
+        let sound_v = sound.clone();
+        let vol_val = vol_val.clone();
+        let mute_btn = mute_btn.clone();
+        vol_scale.connect_value_changed(move |scale| {
+            let v = scale.value().round().clamp(0.0, 100.0) as u8;
+            sound_v.volume.set(v);
+            vol_val.set_text(&format!("{v}%"));
+            save_pref("sound-volume", &v.to_string());
+            if v == 0 && mute_btn.is_active() {
+                mute_btn.set_label("🔇 Muted");
+            } else if v > 0 && sound_v.enabled.get() {
+                mute_btn.set_label("🔊 On");
+                sound_v.play();
+            }
+        });
+    }
+    vol_col.append(&vol_hdr);
+    vol_col.append(&vol_scale);
+    body.append(&vol_col);
+
+    body.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+
+    // Row 3: Window Opacity Slider (55%–100%)
+    let op_col = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let op_hdr = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let op_lbl = gtk::Label::new(Some("Window opacity"));
+    op_lbl.add_css_class("caption");
+    op_lbl.set_xalign(0.0);
+    op_lbl.set_hexpand(true);
+    let op_val = gtk::Label::new(Some(&format!("{saved_opacity}%")));
+    op_val.add_css_class("mono-code");
+    op_val.add_css_class("caption");
+    op_hdr.append(&op_lbl);
+    op_hdr.append(&op_val);
+
+    let op_scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 55.0, 100.0, 1.0);
+    op_scale.set_draw_value(false);
+    op_scale.set_value(f64::from(saved_opacity));
+    {
+        let win_w = window.downgrade();
+        let op_val = op_val.clone();
+        op_scale.connect_value_changed(move |scale| {
+            let pct = scale.value().round().clamp(55.0, 100.0) as u8;
+            op_val.set_text(&format!("{pct}%"));
+            save_pref("opacity", &pct.to_string());
+            if let Some(w) = win_w.upgrade() {
+                w.set_opacity(f64::from(pct) / 100.0);
+            }
+        });
+    }
+
+    let reset_op_btn = gtk::Button::with_label("Reset Opacity (100%)");
+    {
+        let op_scale = op_scale.clone();
+        reset_op_btn.connect_clicked(move |_| op_scale.set_value(100.0));
+    }
+
+    op_col.append(&op_hdr);
+    op_col.append(&op_scale);
+    op_col.append(&reset_op_btn);
+    body.append(&op_col);
+
+    popover.set_child(Some(&body));
+    gear.set_popover(Some(&popover));
+    gear
 }
