@@ -266,6 +266,9 @@ window.hyprland-studio.cosmic {
     border-radius: 12px;
     background-color: #070c18;
 }
+.cosmic label.code-frame {
+    padding: 8px 12px;
+}
 
 .cosmic .preview-frame {
     border-radius: 14px;
@@ -431,6 +434,7 @@ window.hyprland-studio.daylight {
 .daylight .warn-banner { background-color: #fffbeb; border: 1px solid #f59e0b; border-radius: 14px; color: #92400e; padding: 10px 14px; }
 .daylight .filter-chip { border-radius: 999px; padding: 4px 13px; }
 .daylight .code-frame { border: 1px solid #d5deec; border-radius: 12px; }
+.daylight label.code-frame { padding: 8px 12px; background-color: #f8fafc; }
 .daylight .preview-frame { border-radius: 14px; border: 1px solid #cbd5e1; background-color: #0f172a; }
 .daylight .preview-click-btn { padding: 0; border: none; border-radius: 14px; background: transparent; box-shadow: none; }
 .daylight headerbar { background: transparent; box-shadow: none; padding: 8px 14px 4px 14px; min-height: 64px; }

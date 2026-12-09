@@ -1948,17 +1948,38 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     keys_card.append(&keys_grid);
     container.append(&keys_card);
 
-    // 5. DISTRO-SPECIFIC GUIDE (ALL 11 DISTROS)
-    let distro_guide = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    // 5. INSTALL HYPRLAND COMMAND LINE & DISTRO-SPECIFIC GUIDE (ALL 11 DISTROS)
+    let distro_guide = gtk::Box::new(gtk::Orientation::Vertical, 12);
     distro_guide.add_css_class("glass-card");
 
-    let dg_title = gtk::Label::new(Some("Distro-Specific Tips (All 11 Supported Distros)"));
+    let dg_title = gtk::Label::new(Some(
+        "Install Hyprland via Command Line (All 11 Supported Distros)",
+    ));
     dg_title.add_css_class("section-title");
     dg_title.set_xalign(0.0);
+    let dg_sub = gtk::Label::new(Some(
+        "Copy or run the exact Hyprland installation command for your Linux distribution. Each command installs Hyprland plus essential Wayland portal/bar/launcher/terminal packages.",
+    ));
+    dg_sub.add_css_class("dim-label");
+    dg_sub.set_wrap(true);
+    dg_sub.set_xalign(0.0);
     distro_guide.append(&dg_title);
+    distro_guide.append(&dg_sub);
+
+    let starter_deps: Vec<String> = [
+        "hyprland",
+        "xdg-desktop-portal-hyprland",
+        "hyprpolkitagent",
+        "waybar",
+        "wofi",
+        "kitty",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
 
     for &d in Distro::ALL {
-        let row = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let row = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let hdr = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let name = gtk::Label::new(Some(d.display_name()));
         name.add_css_class("heading");
@@ -1979,8 +2000,71 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         note.set_wrap(true);
         note.set_xalign(0.0);
 
+        let plan =
+            distro::build_install_plan(d, &starter_deps, state.profile.aur_helper.as_deref());
+        let cmd_text = if d == Distro::NixOS {
+            format!(
+                "# In /etc/nixos/configuration.nix:\nprograms.hyprland.enable = true;\n# Then rebuild:\nsudo nixos-rebuild switch\n\n{}",
+                plan.combined_shell()
+            )
+        } else {
+            plan.combined_shell()
+        };
+
+        let cmd_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let cmd_lbl = gtk::Label::new(Some(&cmd_text));
+        cmd_lbl.add_css_class("mono-code");
+        cmd_lbl.add_css_class("code-frame");
+        cmd_lbl.set_xalign(0.0);
+        cmd_lbl.set_wrap(true);
+        cmd_lbl.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        cmd_lbl.set_selectable(true);
+        cmd_lbl.set_hexpand(true);
+        cmd_lbl.set_margin_top(2);
+        cmd_lbl.set_margin_bottom(2);
+
+        let copy_cmd = gtk::Button::with_label("Copy");
+        copy_cmd.set_valign(gtk::Align::Center);
+        {
+            let state = state.clone();
+            let text = cmd_text.clone();
+            let short = d.short_name();
+            copy_cmd.connect_clicked(move |_| {
+                copy_to_clipboard(&text);
+                state.toast(&format!("Copied {short} Hyprland install command!"));
+            });
+        }
+
+        let run_cmd = gtk::Button::with_label("⚡ Run");
+        run_cmd.set_valign(gtk::Align::Center);
+        if d == state.profile.distro {
+            run_cmd.add_css_class("suggested-action");
+        }
+        {
+            let state = state.clone();
+            let shell = plan.combined_shell();
+            let d_name = d.display_name();
+            run_cmd.connect_clicked(move |_| {
+                let script = format!(
+                    "#!/usr/bin/env bash\nset -euo pipefail\n# Install Hyprland on {d_name}\n{shell}\n"
+                );
+                show_script_review_dialog(
+                    state.clone(),
+                    &format!("Install Hyprland ({d_name})"),
+                    "Review the exact installation command below before launching your terminal.",
+                    &script,
+                    false,
+                );
+            });
+        }
+
+        cmd_row.append(&cmd_lbl);
+        cmd_row.append(&copy_cmd);
+        cmd_row.append(&run_cmd);
+
         row.append(&hdr);
         row.append(&note);
+        row.append(&cmd_row);
         distro_guide.append(&row);
         distro_guide.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
     }
