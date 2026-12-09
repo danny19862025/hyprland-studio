@@ -625,12 +625,9 @@ fn build_compact_spotlight_card(
     let gh_btn = gtk::Button::with_label("GitHub ↗");
     {
         let url = rice.github_url();
-        let state = state.clone();
+        let toast_overlay = state.toast_overlay.clone();
         gh_btn.connect_clicked(move |_| {
-            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
-                copy_to_clipboard(&url);
-                state.toast(&format!("Copied GitHub URL: {url}"));
-            }
+            open_external_url(&url, &toast_overlay);
         });
     }
 
@@ -983,12 +980,9 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     let open_btn = gtk::Button::with_label("GitHub ↗");
     {
         let url = rice.github_url();
-        let state = state.clone();
+        let toast_overlay = state.toast_overlay.clone();
         open_btn.connect_clicked(move |_| {
-            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
-                copy_to_clipboard(&url);
-                state.toast(&format!("Copied GitHub URL: {url}"));
-            }
+            open_external_url(&url, &toast_overlay);
         });
     }
 
@@ -1521,14 +1515,12 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
     let open_dir_btn = gtk::Button::with_label("Open Backups Folder ↗");
     {
-        let state = state.clone();
+        let toast_overlay = state.toast_overlay.clone();
         open_dir_btn.connect_clicked(move |_| {
             let dir = engine::backup_root();
             let _ = std::fs::create_dir_all(&dir);
             let uri = format!("file://{}", dir.display());
-            if gio::AppInfo::launch_default_for_uri(&uri, None::<&gio::AppLaunchContext>).is_err() {
-                state.toast(&format!("Backups folder: {}", dir.display()));
-            }
+            open_external_url(&uri, &toast_overlay);
         });
     }
 
@@ -1657,13 +1649,17 @@ fn show_script_review_dialog(
     script_body: &str,
     snapshot_first: bool,
 ) {
-    let dialog = gtk::Window::builder()
+    let mut builder = gtk::Window::builder()
         .transient_for(&state.window)
         .modal(true)
+        .destroy_with_parent(true)
         .title(title)
         .default_width(760)
-        .default_height(520)
-        .build();
+        .default_height(540);
+    if let Some(app) = state.window.application() {
+        builder = builder.application(&app);
+    }
+    let dialog = builder.build();
     dialog.add_css_class("hyprland-studio");
     dialog.add_css_class(if state.window.has_css_class("daylight") {
         "daylight"
@@ -1671,7 +1667,14 @@ fn show_script_review_dialog(
         "cosmic"
     });
 
+    let toast_overlay = adw::ToastOverlay::new();
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let hdr = adw::HeaderBar::new();
+    hdr.set_title_widget(Some(&gtk::Label::new(Some(title))));
+    outer.append(&hdr);
+
     let root = padded_vbox(18, 12);
+    root.set_vexpand(true);
     let h = gtk::Label::new(Some(title));
     h.add_css_class("section-title");
     h.set_xalign(0.0);
@@ -1683,7 +1686,7 @@ fn show_script_review_dialog(
     root.append(&h);
     root.append(&d);
 
-    let cv = code_view(script_body, 320);
+    let cv = code_view(script_body, 280);
     cv.set_vexpand(true);
     root.append(&cv);
 
@@ -1699,10 +1702,10 @@ fn show_script_review_dialog(
     let copy_btn = gtk::Button::with_label("Copy Script");
     {
         let body = script_body.to_string();
-        let state = state.clone();
+        let to = toast_overlay.clone();
         copy_btn.connect_clicked(move |_| {
             copy_to_clipboard(&body);
-            state.toast("Copied install script to clipboard!");
+            show_toast(&to, "Copied install script to clipboard!");
         });
     }
 
@@ -1713,6 +1716,7 @@ fn show_script_review_dialog(
         let body = script_body.to_string();
         let title_owned = title.to_string();
         let dialog = dialog.clone();
+        let to = toast_overlay.clone();
         run_btn.connect_clicked(move |_| {
             if snapshot_first {
                 match engine::snapshot_config_dirs(
@@ -1725,7 +1729,7 @@ fn show_script_review_dialog(
                         state.toast(&format!("Saved safety backup: {}", meta.id));
                     }
                     Err(e) => {
-                        state.toast(&format!("Backup warning: {e}"));
+                        show_toast(&to, &format!("Backup warning: {e}"));
                     }
                 }
             }
@@ -1735,7 +1739,7 @@ fn show_script_review_dialog(
                     state.toast("Launched setup terminal! Follow any sudo prompts there.");
                     dialog.close();
                 }
-                Err(e) => state.toast(&e),
+                Err(e) => show_toast(&to, &e),
             }
         });
     }
@@ -1745,7 +1749,10 @@ fn show_script_review_dialog(
     btns.append(&run_btn);
     root.append(&btns);
 
-    dialog.set_child(Some(&root));
+    outer.append(&root);
+    toast_overlay.set_child(Some(&outer));
+    attach_escape_close(&dialog);
+    dialog.set_child(Some(&toast_overlay));
     dialog.present();
 }
 
@@ -1763,13 +1770,17 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         .map(|s| (*s).to_string())
         .collect();
 
-    let dialog = gtk::Window::builder()
+    let mut builder = gtk::Window::builder()
         .transient_for(&state.window)
         .modal(true)
+        .destroy_with_parent(true)
         .title(format!("Review & Apply — {}", rice.name))
         .default_width(920)
-        .default_height(640)
-        .build();
+        .default_height(640);
+    if let Some(app) = state.window.application() {
+        builder = builder.application(&app);
+    }
+    let dialog = builder.build();
     dialog.add_css_class("hyprland-studio");
     dialog.add_css_class(if state.window.has_css_class("daylight") {
         "daylight"
@@ -1922,28 +1933,14 @@ fn build_live_repo_thumbnail(
     width: i32,
     height: i32,
 ) -> gtk::Button {
-    let stack = gtk::Stack::new();
-    stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-    stack.set_transition_duration(220);
-    stack.set_size_request(width, height);
-    stack.set_overflow(gtk::Overflow::Hidden);
-    stack.add_css_class("preview-frame");
-
-    let mock = preview::desktop_mockup(
+    let canvas = preview::PreviewCanvas::new(
         rice.palette.clone(),
         rice.bar_style.clone(),
         12.0,
         width,
         height,
+        false,
     );
-    stack.add_named(&mock, Some("mock"));
-
-    let pic = gtk::Picture::new();
-    pic.set_size_request(width, height);
-    pic.set_can_shrink(true);
-    pic.set_content_fit(gtk::ContentFit::Cover);
-    stack.add_named(&pic, Some("real"));
-    stack.set_visible_child_name("mock");
 
     // Load cached/live real GitHub preview screenshot in background
     let candidates = rice.preview_candidates();
@@ -1953,23 +1950,16 @@ fn build_live_repo_thumbnail(
         let _ = tx.send(found);
     });
 
-    let stack_weak = stack.downgrade();
-    let pic_weak = pic.downgrade();
+    let area_weak = canvas.widget.downgrade();
+    let canvas_bg = canvas.clone();
     glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
-        let (Some(st), Some(p)) = (stack_weak.upgrade(), pic_weak.upgrade()) else {
+        if area_weak.upgrade().is_none() {
             return glib::ControlFlow::Break;
-        };
+        }
         match rx.try_recv() {
             Ok(Some((url, path))) => {
-                if let Ok(tex) = gdk::Texture::from_filename(&path) {
-                    if url.contains("opengraph.githubassets.com") {
-                        p.set_content_fit(gtk::ContentFit::Contain);
-                    } else {
-                        p.set_content_fit(gtk::ContentFit::Cover);
-                    }
-                    p.set_paintable(Some(&tex));
-                    st.set_visible_child_name("real");
-                }
+                let contain = url.contains("opengraph.githubassets.com");
+                canvas_bg.set_image_file(&path, contain, width * 2, height * 2);
                 glib::ControlFlow::Break
             }
             Ok(None) | Err(mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
@@ -1980,10 +1970,11 @@ fn build_live_repo_thumbnail(
     let btn = gtk::Button::new();
     btn.add_css_class("preview-click-btn");
     btn.set_hexpand(false);
+    btn.set_vexpand(false);
     btn.set_halign(gtk::Align::Start);
     btn.set_valign(gtk::Align::Center);
     btn.set_tooltip_text(Some("Click to open full GitHub repository preview (screenshots, README & files)"));
-    btn.set_child(Some(&stack));
+    btn.set_child(Some(&canvas.widget));
     {
         let rice = rice.clone();
         btn.connect_clicked(move |_| show_repo_preview_dialog(state.clone(), rice.clone()));
@@ -1993,13 +1984,17 @@ fn build_live_repo_thumbnail(
 
 fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     let target = state.selected_distro.get();
-    let dialog = gtk::Window::builder()
+    let mut builder = gtk::Window::builder()
         .transient_for(&state.window)
         .modal(true)
+        .destroy_with_parent(true)
         .title(format!("Repo Preview — {}", rice.name))
-        .default_width(960)
-        .default_height(740)
-        .build();
+        .default_width(920)
+        .default_height(700);
+    if let Some(app) = state.window.application() {
+        builder = builder.application(&app);
+    }
+    let dialog = builder.build();
     dialog.add_css_class("hyprland-studio");
     dialog.add_css_class(if state.window.has_css_class("daylight") {
         "daylight"
@@ -2007,7 +2002,17 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         "cosmic"
     });
 
-    let root = padded_vbox(16, 12);
+    let toast_overlay = adw::ToastOverlay::new();
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+
+    let hdr = adw::HeaderBar::new();
+    let hdr_title = gtk::Label::new(Some(&format!("Repo Preview — {}", rice.name)));
+    hdr_title.add_css_class("heading");
+    hdr.set_title_widget(Some(&hdr_title));
+    outer.append(&hdr);
+
+    let root = padded_vbox(16, 10);
+    root.set_vexpand(true);
 
     // Header row
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -2044,32 +2049,19 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     meta_flow.insert(&loading_pill, -1);
     root.append(&meta_flow);
 
-    // Screenshot gallery viewer
+    // Fixed-height screenshot gallery viewer (NEVER inflates past 235px tall!)
     let gallery_card = padded_vbox(10, 8);
     gallery_card.add_css_class("glass-card");
 
-    let img_stack = gtk::Stack::new();
-    img_stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-    img_stack.set_size_request(560, 265);
-    img_stack.set_overflow(gtk::Overflow::Hidden);
-    img_stack.add_css_class("preview-frame");
-
-    let fallback_mock = preview::desktop_mockup(
+    let hero_canvas = preview::PreviewCanvas::new(
         rice.palette.clone(),
         rice.bar_style.clone(),
         12.0,
         560,
-        265,
+        230,
+        true,
     );
-    img_stack.add_named(&fallback_mock, Some("mock"));
-
-    let hero_pic = gtk::Picture::new();
-    hero_pic.set_size_request(560, 265);
-    hero_pic.set_can_shrink(true);
-    hero_pic.set_content_fit(gtk::ContentFit::Contain);
-    img_stack.add_named(&hero_pic, Some("real"));
-    img_stack.set_visible_child_name("mock");
-    gallery_card.append(&img_stack);
+    gallery_card.append(&hero_canvas.widget);
 
     let nav_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let prev_btn = gtk::Button::with_label("◀ Prev");
@@ -2091,8 +2083,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     let load_gallery_index: Rc<dyn Fn(usize)> = {
         let gallery_urls = gallery_urls.clone();
         let gallery_idx = gallery_idx.clone();
-        let img_stack = img_stack.clone();
-        let hero_pic = hero_pic.clone();
+        let hero_canvas = hero_canvas.clone();
         let img_caption = img_caption.clone();
         let prev_btn = prev_btn.clone();
         let next_btn = next_btn.clone();
@@ -2118,30 +2109,34 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                 let _ = tx.send(catalog::fetch_cached_image(&url_bg));
             });
 
-            let st_w = img_stack.downgrade();
-            let pic_w = hero_pic.downgrade();
+            let area_w = hero_canvas.widget.downgrade();
+            let canvas_c = hero_canvas.clone();
             let cap_w = img_caption.downgrade();
             glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                let (Some(st), Some(p), Some(cap)) =
-                    (st_w.upgrade(), pic_w.upgrade(), cap_w.upgrade())
-                else {
+                let (Some(_), Some(cap)) = (area_w.upgrade(), cap_w.upgrade()) else {
                     return glib::ControlFlow::Break;
                 };
                 match rx.try_recv() {
                     Ok(Ok(path)) => {
-                        if let Ok(tex) = gdk::Texture::from_filename(&path) {
-                            p.set_paintable(Some(&tex));
-                            st.set_visible_child_name("real");
+                        if canvas_c.set_image_file(&path, true, 1280, 640) {
                             cap.set_text(&format!("Preview {}/{} · {}", idx + 1, total, url));
                         } else {
-                            st.set_visible_child_name("mock");
-                            cap.set_text(&format!("Preview {}/{} unavailable (showing mockup)", idx + 1, total));
+                            canvas_c.clear_image();
+                            cap.set_text(&format!(
+                                "Preview {}/{} unavailable (showing mockup)",
+                                idx + 1,
+                                total
+                            ));
                         }
                         glib::ControlFlow::Break
                     }
                     Ok(Err(_)) | Err(mpsc::TryRecvError::Disconnected) => {
-                        st.set_visible_child_name("mock");
-                        cap.set_text(&format!("Preview {}/{} unavailable offline (showing mockup)", idx + 1, total));
+                        canvas_c.clear_image();
+                        cap.set_text(&format!(
+                            "Preview {}/{} unavailable offline (showing mockup)",
+                            idx + 1,
+                            total
+                        ));
                         glib::ControlFlow::Break
                     }
                     Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
@@ -2200,7 +2195,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     notebook.append_page(&files_sc, Some(&gtk::Label::new(Some("Repository Files"))));
 
     let install_script = rice.build_install_script(target, state.profile.aur_helper.as_deref(), true);
-    let plan_view = code_view(&install_script, 180);
+    let plan_view = code_view(&install_script, 140);
     plan_view.set_vexpand(true);
     notebook.append_page(
         &plan_view,
@@ -2217,8 +2212,14 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         let meta_flow = meta_flow.clone();
         let readme_tv = readme_tv.clone();
         let files_box = files_box.clone();
+        let refresh_btn = refresh_btn.clone();
+        let to = toast_overlay.clone();
         let state = state.clone();
         Rc::new(move |force: bool| {
+            if force {
+                refresh_btn.set_sensitive(false);
+                refresh_btn.set_label("Refreshing…");
+            }
             let (tx, rx) = mpsc::channel::<Result<catalog::RepoPreviewData, String>>();
             let rice_bg = rice.clone();
             std::thread::spawn(move || {
@@ -2228,6 +2229,8 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
             let mf_w = meta_flow.downgrade();
             let rt_w = readme_tv.downgrade();
             let fb_w = files_box.downgrade();
+            let rb_w = refresh_btn.downgrade();
+            let to_w = to.downgrade();
             let rice_id = rice.id.clone();
             let rice_desc = rice.description.clone();
             let rice_highlights = rice.highlights.clone();
@@ -2239,6 +2242,15 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                 };
                 match rx.try_recv() {
                     Ok(Ok(data)) => {
+                        if let Some(rb) = rb_w.upgrade() {
+                            rb.set_sensitive(true);
+                            rb.set_label("↻ Refresh");
+                        }
+                        if force
+                            && let Some(t) = to_w.upgrade()
+                        {
+                            show_toast(&t, "Refreshed live GitHub repository data!");
+                        }
                         while let Some(c) = mf.first_child() {
                             mf.remove(&c);
                         }
@@ -2307,6 +2319,10 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                         glib::ControlFlow::Break
                     }
                     Ok(Err(e)) => {
+                        if let Some(rb) = rb_w.upgrade() {
+                            rb.set_sensitive(true);
+                            rb.set_label("↻ Refresh");
+                        }
                         while let Some(c) = mf.first_child() {
                             mf.remove(&c);
                         }
@@ -2332,7 +2348,13 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                         glib::ControlFlow::Break
                     }
                     Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                    Err(mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        if let Some(rb) = rb_w.upgrade() {
+                            rb.set_sensitive(true);
+                            rb.set_label("↻ Refresh");
+                        }
+                        glib::ControlFlow::Break
+                    }
                 }
             });
         })
@@ -2344,27 +2366,24 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     }
     load_repo_data(false);
 
-    // Footer buttons
+    // Footer buttons (always pinned visibly at the bottom of the dialog)
     let footer = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let gh_btn = gtk::Button::with_label("Open on GitHub ↗");
     {
         let url = rice.github_url();
-        let state = state.clone();
+        let to = toast_overlay.clone();
         gh_btn.connect_clicked(move |_| {
-            if gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>).is_err() {
-                copy_to_clipboard(&url);
-                state.toast(&format!("Copied GitHub URL: {url}"));
-            }
+            open_external_url(&url, &to);
         });
     }
 
     let copy_btn = gtk::Button::with_label("Copy Install Plan");
     {
-        let state = state.clone();
+        let to = toast_overlay.clone();
         let script = install_script.clone();
         copy_btn.connect_clicked(move |_| {
             copy_to_clipboard(&script);
-            state.toast("Copied install plan to clipboard!");
+            show_toast(&to, "Copied install plan to clipboard!");
         });
     }
 
@@ -2386,17 +2405,22 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         let dialog = dialog.clone();
         rice_btn.connect_clicked(move |_| {
             dialog.close();
-            show_script_review_dialog(
-                state.clone(),
-                &format!("One-Click Rice — {}", rice.name),
-                &format!(
-                    "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
-                    target.display_name(),
-                    rice.name
-                ),
-                &script,
-                true,
-            );
+            let state = state.clone();
+            let rice = rice.clone();
+            let script = script.clone();
+            glib::idle_add_local_once(move || {
+                show_script_review_dialog(
+                    state,
+                    &format!("One-Click Rice — {}", rice.name),
+                    &format!(
+                        "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
+                        target.display_name(),
+                        rice.name
+                    ),
+                    &script,
+                    true,
+                );
+            });
         });
     }
 
@@ -2407,7 +2431,10 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     footer.append(&rice_btn);
     root.append(&footer);
 
-    dialog.set_child(Some(&root));
+    outer.append(&root);
+    toast_overlay.set_child(Some(&outer));
+    attach_escape_close(&dialog);
+    dialog.set_child(Some(&toast_overlay));
     dialog.present();
 }
 
@@ -2469,5 +2496,48 @@ fn clear_box(b: &gtk::Box) {
 fn copy_to_clipboard(text: &str) {
     if let Some(display) = gdk::Display::default() {
         display.clipboard().set_text(text);
+    }
+}
+
+fn show_toast(overlay: &adw::ToastOverlay, msg: &str) {
+    let t = adw::Toast::new(msg);
+    t.set_timeout(4);
+    overlay.add_toast(t);
+}
+
+fn attach_escape_close(window: &gtk::Window) {
+    let key = gtk::EventControllerKey::new();
+    let w = window.clone();
+    key.connect_key_pressed(move |_, keyval, _, _| {
+        if keyval == gdk::Key::Escape {
+            w.close();
+            return glib::Propagation::Stop;
+        }
+        glib::Propagation::Proceed
+    });
+    window.add_controller(key);
+}
+
+fn open_external_url(url: &str, toast_overlay: &adw::ToastOverlay) {
+    // Prefer xdg-open (works reliably across KDE Plasma, Hyprland, GNOME, Sway, Xfce)
+    if let Ok(mut child) = std::process::Command::new("xdg-open")
+        .arg(url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+        show_toast(toast_overlay, &format!("Opening {url}"));
+        return;
+    }
+
+    if gio::AppInfo::launch_default_for_uri(url, None::<&gio::AppLaunchContext>).is_ok() {
+        show_toast(toast_overlay, &format!("Opening {url}"));
+    } else {
+        copy_to_clipboard(url);
+        show_toast(toast_overlay, &format!("Copied link to clipboard: {url}"));
     }
 }
