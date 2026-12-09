@@ -285,6 +285,7 @@ fn build_ui(app: &adw::Application) {
     let instructions_page = build_instructions_page(state.clone(), stack.clone());
     let about_page = build_about_page(state.clone());
 
+    stack.add_titled(&instructions_page, Some("instructions"), "Instructions & Guide");
     stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
     let github_count = state.github_rices.borrow().len();
     stack.add_titled(
@@ -299,7 +300,6 @@ fn build_ui(app: &adw::Application) {
     );
     stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
     stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
-    stack.add_titled(&instructions_page, Some("instructions"), "Instructions & Guide");
     stack.add_titled(&about_page, Some("about"), "About");
 
     root.append(&body);
