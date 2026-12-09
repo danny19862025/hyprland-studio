@@ -287,7 +287,7 @@ window.hyprland-studio.cosmic {
     background: transparent;
     box-shadow: none;
     padding: 8px 14px 4px 14px;
-    min-height: 52px;
+    min-height: 64px;
 }
 
 /* Polished circular window control buttons (minimize / maximize / close) */
@@ -389,7 +389,7 @@ window.hyprland-studio.daylight {
 .daylight .code-frame { border: 1px solid #d5deec; border-radius: 12px; }
 .daylight .preview-frame { border-radius: 14px; border: 1px solid #cbd5e1; background-color: #0f172a; }
 .daylight .preview-click-btn { padding: 0; border: none; border-radius: 14px; background: transparent; box-shadow: none; }
-.daylight headerbar { background: transparent; box-shadow: none; padding: 8px 14px 4px 14px; min-height: 52px; }
+.daylight headerbar { background: transparent; box-shadow: none; padding: 8px 14px 4px 14px; min-height: 64px; }
 .daylight headerbar windowcontrols { margin-left: 8px; border-spacing: 6px; }
 .daylight headerbar windowcontrols button {
     min-width: 28px;

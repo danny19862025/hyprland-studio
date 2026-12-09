@@ -278,8 +278,24 @@ pub fn animated_header_logo(size: i32) -> gtk::DrawingArea {
         }
 
         let mini_orbits = [
-            (base_r * 0.96, 0.40, -0.45, 2.2, 0.0, 2.4, (0.20, 0.80, 1.0)),
-            (base_r * 0.92, 0.36, 0.48, -1.7, 2.4, 2.1, (1.0, 0.48, 0.40)),
+            (
+                base_r * 0.96,
+                0.40,
+                -0.45,
+                2.2,
+                0.0,
+                (base_r * 0.13).clamp(2.4, 5.5),
+                (0.20, 0.80, 1.0),
+            ),
+            (
+                base_r * 0.92,
+                0.36,
+                0.48,
+                -1.7,
+                2.4,
+                (base_r * 0.11).clamp(2.1, 4.8),
+                (1.0, 0.48, 0.40),
+            ),
         ];
 
         let draw_moons = |cr: &gtk::cairo::Context, front: bool| {

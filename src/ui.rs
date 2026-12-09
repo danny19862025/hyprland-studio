@@ -139,8 +139,8 @@ fn build_ui(app: &adw::Application) {
     // Header Bar (empty center title widget so the left brand mark owns the title cleanly)
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
-    let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    let anim_logo = animate::animated_header_logo(36);
+    let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let anim_logo = animate::animated_header_logo(54);
     brand_box.append(&anim_logo);
     let brand_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     brand_col.set_valign(gtk::Align::Center);
@@ -2049,8 +2049,8 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     let hero = padded_vbox(24, 16);
     hero.add_css_class("hero-card");
 
-    let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 20);
-    let anim_logo = animate::animated_header_logo(84);
+    let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+    let anim_logo = animate::animated_header_logo(126);
     anim_logo.set_valign(gtk::Align::Center);
     top_row.append(&anim_logo);
 
