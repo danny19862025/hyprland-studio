@@ -183,6 +183,8 @@ fn build_ui(app: &adw::Application) {
     }
 
     let distro_wrap = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    distro_wrap.set_valign(gtk::Align::Center);
+    distro_dropdown.set_valign(gtk::Align::Center);
     let distro_lbl = gtk::Label::new(Some("Distro:"));
     distro_lbl.add_css_class("caption");
     distro_wrap.append(&distro_lbl);
@@ -191,6 +193,7 @@ fn build_ui(app: &adw::Application) {
 
     // Theme Switcher
     let theme_btn = gtk::ToggleButton::with_label("☀ Daylight");
+    theme_btn.set_valign(gtk::Align::Center);
     theme_btn.set_tooltip_text(Some("Toggle between Cosmic Nebula Dark and Daylight mode"));
     {
         let window = window.clone();

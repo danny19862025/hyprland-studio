@@ -181,9 +181,7 @@ window.hyprland-studio.cosmic {
 }
 
 /* Buttons */
-.cosmic button,
-.cosmic dropdown,
-.cosmic dropdown > button {
+.cosmic button {
     background-color: alpha(#9ebef0, 0.09);
     background-image: none;
     color: #eaf0fa;
@@ -194,8 +192,17 @@ window.hyprland-studio.cosmic {
     min-height: 28px;
     padding: 5px 13px;
 }
-.cosmic dropdown { padding: 0 4px; }
-.cosmic dropdown > button { border: none; box-shadow: none; background: transparent; padding: 4px 10px; }
+.cosmic dropdown,
+.cosmic menubutton {
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+.cosmic dropdown > button {
+    padding: 5px 12px;
+}
 .cosmic button:hover {
     background-color: alpha(#9ebef0, 0.16);
     border-color: alpha(#33ccff, 0.35);
@@ -333,7 +340,7 @@ window.hyprland-studio.cosmic {
     min-width: 28px;
     min-height: 28px;
     padding: 0;
-    margin: 0 2px;
+    margin: 12px 2px;
     border-radius: 999px;
     background-color: alpha(#9ebef0, 0.10);
     background-image: none;
@@ -432,7 +439,7 @@ window.hyprland-studio.daylight {
     min-width: 28px;
     min-height: 28px;
     padding: 0;
-    margin: 0 2px;
+    margin: 12px 2px;
     border-radius: 999px;
     background-color: alpha(#0f172a, 0.06);
     border: 1px solid alpha(#0f172a, 0.12);
