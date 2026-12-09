@@ -1,3 +1,4 @@
+mod animate;
 mod builtin_rices;
 mod catalog;
 mod distro;

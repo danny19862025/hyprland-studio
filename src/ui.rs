@@ -1,5 +1,6 @@
 #![allow(deprecated)] // GTK 4.10-compatible modal dialogs & FileChooser/MessageDialog patterns.
 use crate::{
+    animate,
     builtin_rices::{self, BuiltinRice},
     catalog::{self, GithubRice},
     distro::{self, DEPENDENCIES, Distro, SystemProfile},
@@ -15,7 +16,6 @@ use std::{
 };
 
 const CSS: &str = include_str!("style.css");
-const LOGO_SVG: &[u8] = include_bytes!("../assets/hyprland-studio.svg");
 
 struct AppState {
     profile: SystemProfile,
@@ -138,10 +138,10 @@ fn build_ui(app: &adw::Application) {
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    if let Some(icon) = load_logo_image(28) {
-        brand_box.append(&icon);
-    }
+    let anim_logo = animate::animated_header_logo(36);
+    brand_box.append(&anim_logo);
     let brand_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    brand_col.set_valign(gtk::Align::Center);
     let brand_title = gtk::Label::new(Some("Hyprland Studio"));
     brand_title.add_css_class("brand-title");
     brand_title.set_xalign(0.0);
@@ -151,6 +151,14 @@ fn build_ui(app: &adw::Application) {
     brand_col.append(&brand_title);
     brand_col.append(&brand_sub);
     brand_box.append(&brand_col);
+    // Clicking the live logo replays the brand typing animation
+    {
+        let click = gtk::GestureClick::new();
+        let t = brand_title.clone();
+        let s = brand_sub.clone();
+        click.connect_pressed(move |_, _, _, _| animate::animate_brand_text(&t, &s));
+        anim_logo.add_controller(click);
+    }
     header.pack_start(&brand_box);
 
     // Distro Selector in Header
@@ -292,7 +300,16 @@ fn build_ui(app: &adw::Application) {
     root.append(&body);
     toast_overlay.set_child(Some(&root));
     window.set_content(Some(&toast_overlay));
-    window.present();
+
+    // Play the frameless, transparent animated orbital logo BEFORE presenting
+    // the main window, then animate the in-app brand wordmark & subtitle.
+    let win_present = window.clone();
+    let title_anim = brand_title.clone();
+    let sub_anim = brand_sub.clone();
+    animate::show_frameless_splash(app, move || {
+        win_present.present();
+        animate::animate_brand_text(&title_anim, &sub_anim);
+    });
 }
 
 fn build_overview_page(
@@ -2758,19 +2775,6 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     attach_escape_close(&dialog);
     dialog.set_child(Some(&toast_overlay));
     dialog.present();
-}
-
-fn load_logo_image(size: i32) -> Option<gtk::Picture> {
-    let loader = gtk::gdk_pixbuf::PixbufLoader::with_type("svg").ok()?;
-    loader.set_size(size * 2, size * 2);
-    loader.write(LOGO_SVG).ok()?;
-    loader.close().ok()?;
-    let pb = loader.pixbuf()?;
-    let tex = gdk::Texture::for_pixbuf(&pb);
-    let pic = gtk::Picture::for_paintable(&tex);
-    pic.set_size_request(size, size);
-    pic.set_can_shrink(true);
-    Some(pic)
 }
 
 fn padded_vbox(pad: i32, spacing: i32) -> gtk::Box {
