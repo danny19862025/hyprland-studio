@@ -114,6 +114,27 @@ window.hyprland-studio.cosmic {
     font-size: 11.5px;
 }
 
+.cosmic .step-badge {
+    background-image: linear-gradient(135deg, #33ccff, #a78bfa);
+    color: #050914;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-weight: 800;
+    font-size: 12px;
+}
+
+.cosmic .keycap {
+    background-color: alpha(#0b1224, 0.95);
+    border: 1px solid alpha(#33ccff, 0.35);
+    border-bottom-width: 2px;
+    color: #d6f3ff;
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
 /* Sidebar */
 .cosmic #hyprland-studio-sidebar {
     background-color: alpha(#0b1224, 0.78);
@@ -352,6 +373,8 @@ window.hyprland-studio.daylight {
 .daylight .ok-pill { background-color: #dcfce7; border: 1px solid #16a34a; color: #166534; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
 .daylight .warn-pill { background-color: #fef3c7; border: 1px solid #d97706; color: #92400e; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; }
 .daylight .tag-chip { background-color: #eef2f8; border: 1px solid #d5deec; color: #334155; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; }
+.daylight .step-badge { background-color: #0284c7; color: #ffffff; border-radius: 999px; padding: 3px 11px; font-weight: 800; font-size: 12px; }
+.daylight .keycap { background-color: #f1f5f9; border: 1px solid #94a3b8; border-bottom-width: 2px; color: #0f172a; border-radius: 8px; padding: 3px 9px; font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace; font-size: 12px; font-weight: 700; }
 .daylight .warn-banner { background-color: #fffbeb; border: 1px solid #f59e0b; border-radius: 14px; color: #92400e; padding: 10px 14px; }
 .daylight .filter-chip { border-radius: 999px; padding: 4px 13px; }
 .daylight .code-frame { border: 1px solid #d5deec; border-radius: 12px; }

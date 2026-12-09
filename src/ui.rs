@@ -265,12 +265,13 @@ fn build_ui(app: &adw::Application) {
     body.append(&sidebar_col);
     body.append(&stack);
 
-    // Build all 5 pages
+    // Build all 6 pages
     let overview_page = build_overview_page(state.clone(), stack.clone(), distro_dropdown.clone());
     let github_page = build_github_page(state.clone());
     let builtin_page = build_builtin_page(state.clone());
     let deps_page = build_deps_page(state.clone());
     let backups_page = build_backups_page(state.clone());
+    let instructions_page = build_instructions_page(state.clone(), stack.clone());
 
     stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
     let github_count = state.github_rices.borrow().len();
@@ -286,6 +287,7 @@ fn build_ui(app: &adw::Application) {
     );
     stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
     stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
+    stack.add_titled(&instructions_page, Some("instructions"), "Instructions & Guide");
 
     root.append(&body);
     toast_overlay.set_child(Some(&root));
@@ -1637,6 +1639,326 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
     *state.refresh_backups.borrow_mut() = Some(rebuild.clone());
     rebuild();
+
+    scroller.set_child(Some(&container));
+    scroller
+}
+
+fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::ScrolledWindow {
+    let scroller = scrolled_page();
+    let container = padded_vbox(8, 16);
+
+    // 1. HERO WELCOME CARD
+    let hero = padded_vbox(20, 10);
+    hero.add_css_class("hero-card");
+
+    let hero_title = gtk::Label::new(Some("Hyprland Studio — Complete Step-by-Step Guide"));
+    hero_title.add_css_class("hero-title");
+    hero_title.set_xalign(0.0);
+    hero_title.set_wrap(true);
+
+    let hero_sub = gtk::Label::new(Some(
+        "Everything you need to install Hyprland, set up dependencies on any Linux distribution, preview top GitHub rices, apply instant offline themes, and safely roll back changes in one click.",
+    ));
+    hero_sub.add_css_class("dim-label");
+    hero_sub.set_wrap(true);
+    hero_sub.set_xalign(0.0);
+
+    let quick_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let jump_targets = [
+        ("Go to Overview", "overview", true),
+        ("Browse GitHub Rices", "github", false),
+        ("Try Instant Rices", "builtin", false),
+        ("Open Universal Deps", "deps", false),
+        ("Manage Backups", "backups", false),
+    ];
+    for (label, target, primary) in jump_targets {
+        let b = gtk::Button::with_label(label);
+        if primary {
+            b.add_css_class("cyan-btn");
+        }
+        let st = stack.clone();
+        b.connect_clicked(move |_| st.set_visible_child_name(target));
+        quick_row.append(&b);
+    }
+
+    hero.append(&hero_title);
+    hero.append(&hero_sub);
+    hero.append(&quick_row);
+    container.append(&hero);
+
+    // 2. STEP-BY-STEP QUICK START
+    let steps_card = padded_vbox(18, 12);
+    steps_card.add_css_class("glass-card");
+
+    let steps_title = gtk::Label::new(Some("How to Use Hyprland Studio — Step by Step"));
+    steps_title.add_css_class("section-title");
+    steps_title.set_xalign(0.0);
+    steps_card.append(&steps_title);
+
+    let walkthrough: &[(&str, &str, &str, &str)] = &[
+        (
+            "STEP 1",
+            "Confirm or Switch Your Target Linux Distro",
+            "Hyprland Studio automatically detects your OS from /etc/os-release (Arch, NixOS, Fedora, Gentoo, openSUSE, Debian, Ubuntu, Void, Alpine, Solus, or Universal Nix). Use the Distro dropdown in the top-right header — or click any distro chip on Overview — to preview or generate commands for any distribution.",
+            "overview",
+        ),
+        (
+            "STEP 2",
+            "Install Core Hyprland & Companion Packages",
+            "Click '⚡ 1-Click Install Missing Core Packages' on Overview, or open the Universal Deps tab to hand-pick packages. Hyprland Studio shows the exact command before opening your terminal so you can review every sudo/package prompt. On NixOS, save the generated ~/.config/hyprland-studio/hyprland-studio.nix module and import it in /etc/nixos/configuration.nix.",
+            "deps",
+        ),
+        (
+            "STEP 3",
+            "Create a Safety Snapshot (Automatic Before Every Rice)",
+            "Every time you apply a built-in rice or launch a GitHub rice installer, Hyprland Studio automatically snapshots your existing ~/.config/hypr, waybar, wofi, rofi, kitty, swaync, fastfetch, quickshell, and ags folders into ~/.local/share/hyprland-studio/backups/. You can also create a manual snapshot anytime in Backups & Rollback.",
+            "backups",
+        ),
+        (
+            "STEP 4A",
+            "Option A — Explore & Install Top GitHub Rices",
+            "Open GitHub Top Rices to browse the most-starred Hyprland setups (Omarchy, Illogical Impulse / end-4, Caelestia, Noctalia, HyDE, DankMaterialShell, ML4W, JaKooLit, and more). Filter by shell engine (Quickshell, Waybar, AGS, NixOS Flake, Material You), click any card thumbnail or 'Preview Repo' to inspect real screenshots, README, and repository files, then click '⚡ 1-Click Rice' to review and run the full distro-aware setup in your terminal.",
+            "github",
+        ),
+        (
+            "STEP 4B",
+            "Option B — Apply an Instant Universal Built-in Rice (Offline)",
+            "Open Instant Rices for 6 complete, cohesive multi-app stacks (Danny's Orbital Hyprland, Catppuccin Mocha, Tokyo Night Storm, Gruvbox Material, Nordic Frost, HyprMinimal Zen). Toggle NVIDIA env vars or Hyprland 0.55+ Lua format if needed, click '⚡ One-Click Apply' to inspect a side-by-side file diff of every config file, and confirm. No remote scripts needed!",
+            "builtin",
+        ),
+        (
+            "STEP 5",
+            "Start or Reload Hyprland",
+            "If you are already running inside Hyprland, Instant Rices automatically run `hyprctl reload` so changes appear immediately. If you are on KDE Plasma, GNOME, or another desktop, save your work, log out, and select 'Hyprland' on your login screen (SDDM / GDM / greetd / Ly). Hyprland Studio never forces a logout.",
+            "overview",
+        ),
+    ];
+
+    for (badge, heading, body, tab_id) in walkthrough {
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        row.set_margin_top(4);
+        row.set_margin_bottom(4);
+
+        let pill = gtk::Label::new(Some(badge));
+        pill.add_css_class("step-badge");
+        pill.set_valign(gtk::Align::Start);
+
+        let text_col = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        text_col.set_hexpand(true);
+        let h = gtk::Label::new(Some(heading));
+        h.add_css_class("card-title");
+        h.set_xalign(0.0);
+        h.set_wrap(true);
+        let b = gtk::Label::new(Some(body));
+        b.add_css_class("dim-label");
+        b.set_xalign(0.0);
+        b.set_wrap(true);
+        text_col.append(&h);
+        text_col.append(&b);
+
+        let open_tab = gtk::Button::with_label("Open →");
+        open_tab.set_valign(gtk::Align::Center);
+        let st = stack.clone();
+        let target = (*tab_id).to_string();
+        open_tab.connect_clicked(move |_| st.set_visible_child_name(&target));
+
+        row.append(&pill);
+        row.append(&text_col);
+        row.append(&open_tab);
+        steps_card.append(&row);
+        steps_card.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    }
+    container.append(&steps_card);
+
+    // 3. TAB-BY-TAB FEATURE OVERVIEW
+    let tabs_card = padded_vbox(18, 10);
+    tabs_card.add_css_class("glass-card");
+
+    let tabs_title = gtk::Label::new(Some("What Every Tab & Control Does"));
+    tabs_title.add_css_class("section-title");
+    tabs_title.set_xalign(0.0);
+    tabs_card.append(&tabs_title);
+
+    let tab_docs: &[(&str, &str)] = &[
+        (
+            "Overview & 1-Click",
+            "Shows your detected Linux distro, Hyprland support tier, readiness progress bar (installed vs missing core packages), NVIDIA detection banner, 1-click core package installer, interactive 11-distro switcher strip, and top 3 Spotlight GitHub rices.",
+        ),
+        (
+            "GitHub Top Rices",
+            "Curated catalog of 25 popular Hyprland repositories with live star counts, search bar, category filter chips, sort selector (Most Stars / Compatible First / Name A–Z), live screenshot thumbnails, interactive 'Preview Repo' modal (screenshot gallery + README + file tree + distro install plan), and '↻ Refresh Live Stars' button.",
+        ),
+        (
+            "Instant Rices",
+            "6 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports '⚡ One-Click Apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
+        ),
+        (
+            "Universal Deps",
+            "Maps 26 Hyprland ecosystem tools to your selected distro's exact package names and repos (Official, AUR, COPR, GURU, hyprland-void, Nixpkgs). Includes live command preview, NixOS declarative `hyprland-studio.nix` module generator, and Gentoo Portage USE-flags & GURU guide.",
+        ),
+        (
+            "Backups & Rollback",
+            "Lists every automatic pre-rice backup and manual snapshot with relative age, file counts, and total size. '↺ Restore Backup' atomically restores original files (preserving symlinks like GNU Stow / chezmoi) and cleanly removes files introduced by the applied rice.",
+        ),
+        (
+            "Header Controls",
+            "Top-right '☀ Daylight / ✦ Cosmic' toggles between dark Observatory Glass and light Daylight mode. The 'Distro:' dropdown switches the target distro live across all tabs.",
+        ),
+    ];
+
+    for (name, desc) in tab_docs {
+        let box_item = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let n = gtk::Label::new(Some(name));
+        n.add_css_class("card-title");
+        n.set_xalign(0.0);
+        let d = gtk::Label::new(Some(desc));
+        d.add_css_class("dim-label");
+        d.set_wrap(true);
+        d.set_xalign(0.0);
+        box_item.append(&n);
+        box_item.append(&d);
+        tabs_card.append(&box_item);
+    }
+    container.append(&tabs_card);
+
+    // 4. ESSENTIAL HYPRLAND KEYBOARD SHORTCUTS (BUILT-IN RICES)
+    let keys_card = padded_vbox(18, 10);
+    keys_card.add_css_class("glass-card");
+
+    let keys_title = gtk::Label::new(Some("Hyprland Keyboard Shortcuts (Built-in Instant Rices)"));
+    keys_title.add_css_class("section-title");
+    keys_title.set_xalign(0.0);
+    let keys_sub = gtk::Label::new(Some(
+        "Once you log into Hyprland with any Instant Rice applied, use these Super (Windows/Command) shortcuts to navigate your desktop:",
+    ));
+    keys_sub.add_css_class("dim-label");
+    keys_sub.set_wrap(true);
+    keys_sub.set_xalign(0.0);
+    keys_card.append(&keys_title);
+    keys_card.append(&keys_sub);
+
+    let shortcuts: &[(&str, &str)] = &[
+        ("Super + Q", "Open terminal (Kitty / Ghostty)"),
+        ("Super + R  /  Super + Space", "Open application launcher (Wofi)"),
+        ("Super + E", "Open file manager (Thunar)"),
+        ("Super + C", "Close active window"),
+        ("Super + V", "Toggle floating mode on active window"),
+        ("Super + Shift + V", "Open clipboard history picker (Cliphist + Wofi)"),
+        ("Super + F", "Toggle fullscreen"),
+        ("Super + Arrow Keys", "Move focus Left / Right / Up / Down"),
+        ("Super + Shift + Arrow Keys", "Move window Left / Right / Up / Down"),
+        ("Super + 1 … 0", "Switch to Workspace 1–10"),
+        ("Super + Shift + 1 … 0", "Move active window to Workspace 1–10"),
+        ("Super + Left / Right Drag", "Move or resize window with mouse"),
+        ("Print", "Capture selected region screenshot to clipboard (Grim + Slurp)"),
+        ("Media / Brightness Keys", "Adjust PipeWire volume (wpctl) & screen brightness (brightnessctl)"),
+        ("Super + M", "Exit Hyprland session cleanly"),
+    ];
+
+    let keys_grid = gtk::FlowBox::new();
+    keys_grid.set_selection_mode(gtk::SelectionMode::None);
+    keys_grid.set_row_spacing(8);
+    keys_grid.set_column_spacing(12);
+    keys_grid.set_min_children_per_line(1);
+    keys_grid.set_max_children_per_line(2);
+    keys_grid.set_homogeneous(true);
+
+    for (combo, action) in shortcuts {
+        let item = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        item.set_margin_top(2);
+        item.set_margin_bottom(2);
+        let k = gtk::Label::new(Some(combo));
+        k.add_css_class("keycap");
+        k.set_halign(gtk::Align::Start);
+        let a = gtk::Label::new(Some(action));
+        a.add_css_class("dim-label");
+        a.set_xalign(0.0);
+        a.set_wrap(true);
+        a.set_hexpand(true);
+        item.append(&k);
+        item.append(&a);
+        keys_grid.insert(&item, -1);
+    }
+    keys_card.append(&keys_grid);
+    container.append(&keys_card);
+
+    // 5. DISTRO-SPECIFIC GUIDE (ALL 11 DISTROS)
+    let distro_guide = padded_vbox(18, 10);
+    distro_guide.add_css_class("glass-card");
+
+    let dg_title = gtk::Label::new(Some("Distro-Specific Tips (All 11 Supported Distros)"));
+    dg_title.add_css_class("section-title");
+    dg_title.set_xalign(0.0);
+    distro_guide.append(&dg_title);
+
+    for &d in Distro::ALL {
+        let row = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let hdr = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let name = gtk::Label::new(Some(d.display_name()));
+        name.add_css_class("heading");
+        name.set_xalign(0.0);
+        let pm = gtk::Label::new(Some(d.package_manager()));
+        pm.add_css_class("tag-chip");
+        let tier = gtk::Label::new(Some(d.support_tier().label()));
+        tier.add_css_class(match d.support_tier() {
+            distro::SupportTier::Official => "ok-pill",
+            distro::SupportTier::WellSupported => "cyan-pill",
+            _ => "violet-pill",
+        });
+        hdr.append(&name);
+        hdr.append(&pm);
+        hdr.append(&tier);
+
+        let note = gtk::Label::new(Some(d.wiki_note()));
+        note.add_css_class("caption");
+        note.set_wrap(true);
+        note.set_xalign(0.0);
+
+        row.append(&hdr);
+        row.append(&note);
+        distro_guide.append(&row);
+        distro_guide.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    }
+    container.append(&distro_guide);
+
+    // 6. SAFETY, NVIDIA & CLI CHEATSHEET
+    let safety_card = padded_vbox(18, 10);
+    safety_card.add_css_class("glass-card");
+
+    let safety_title = gtk::Label::new(Some("Troubleshooting, NVIDIA & CLI Commands"));
+    safety_title.add_css_class("section-title");
+    safety_title.set_xalign(0.0);
+    safety_card.append(&safety_title);
+
+    let tips = [
+        "• NVIDIA GPUs: Enable 'Include NVIDIA Wayland environment variables' on Instant Rices (auto-checked if NVIDIA is detected). This adds LIBVA_DRIVER_NAME=nvidia, __GLX_VENDOR_LIBRARY_NAME=nvidia, NVD_BACKEND=direct, and cursor { no_hardware_cursors = true }.",
+        "• Missing Nerd Font icons in Waybar: Install JetBrainsMono Nerd Font via Universal Deps (or your distro's Nerd Font package) so workspace, clock, Wi-Fi, and battery icons render crisply.",
+        "• Symlinked dotfiles (GNU Stow / chezmoi): Hyprland Studio preserves symlinks when backing up, applying, and restoring configs instead of breaking your link tree.",
+        "• Undoing any rice: Open 'Backups & Rollback' and click '↺ Restore Backup' on the entry taken right before applying — it restores your old configs and deletes newly added files automatically.",
+    ];
+    for tip in tips {
+        let l = gtk::Label::new(Some(tip));
+        l.add_css_class("dim-label");
+        l.set_wrap(true);
+        l.set_xalign(0.0);
+        safety_card.append(&l);
+    }
+
+    let cli_text = "# Hyprland Studio CLI Cheatsheet\nhyprland-studio                          # Launch desktop GUI\nhyprland-studio --detect                 # Inspect OS, GPU, terminal & Hyprland status\nhyprland-studio --list-rices             # List all curated GitHub + built-in rices\nhyprland-studio --plan-deps nixos        # Print package install plan for any distro\nhyprland-studio --nixos-module --nvidia  # Generate declarative hyprland-studio.nix\nhyprland-studio --apply-builtin danny-orbital  # Apply a built-in rice with backup";
+    safety_card.append(&code_view(cli_text, 130));
+
+    let copy_cli = gtk::Button::with_label("Copy CLI Cheatsheet");
+    copy_cli.set_halign(gtk::Align::Start);
+    {
+        let state = state.clone();
+        copy_cli.connect_clicked(move |_| {
+            copy_to_clipboard(cli_text);
+            state.toast("Copied Hyprland Studio CLI cheatsheet to clipboard!");
+        });
+    }
+    safety_card.append(&copy_cli);
+    container.append(&safety_card);
 
     scroller.set_child(Some(&container));
     scroller
