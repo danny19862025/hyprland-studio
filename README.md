@@ -9,6 +9,45 @@
   Built in Rust + GTK4 + Libadwaita — inspired by ArchEasy, engineered for every Linux distro that supports Hyprland.
 </p>
 
+<p align="center">
+  <a href="docs/BEGINNER-GUIDE.md"><strong>📖 Read the Beginner's Step-by-Step Guide (with Pictures)</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#screenshots"><strong>🖼️ Screenshots</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#install"><strong>⚡ Quick Install</strong></a>
+</p>
+
+---
+
+## Screenshots
+
+### Overview & 1-Click Setup
+Auto-detects your Linux distro, tracks core Hyprland dependencies, switches between 11 distributions, and spotlights top GitHub rices:
+
+![Hyprland Studio Overview & 1-Click](assets/screenshots/overview.png)
+
+### GitHub Top Rices (25) & Live Repo Previews
+Filter by shell engine (`Quickshell`, `Waybar`, `AGS`, `NixOS Flake`, `Material You`), preview screenshots/README/files right inside the app, and install pinned commits with automatic safety backups:
+
+![Hyprland Studio GitHub Top Rices](assets/screenshots/github-rices.png)
+
+### Instant Offline Rices (6) & Universal Deps
+Switch complete multi-app Hyprland stacks in under 1 second with side-by-side diff previews, or install mapped packages across all 11 distros:
+
+![Hyprland Studio Instant Rices](assets/screenshots/instant-rices.png)
+
+<details>
+<summary>More screenshots — Instructions & Guide, Universal Deps, Backups & Rollback, About</summary>
+
+![Instructions & Guide](assets/screenshots/instructions.png)
+![Universal Deps](assets/screenshots/universal-deps.png)
+![Backups & Rollback](assets/screenshots/backups.png)
+![About](assets/screenshots/about.png)
+
+</details>
+
+> **New to Hyprland?** Follow the **[Complete Beginner's Step-by-Step Guide (with Pictures)](docs/BEGINNER-GUIDE.md)** for a full visual walkthrough from installation to logging into your new desktop.
+
 ---
 
 ## Install

@@ -63,24 +63,25 @@ impl AppState {
     }
 }
 
+fn apply_app_theme() {
+    let provider = gtk::CssProvider::new();
+    provider.load_from_data(CSS);
+    if let Some(display) = gdk::Display::default() {
+        gtk::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
+    adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+}
+
 pub fn run_gui() -> glib::ExitCode {
     let app = adw::Application::builder()
         .application_id("io.github.hyprlandstudio.App")
         .build();
 
-    app.connect_startup(|_| {
-        let provider = gtk::CssProvider::new();
-        provider.load_from_data(CSS);
-        if let Some(display) = gdk::Display::default() {
-            gtk::style_context_add_provider_for_display(
-                &display,
-                &provider,
-                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-            );
-        }
-        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
-    });
-
+    app.connect_startup(|_| apply_app_theme());
     app.connect_activate(build_ui);
     app.run_with_args::<&str>(&[])
 }
@@ -90,6 +91,20 @@ fn build_ui(app: &adw::Application) {
         existing.present();
         return;
     }
+
+    let (window, _stack, brand_title, brand_sub) = build_main_window(app);
+
+    // Play the frameless, transparent animated orbital logo BEFORE presenting
+    // the main window, then animate the in-app brand wordmark & subtitle.
+    animate::show_frameless_splash(app, move || {
+        window.present();
+        animate::animate_brand_text(&brand_title, &brand_sub);
+    });
+}
+
+fn build_main_window(
+    app: &adw::Application,
+) -> (adw::ApplicationWindow, gtk::Stack, gtk::Label, gtk::Label) {
 
     let profile = distro::detect_system();
     let initial_distro = profile.distro;
@@ -317,16 +332,7 @@ fn build_ui(app: &adw::Application) {
     root.append(&body);
     toast_overlay.set_child(Some(&root));
     window.set_content(Some(&toast_overlay));
-
-    // Play the frameless, transparent animated orbital logo BEFORE presenting
-    // the main window, then animate the in-app brand wordmark & subtitle.
-    let win_present = window.clone();
-    let title_anim = brand_title.clone();
-    let sub_anim = brand_sub.clone();
-    animate::show_frameless_splash(app, move || {
-        win_present.present();
-        animate::animate_brand_text(&title_anim, &sub_anim);
-    });
+    (window, stack, brand_title, brand_sub)
 }
 
 fn build_overview_page(
@@ -3437,5 +3443,72 @@ fn open_external_url(url: &str, toast_overlay: &adw::ToastOverlay) {
     } else {
         copy_to_clipboard(url);
         show_toast(toast_overlay, &format!("Copied link to clipboard: {url}"));
+    }
+}
+
+#[cfg(test)]
+mod screenshot_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    fn pump(duration: Duration) {
+        let ctx = glib::MainContext::default();
+        let end = Instant::now() + duration;
+        while Instant::now() < end {
+            while ctx.pending() {
+                ctx.iteration(false);
+            }
+            std::thread::sleep(Duration::from_millis(16));
+        }
+    }
+
+    #[test]
+    #[ignore = "requires a graphical desktop; writes docs screenshots to assets/screenshots/"]
+    fn capture_docs_screenshots() {
+        let out_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("assets/screenshots");
+        std::fs::create_dir_all(&out_dir).unwrap();
+
+        let app = adw::Application::builder()
+            .application_id("io.github.hyprlandstudio.ScreenshotCapture")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        app.register(None::<&gio::Cancellable>).unwrap();
+        apply_app_theme();
+
+        let (win, stack, _title, _sub) = build_main_window(&app);
+        win.set_default_size(1200, 780);
+        win.present();
+        // Let layout, Cairo canvases, and cached preview images finish painting
+        pump(Duration::from_millis(900));
+
+        let shots = [
+            ("instructions", "instructions.png"),
+            ("overview", "overview.png"),
+            ("github", "github-rices.png"),
+            ("builtin", "instant-rices.png"),
+            ("deps", "universal-deps.png"),
+            ("backups", "backups.png"),
+            ("about", "about.png"),
+        ];
+
+        for (tab, filename) in shots {
+            stack.set_visible_child_name(tab);
+            pump(Duration::from_millis(450));
+            let paintable = gtk::WidgetPaintable::new(Some(&win));
+            let snapshot = gtk::Snapshot::new();
+            paintable.snapshot(&snapshot, f64::from(win.width()), f64::from(win.height()));
+            let node = snapshot.to_node().expect("render node");
+            let renderer = gtk::gsk::Renderer::for_surface(&win.surface().expect("surface"))
+                .expect("gsk renderer");
+            let dest = out_dir.join(filename);
+            renderer
+                .render_texture(&node, None)
+                .save_to_png(&dest)
+                .expect("save screenshot png");
+            renderer.unrealize();
+        }
+        win.close();
+        pump(Duration::from_millis(100));
     }
 }
