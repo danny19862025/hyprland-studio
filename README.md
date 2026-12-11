@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/BEGINNER-GUIDE.md"><strong>📖 Read the Beginner's Step-by-Step Guide (with Pictures)</strong></a>
+  <a href="https://danny19862025.github.io/hyprland-studio/"><strong>🌐 Official Website</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="docs/BEGINNER-GUIDE.md"><strong>📖 Beginner's Step-by-Step Guide</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#screenshots"><strong>🖼️ Screenshots</strong></a>
   &nbsp;&middot;&nbsp;
