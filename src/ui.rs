@@ -38,9 +38,7 @@ struct AppState {
 
 impl AppState {
     fn toast(&self, msg: &str) {
-        let t = adw::Toast::new(msg);
-        t.set_timeout(4);
-        self.toast_overlay.add_toast(t);
+        show_toast(&self.toast_overlay, msg);
     }
 
     fn refresh_all(&self) {
@@ -70,7 +68,7 @@ fn apply_app_theme() {
         gtk::style_context_add_provider_for_display(
             &display,
             &provider,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            gtk::STYLE_PROVIDER_PRIORITY_USER + 1,
         );
     }
     adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
@@ -86,13 +84,30 @@ pub fn run_gui() -> glib::ExitCode {
     app.run_with_args::<&str>(&[])
 }
 
+struct MainWindowHandles {
+    window: adw::ApplicationWindow,
+    #[cfg(test)]
+    stack: gtk::Stack,
+    brand_title: gtk::Label,
+    brand_sub: gtk::Label,
+    #[cfg(test)]
+    state: Rc<AppState>,
+    #[cfg(test)]
+    distro_dropdown: gtk::DropDown,
+    #[cfg(test)]
+    theme_btn: gtk::ToggleButton,
+}
+
 fn build_ui(app: &adw::Application) {
     if let Some(existing) = app.active_window() {
         existing.present();
         return;
     }
 
-    let (window, _stack, brand_title, brand_sub) = build_main_window(app);
+    let handles = build_main_window(app);
+    let window = handles.window;
+    let brand_title = handles.brand_title;
+    let brand_sub = handles.brand_sub;
 
     // Play the frameless, transparent animated orbital logo BEFORE presenting
     // the main window, then animate the in-app brand wordmark & subtitle.
@@ -102,9 +117,7 @@ fn build_ui(app: &adw::Application) {
     });
 }
 
-fn build_main_window(
-    app: &adw::Application,
-) -> (adw::ApplicationWindow, gtk::Stack, gtk::Label, gtk::Label) {
+fn build_main_window(app: &adw::Application) -> MainWindowHandles {
 
     let profile = distro::detect_system();
     let initial_distro = profile.distro;
@@ -155,14 +168,14 @@ fn build_main_window(
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    let anim_logo = animate::animated_header_logo(54);
+    let anim_logo = animate::animated_header_logo(36);
     brand_box.append(&anim_logo);
     let brand_col = gtk::Box::new(gtk::Orientation::Vertical, 0);
     brand_col.set_valign(gtk::Align::Center);
     let brand_title = gtk::Label::new(Some("Hyprland Studio"));
     brand_title.add_css_class("brand-title");
     brand_title.set_xalign(0.0);
-    let brand_sub = gtk::Label::new(Some("Universal One-Click Multi-Distro Ricing"));
+    let brand_sub = gtk::Label::new(Some("Multi-distro Hyprland setup and rices"));
     brand_sub.add_css_class("caption");
     brand_sub.set_xalign(0.0);
     brand_col.append(&brand_title);
@@ -207,9 +220,9 @@ fn build_main_window(
     header.pack_end(&distro_wrap);
 
     // Theme Switcher
-    let theme_btn = gtk::ToggleButton::with_label("☀ Daylight");
+    let theme_btn = gtk::ToggleButton::with_label("Light");
     theme_btn.set_valign(gtk::Align::Center);
-    theme_btn.set_tooltip_text(Some("Toggle between Cosmic Nebula Dark and Daylight mode"));
+    theme_btn.set_tooltip_text(Some("Toggle dark and light theme"));
     {
         let window = window.clone();
         theme_btn.connect_toggled(move |btn| {
@@ -217,12 +230,12 @@ fn build_main_window(
                 window.remove_css_class("cosmic");
                 window.add_css_class("daylight");
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceLight);
-                btn.set_label("✦ Cosmic");
+                btn.set_label("Dark");
             } else {
                 window.remove_css_class("daylight");
                 window.add_css_class("cosmic");
                 adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
-                btn.set_label("☀ Daylight");
+                btn.set_label("Light");
             }
         });
     }
@@ -249,7 +262,7 @@ fn build_main_window(
     stack.set_vexpand(true);
 
     let sidebar_col = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    sidebar_col.set_width_request(230);
+    sidebar_col.set_width_request(248);
 
     let sidebar = gtk::StackSidebar::new();
     sidebar.set_stack(&stack);
@@ -279,9 +292,9 @@ fn build_main_window(
     hypr_lbl.set_wrap(true);
     hypr_lbl.set_xalign(0.0);
     let session_lbl = gtk::Label::new(Some(if state.profile.in_hyprland_session {
-        "● Live Hyprland session active"
+        "Live Hyprland session"
     } else {
-        "○ Outside Hyprland session"
+        "Outside Hyprland session"
     }));
     session_lbl.add_css_class(if state.profile.in_hyprland_session {
         "ok-pill"
@@ -311,28 +324,40 @@ fn build_main_window(
     stack.add_titled(
         &instructions_with_backdrop,
         Some("instructions"),
-        "Instructions & Guide",
+        "Instructions & guide",
     );
-    stack.add_titled(&overview_page, Some("overview"), "Overview & 1-Click");
+    stack.add_titled(&overview_page, Some("overview"), "Overview");
     let github_count = state.github_rices.borrow().len();
     stack.add_titled(
         &github_page,
         Some("github"),
-        &format!("GitHub Top Rices ({github_count})"),
+        &format!("GitHub rices ({github_count})"),
     );
     stack.add_titled(
         &builtin_page,
         Some("builtin"),
-        &format!("Instant Rices ({})", builtin_rices::BUILTIN_RICES.len()),
+        &format!("Instant rices ({})", builtin_rices::BUILTIN_RICES.len()),
     );
-    stack.add_titled(&deps_page, Some("deps"), "Universal Deps");
-    stack.add_titled(&backups_page, Some("backups"), "Backups & Rollback");
+    stack.add_titled(&deps_page, Some("deps"), "Universal deps");
+    stack.add_titled(&backups_page, Some("backups"), "Backups & rollback");
     stack.add_titled(&about_page, Some("about"), "About");
 
     root.append(&body);
     toast_overlay.set_child(Some(&root));
     window.set_content(Some(&toast_overlay));
-    (window, stack, brand_title, brand_sub)
+    MainWindowHandles {
+        window,
+        #[cfg(test)]
+        stack,
+        brand_title,
+        brand_sub,
+        #[cfg(test)]
+        state,
+        #[cfg(test)]
+        distro_dropdown,
+        #[cfg(test)]
+        theme_btn,
+    }
 }
 
 fn build_overview_page(
@@ -368,7 +393,7 @@ fn build_overview_page(
             hero.add_css_class("hero-card");
 
             let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-            let title = gtk::Label::new(Some("One-Click Hyprland for Every Linux Distro"));
+            let title = gtk::Label::new(Some("Hyprland setup across 11 Linux distros"));
             title.add_css_class("hero-title");
             title.set_xalign(0.0);
             title.set_hexpand(true);
@@ -397,7 +422,7 @@ fn build_overview_page(
 
             if target.is_experimental() {
                 let exp = gtk::Label::new(Some(&format!(
-                    "⚠ {} support is experimental. Hyprland Studio is developed and tested on Arch Linux; commands for other distros are best-effort and may need manual fixes.",
+                    "Experimental: {} support is best-effort. Hyprland Studio is developed and tested on Arch Linux; commands for other distros may need manual adjustment.",
                     target.short_name()
                 )));
                 exp.add_css_class("warn-pill");
@@ -444,7 +469,7 @@ fn build_overview_page(
                 format!("Reinstall / Verify Core Stack ({})", target.short_name())
             } else {
                 format!(
-                    "⚡ 1-Click Install {} Missing Core Packages ({})",
+                    "Install {} missing core packages ({})",
                     missing_core.len(),
                     target.short_name()
                 )
@@ -481,7 +506,7 @@ fn build_overview_page(
             }
 
             let explore_gh_btn = gtk::Button::with_label(&format!(
-                "★ Browse Top {} GitHub Rices",
+                "Browse {} GitHub rices",
                 state.github_rices.borrow().len()
             ));
             explore_gh_btn.add_css_class("cyan-btn");
@@ -490,7 +515,7 @@ fn build_overview_page(
                 explore_gh_btn.connect_clicked(move |_| stack.set_visible_child_name("github"));
             }
 
-            let instant_btn = gtk::Button::with_label("✦ Instant Offline Rices");
+            let instant_btn = gtk::Button::with_label("Instant offline rices");
             {
                 let stack = stack.clone();
                 instant_btn.connect_clicked(move |_| stack.set_visible_child_name("builtin"));
@@ -505,7 +530,7 @@ fn build_overview_page(
             // UNIVERSAL DISTRO MATRIX STRIP
             let distro_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
             distro_card.add_css_class("glass-card");
-            let d_title = gtk::Label::new(Some("Universal Distro Engine — Click Any Distro to Switch Target"));
+            let d_title = gtk::Label::new(Some("Target distribution — preview any package manager"));
             d_title.add_css_class("section-title");
             d_title.set_xalign(0.0);
             distro_card.append(&d_title);
@@ -541,7 +566,7 @@ fn build_overview_page(
             // SPOTLIGHT TOP RICES (compact horizontal cards matching GitHub Top Rices)
             let rices = state.github_rices.borrow().clone();
             let spot_head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-            let spot_lbl = gtk::Label::new(Some("Most Starred GitHub Hyprland Rices — Spotlight"));
+            let spot_lbl = gtk::Label::new(Some("Featured GitHub rices"));
             spot_lbl.add_css_class("section-title");
             spot_lbl.set_xalign(0.0);
             spot_lbl.set_hexpand(true);
@@ -605,7 +630,7 @@ fn build_compact_spotlight_card(
     name.set_hexpand(true);
     name.set_ellipsize(gtk::pango::EllipsizeMode::End);
 
-    let stars = gtk::Label::new(Some(&format!("★ {}", rice.formatted_stars())));
+    let stars = gtk::Label::new(Some(&format!("{} stars", rice.formatted_stars())));
     stars.add_css_class("star-pill");
 
     let engine_pill = gtk::Label::new(Some(&rice.shell_engine));
@@ -638,7 +663,7 @@ fn build_compact_spotlight_card(
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     btns.set_margin_top(4);
 
-    let btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", distro.short_name()));
+    let btn = gtk::Button::with_label(&format!("Install rice ({})", distro.short_name()));
     btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -651,7 +676,7 @@ fn build_compact_spotlight_card(
             );
             show_script_review_dialog(
                 state.clone(),
-                &format!("One-Click Rice — {}", rice.name),
+                &format!("Install rice — {}", rice.name),
                 &format!(
                     "Hyprland Studio will first snapshot your current ~/.config folders, then install missing {} dependencies and run {}.",
                     distro.display_name(),
@@ -702,7 +727,7 @@ fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     heading.set_xalign(0.0);
     heading.set_hexpand(true);
 
-    let refresh_stars_btn = gtk::Button::with_label("↻ Refresh Live Stars");
+    let refresh_stars_btn = gtk::Button::with_label("Refresh stars");
     refresh_stars_btn.set_tooltip_text(Some("Fetch live star counts from GitHub API"));
     top.append(&heading);
     top.append(&refresh_stars_btn);
@@ -710,7 +735,7 @@ fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
     let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some("Search by name, author, Quickshell, Waybar, NixOS, Material You…"));
+    search.set_placeholder_text(Some("Search rices"));
     search.set_hexpand(true);
 
     let sort_dd = gtk::DropDown::from_strings(&[
@@ -845,7 +870,7 @@ fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 match rx.try_recv() {
                     Ok(map) => {
                         btn_done.set_sensitive(true);
-                        btn_done.set_label("↻ Refresh Live Stars");
+                        btn_done.set_label("Refresh stars");
                         if map.is_empty() {
                             state.toast("Could not reach GitHub API (offline or rate-limited) — using bundled star counts.");
                         } else {
@@ -856,14 +881,14 @@ fn build_github_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                                 }
                             }
                             render_list();
-                            state.toast(&format!("Updated live GitHub stars for {count} projects!"));
+                            state.toast(&format!("Updated GitHub stars for {count} projects"));
                         }
                         glib::ControlFlow::Break
                     }
                     Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
                     Err(mpsc::TryRecvError::Disconnected) => {
                         btn_done.set_sensitive(true);
-                        btn_done.set_label("↻ Refresh Live Stars");
+                        btn_done.set_label("Refresh stars");
                         glib::ControlFlow::Break
                     }
                 }
@@ -914,7 +939,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     title.set_xalign(0.0);
     title.set_hexpand(true);
 
-    let stars_pill = gtk::Label::new(Some(&format!("★ {}", rice.formatted_stars())));
+    let stars_pill = gtk::Label::new(Some(&format!("{} stars", rice.formatted_stars())));
     stars_pill.add_css_class("star-pill");
 
     let engine_pill = gtk::Label::new(Some(&rice.shell_engine));
@@ -979,7 +1004,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     actions.set_margin_top(4);
 
-    let one_click_btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", distro.short_name()));
+    let one_click_btn = gtk::Button::with_label(&format!("Install rice ({})", distro.short_name()));
     one_click_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -989,7 +1014,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
             let script = rice.build_install_script(d, state.profile.aur_helper.as_deref(), true);
             show_script_review_dialog(
                 state.clone(),
-                &format!("One-Click Rice — {}", rice.name),
+                &format!("Install rice — {}", rice.name),
                 &format!(
                     "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
                     d.display_name(),
@@ -1020,7 +1045,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
             let d = state.selected_distro.get();
             let script = rice.build_install_script(d, state.profile.aur_helper.as_deref(), true);
             copy_to_clipboard(&script);
-            state.toast(&format!("Copied {} install script for {}!", rice.name, d.short_name()));
+            state.toast(&format!("Copied {} install script for {}", rice.name, d.short_name()));
         });
     }
 
@@ -1164,7 +1189,7 @@ fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::B
     card.append(&specs);
 
     let btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let apply_btn = gtk::Button::with_label("⚡ One-Click Apply");
+    let apply_btn = gtk::Button::with_label("Review & apply");
     apply_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -1192,11 +1217,11 @@ fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::B
                     let reloaded = engine::try_reload_hyprland();
                     state.refresh_all();
                     state.toast(&format!(
-                        "Applied {} ({} files)! Backup saved: {}{}",
+                        "Applied {} ({} files). Backup saved: {}{}",
                         rice.name,
                         files.len(),
                         meta.id,
-                        if reloaded { " · Hyprland reloaded!" } else { "" }
+                        if reloaded { " · Hyprland reloaded" } else { "" }
                     ));
                 }
                 Err(e) => state.toast(&format!("Apply failed: {e}")),
@@ -1278,7 +1303,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
             let btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             let run_btn = gtk::Button::with_label(&format!(
-                "⚡ Install {} Selected Packages ({})",
+                "Install {} selected packages ({})",
                 selected_vec.len(),
                 target.short_name()
             ));
@@ -1310,7 +1335,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 let combined = combined.clone();
                 copy_cmd_btn.connect_clicked(move |_| {
                     copy_to_clipboard(&combined);
-                    state.toast("Install command copied to clipboard!");
+                    state.toast("Install command copied to clipboard");
                 });
             }
 
@@ -1369,7 +1394,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             if target == Distro::NixOS || target == Distro::NixUniversal {
                 let nix_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
                 nix_card.add_css_class("hero-card");
-                let nix_title = gtk::Label::new(Some("❄ Declarative NixOS Module Generator (hyprland-studio.nix)"));
+                let nix_title = gtk::Label::new(Some("Declarative NixOS module (hyprland-studio.nix)"));
                 nix_title.add_css_class("section-title");
                 nix_title.set_xalign(0.0);
                 nix_card.append(&nix_title);
@@ -1399,7 +1424,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     let nix_code = nix_code.clone();
                     copy_nix_btn.connect_clicked(move |_| {
                         copy_to_clipboard(&nix_code);
-                        state.toast("Copied hyprland-studio.nix to clipboard!");
+                        state.toast("Copied hyprland-studio.nix to clipboard");
                     });
                 }
                 nix_btns.append(&save_nix_btn);
@@ -1423,7 +1448,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     let state = state.clone();
                     copy_g.connect_clicked(move |_| {
                         copy_to_clipboard(&g_code);
-                        state.toast("Copied Gentoo Portage guide!");
+                        state.toast("Copied Gentoo Portage guide");
                     });
                 }
                 copy_g.set_halign(gtk::Align::Start);
@@ -1498,9 +1523,9 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 });
 
                 let status_lbl = gtk::Label::new(Some(if installed {
-                    "✓ Installed"
+                    "Installed"
                 } else {
-                    "● Missing"
+                    "Missing"
                 }));
                 status_lbl.add_css_class(if installed { "ok-pill" } else { "warn-pill" });
 
@@ -1633,7 +1658,7 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                 col.append(&meta_lbl);
                 if b.incomplete {
                     let warn = gtk::Label::new(Some(&format!(
-                        "⚠ Incomplete snapshot: {}",
+                        "Incomplete snapshot: {}",
                         b.warnings.join("; ")
                     )));
                     warn.add_css_class("warn-pill");
@@ -1642,7 +1667,7 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     col.append(&warn);
                 }
 
-                let restore_btn = gtk::Button::with_label("↺ Restore Backup");
+                let restore_btn = gtk::Button::with_label("Restore backup");
                 restore_btn.add_css_class("cyan-btn");
                 {
                     let state = state.clone();
@@ -1773,37 +1798,37 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
 
     let walkthrough: &[(&str, &str, &str, &str)] = &[
         (
-            "STEP 1",
+            "Step 1",
             "Confirm or Switch Your Target Linux Distro",
             "Hyprland Studio automatically detects your OS from /etc/os-release (Arch, NixOS, Fedora, Gentoo, openSUSE, Debian, Ubuntu, Void, Alpine, Solus, or Universal Nix). Use the Distro dropdown in the top-right header — or click any distro chip on Overview — to preview or generate commands for any distribution.",
             "overview",
         ),
         (
-            "STEP 2",
+            "Step 2",
             "Install Core Hyprland & Companion Packages",
-            "Click '⚡ 1-Click Install Missing Core Packages' on Overview, or open the Universal Deps tab to hand-pick packages. Hyprland Studio shows the exact command before opening your terminal so you can review every sudo/package prompt. On NixOS, save the generated ~/.config/hyprland-studio/hyprland-studio.nix module and import it in /etc/nixos/configuration.nix.",
+            "Click 'Install missing core packages' on Overview, or open the Universal Deps tab to hand-pick packages. Hyprland Studio shows the exact command before opening your terminal so you can review every sudo/package prompt. On NixOS, save the generated ~/.config/hyprland-studio/hyprland-studio.nix module and import it in /etc/nixos/configuration.nix.",
             "deps",
         ),
         (
-            "STEP 3",
+            "Step 3",
             "Create a Safety Snapshot (Automatic Before Every Rice)",
             "Every time you apply a built-in rice or launch a GitHub rice installer, Hyprland Studio automatically snapshots your existing ~/.config/hypr, waybar, wofi, rofi, kitty, swaync, fastfetch, quickshell, and ags folders into ~/.local/share/hyprland-studio/backups/. You can also create a manual snapshot anytime in Backups & Rollback.",
             "backups",
         ),
         (
-            "STEP 4A",
+            "Step 4a",
             "Option A — Explore & Install Top GitHub Rices",
-            "Open GitHub Top Rices to browse the most-starred Hyprland setups (Omarchy, Illogical Impulse / end-4, Caelestia, Noctalia, HyDE, DankMaterialShell, ML4W, JaKooLit, and more). Filter by shell engine (Quickshell, Waybar, AGS, NixOS Flake, Material You), click any card thumbnail or 'Preview Repo' to inspect real screenshots, README, and repository files, then click '⚡ 1-Click Rice' to review and run the full distro-aware setup in your terminal.",
+            "Open GitHub Top Rices to browse the most-starred Hyprland setups (Omarchy, Illogical Impulse / end-4, Caelestia, Noctalia, HyDE, DankMaterialShell, ML4W, JaKooLit, and more). Filter by shell engine (Quickshell, Waybar, AGS, NixOS Flake, Material You), click any card thumbnail or 'Preview Repo' to inspect real screenshots, README, and repository files, then click 'Install rice' to review and run the full distro-aware setup in your terminal.",
             "github",
         ),
         (
-            "STEP 4B",
+            "Step 4b",
             "Option B — Apply an Instant Universal Built-in Rice (Offline)",
-            "Open Instant Rices for 6 complete, cohesive multi-app stacks (Danny's Orbital Hyprland, Catppuccin Mocha, Tokyo Night Storm, Gruvbox Material, Nordic Frost, HyprMinimal Zen). Toggle NVIDIA env vars or Hyprland 0.55+ Lua format if needed, click '⚡ One-Click Apply' to inspect a side-by-side file diff of every config file, and confirm. No remote scripts needed!",
+            "Open Instant Rices for 6 complete, cohesive multi-app stacks (Danny's Orbital Hyprland, Catppuccin Mocha, Tokyo Night Storm, Gruvbox Material, Nordic Frost, HyprMinimal Zen). Toggle NVIDIA env vars or Hyprland 0.55+ Lua format if needed, click 'Review & apply' to inspect a side-by-side file diff of every config file, and confirm. No remote scripts needed.",
             "builtin",
         ),
         (
-            "STEP 5",
+            "Step 5",
             "Start or Reload Hyprland",
             "If you are already running inside Hyprland, Instant Rices automatically run `hyprctl reload` so changes appear immediately. If you are on KDE Plasma, GNOME, or another desktop, save your work, log out, and select 'Hyprland' on your login screen (SDDM / GDM / greetd / Ly). Hyprland Studio never forces a logout.",
             "overview",
@@ -1857,28 +1882,28 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
 
     let tab_docs: &[(&str, &str)] = &[
         (
-            "Overview & 1-Click",
+            "Overview",
             "Shows your detected Linux distro, Hyprland support tier, readiness progress bar (installed vs missing core packages), NVIDIA detection banner, 1-click core package installer, interactive 11-distro switcher strip, and top 3 Spotlight GitHub rices.",
         ),
         (
             "GitHub Top Rices",
-            "Curated catalog of 25 popular Hyprland repositories with live star counts, search bar, category filter chips, sort selector (Most Stars / Compatible First / Name A–Z), live screenshot thumbnails, interactive 'Preview Repo' modal (screenshot gallery + README + file tree + distro install plan), and '↻ Refresh Live Stars' button.",
+            "Curated catalog of 25 popular Hyprland repositories with live star counts, search bar, category filter chips, sort selector (Most Stars / Compatible First / Name A–Z), live screenshot thumbnails, interactive 'Preview Repo' modal (screenshot gallery + README + file tree + distro install plan), and a 'Refresh stars' button.",
         ),
         (
             "Instant Rices",
-            "6 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports '⚡ One-Click Apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
+            "6 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports 'Review & apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
         ),
         (
-            "Universal Deps",
+            "Universal deps",
             "Maps 26 Hyprland ecosystem tools to your selected distro's exact package names and repos (Official, AUR, COPR, GURU, hyprland-void, Nixpkgs). Includes live command preview, NixOS declarative `hyprland-studio.nix` module generator, and Gentoo Portage USE-flags & GURU guide.",
         ),
         (
-            "Backups & Rollback",
-            "Lists every automatic pre-rice backup and manual snapshot with relative age, file counts, and total size. '↺ Restore Backup' atomically restores original files (preserving symlinks like GNU Stow / chezmoi) and cleanly removes files introduced by the applied rice.",
+            "Backups & rollback",
+            "Lists every automatic pre-rice backup and manual snapshot with relative age, file counts, and total size. 'Restore backup' atomically restores original files (preserving symlinks like GNU Stow / chezmoi) and cleanly removes files introduced by the applied rice.",
         ),
         (
             "Header Controls",
-            "Top-right '☀ Daylight / ✦ Cosmic' toggles between dark Observatory Glass and light Daylight mode. The 'Distro:' dropdown switches the target distro live across all tabs.",
+            "Top-right 'Light / Dark' switches between dark and light graphite themes. The 'Distro:' dropdown switches the target distro live across all tabs.",
         ),
     ];
 
@@ -2041,11 +2066,11 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
             let short = d.short_name();
             copy_cmd.connect_clicked(move |_| {
                 copy_to_clipboard(&text);
-                state.toast(&format!("Copied {short} Hyprland install command!"));
+                state.toast(&format!("Copied {short} Hyprland install command"));
             });
         }
 
-        let run_cmd = gtk::Button::with_label("⚡ Run");
+        let run_cmd = gtk::Button::with_label("Run");
         run_cmd.set_valign(gtk::Align::Center);
         if d == state.profile.distro {
             run_cmd.add_css_class("suggested-action");
@@ -2094,7 +2119,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         "• NVIDIA GPUs: Enable 'Include NVIDIA Wayland environment variables' on Instant Rices (auto-checked if NVIDIA is detected). This adds LIBVA_DRIVER_NAME=nvidia, __GLX_VENDOR_LIBRARY_NAME=nvidia, NVD_BACKEND=direct, and cursor { no_hardware_cursors = true }.",
         "• Missing Nerd Font icons in Waybar: Install JetBrainsMono Nerd Font via Universal Deps (or your distro's Nerd Font package) so workspace, clock, Wi-Fi, and battery icons render crisply.",
         "• Symlinked dotfiles (GNU Stow / chezmoi): Hyprland Studio preserves symlinks when backing up, applying, and restoring configs instead of breaking your link tree.",
-        "• Undoing any rice: Open 'Backups & Rollback' and click '↺ Restore Backup' on the entry taken right before applying — it restores your old configs and deletes newly added files automatically.",
+        "• Undoing any rice: Open 'Backups & Rollback' and click 'Restore backup' on the entry taken right before applying — it restores your old configs and deletes newly added files automatically.",
     ];
     for tip in tips {
         let l = gtk::Label::new(Some(tip));
@@ -2113,7 +2138,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         let state = state.clone();
         copy_cli.connect_clicked(move |_| {
             copy_to_clipboard(cli_text);
-            state.toast("Copied Hyprland Studio CLI cheatsheet to clipboard!");
+            state.toast("Copied CLI cheatsheet to clipboard");
         });
     }
     safety_card.append(&copy_cli);
@@ -2188,7 +2213,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     hero.add_css_class("hero-card");
 
     let top_row = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    let anim_logo = animate::animated_header_logo(126);
+    let anim_logo = animate::animated_header_logo(64);
     anim_logo.set_valign(gtk::Align::Center);
     top_row.append(&anim_logo);
 
@@ -2312,7 +2337,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     upd_title.set_xalign(0.0);
     upd_title.set_hexpand(true);
 
-    let check_upd_btn = gtk::Button::with_label("↻ Check for Updates");
+    let check_upd_btn = gtk::Button::with_label("Check for updates");
     upd_head.append(&upd_title);
     upd_head.append(&check_upd_btn);
     updates_card.append(&upd_head);
@@ -2372,7 +2397,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     Ok(result) => {
                         if let Some(b) = btn_w.upgrade() {
                             b.set_sensitive(true);
-                            b.set_label("↻ Check for Updates");
+                            b.set_label("Check for updates");
                         }
                         match result {
                             Ok(Some((tag, url))) => {
@@ -2380,7 +2405,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                                 let msg = if is_newer_version(&tag, current) {
                                     format!("New release available: {tag} (you have v{current}) — download at {url}")
                                 } else {
-                                    format!("✓ You are up to date (v{current}; latest release {tag}).")
+                                    format!("Up to date (v{current}; latest release {tag}).")
                                 };
                                 if let Some(l) = lbl_w.upgrade() {
                                     l.set_text(&msg);
@@ -2391,14 +2416,14 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                             }
                             Ok(None) => {
                                 let msg = format!(
-                                    "✓ Running v{} (main branch build — no tagged GitHub release published yet).",
+                                    "Running v{} (main branch build — no tagged GitHub release published yet).",
                                     env!("CARGO_PKG_VERSION")
                                 );
                                 if let Some(l) = lbl_w.upgrade() {
                                     l.set_text(&msg);
                                 }
                                 if let Some(t) = to_w.upgrade() {
-                                    show_toast(&t, "You're on the latest Hyprland Studio build!");
+                                    show_toast(&t, "You are on the latest Hyprland Studio build");
                                 }
                             }
                             Err(e) => {
@@ -2414,7 +2439,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                     Err(mpsc::TryRecvError::Disconnected) => {
                         if let Some(b) = btn_w.upgrade() {
                             b.set_sensitive(true);
-                            b.set_label("↻ Check for Updates");
+                            b.set_label("Check for updates");
                         }
                         glib::ControlFlow::Break
                     }
@@ -2531,14 +2556,14 @@ fn show_script_review_dialog(
     root.append(&d);
     let target_now = target;
     if let Err(msg) = check_runnable_here(&state, target_now) {
-        let w = gtk::Label::new(Some(&format!("⚠ {msg}")));
+        let w = gtk::Label::new(Some(&msg));
         w.add_css_class("warn-pill");
         w.set_wrap(true);
         w.set_xalign(0.0);
         root.append(&w);
     } else if target_now.is_experimental() {
         let w = gtk::Label::new(Some(&format!(
-            "⚠ {} support is experimental — read every command before running it.",
+            "Experimental: {} support is best-effort — review every command before running it.",
             target_now.short_name()
         )));
         w.add_css_class("warn-pill");
@@ -2566,11 +2591,11 @@ fn show_script_review_dialog(
         let to = toast_overlay.clone();
         copy_btn.connect_clicked(move |_| {
             copy_to_clipboard(&body);
-            show_toast(&to, "Copied install script to clipboard!");
+            show_toast(&to, "Copied install script to clipboard");
         });
     }
 
-    let run_btn = gtk::Button::with_label("⚡ Launch in Terminal");
+    let run_btn = gtk::Button::with_label("Launch in terminal");
     run_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -2613,7 +2638,7 @@ fn show_script_review_dialog(
             }
             match engine::launch_script_in_terminal(target, &title_owned, &body) {
                 Ok(_) => {
-                    state.toast("Launched setup terminal! Follow any sudo prompts there.");
+                    state.toast("Setup terminal opened. Follow any sudo prompts there.");
                     dialog.close();
                 }
                 Err(e) => show_toast(&to, &e),
@@ -2671,7 +2696,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
     h.set_xalign(0.0);
 
     let dep_msg = if missing_deps.is_empty() {
-        "✓ All companion dependencies are installed. Applying writes these files atomically with a full rollback backup.".to_string()
+        "All companion dependencies are installed. Applying writes these files atomically with a full rollback backup.".to_string()
     } else if state.install_deps_with_builtin.get() {
         format!(
             "Missing {} deps for {} ({}). Confirming opens your terminal to install missing packages first, then applies these files with backup.",
@@ -2741,9 +2766,9 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
     }
 
     let confirm_label = if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
-        format!("⚡ Install Deps ({}) & Apply Rice", target.short_name())
+        format!("Install deps ({}) & apply", target.short_name())
     } else {
-        "⚡ Backup & Apply Now".to_string()
+        "Backup & apply".to_string()
     };
     let confirm = gtk::Button::with_label(&confirm_label);
     confirm.add_css_class("suggested-action");
@@ -2772,7 +2797,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
                     &files,
                 ) {
                     Ok(_) => {
-                        state.toast("Opened setup terminal to install deps & apply rice!");
+                        state.toast("Opened terminal to install deps and apply rice");
                         dialog.close();
                     }
                     Err(e) => state.toast(&e),
@@ -2788,10 +2813,10 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
                         let reloaded = engine::try_reload_hyprland();
                         state.refresh_all();
                         state.toast(&format!(
-                            "Applied {}! Backup saved: {}{}",
+                            "Applied {}. Backup saved: {}{}",
                             rice.name,
                             meta.id,
-                            if reloaded { " · Live Hyprland reloaded!" } else { "" }
+                            if reloaded { " · Hyprland reloaded" } else { "" }
                         ));
                         dialog.close();
                     }
@@ -2914,7 +2939,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
     title_col.append(&title_lbl);
     title_col.append(&repo_lbl);
 
-    let refresh_btn = gtk::Button::with_label("↻ Refresh");
+    let refresh_btn = gtk::Button::with_label("Refresh");
     head.append(&title_col);
     head.append(&refresh_btn);
     root.append(&head);
@@ -3126,18 +3151,18 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                     Ok(Ok(data)) => {
                         if let Some(rb) = rb_w.upgrade() {
                             rb.set_sensitive(true);
-                            rb.set_label("↻ Refresh");
+                            rb.set_label("Refresh");
                         }
                         if force
                             && let Some(t) = to_w.upgrade()
                         {
-                            show_toast(&t, "Refreshed live GitHub repository data!");
+                            show_toast(&t, "Refreshed GitHub repository data");
                         }
                         while let Some(c) = mf.first_child() {
                             mf.remove(&c);
                         }
                         let pills = [
-                            (format!("★ {}", data.stars), "star-pill"),
+                            (format!("{} stars", data.stars), "star-pill"),
                             (format!("⑂ {} forks", data.forks), "cyan-pill"),
                             (data.language.clone(), "violet-pill"),
                             (format!("License: {}", data.license), "tag-chip"),
@@ -3180,9 +3205,15 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                             fb.append(&empty);
                         } else {
                             for entry in &data.files {
-                                let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-                                let icon = if entry.kind == "dir" { "📁" } else { "📄" };
-                                let name = gtk::Label::new(Some(&format!("{icon}  {}", entry.name)));
+                                let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                                let icon_img = gtk::Image::from_icon_name(if entry.kind == "dir" {
+                                    "folder-symbolic"
+                                } else {
+                                    "text-x-generic-symbolic"
+                                });
+                                icon_img.set_pixel_size(14);
+                                icon_img.add_css_class("dim-label");
+                                let name = gtk::Label::new(Some(&entry.name));
                                 name.add_css_class("mono-code");
                                 name.set_xalign(0.0);
                                 name.set_hexpand(true);
@@ -3193,6 +3224,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                                 };
                                 let size_lbl = gtk::Label::new(Some(&size_txt));
                                 size_lbl.add_css_class("caption");
+                                row.append(&icon_img);
                                 row.append(&name);
                                 row.append(&size_lbl);
                                 fb.append(&row);
@@ -3203,7 +3235,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                     Ok(Err(e)) => {
                         if let Some(rb) = rb_w.upgrade() {
                             rb.set_sensitive(true);
-                            rb.set_label("↻ Refresh");
+                            rb.set_label("Refresh");
                         }
                         while let Some(c) = mf.first_child() {
                             mf.remove(&c);
@@ -3233,7 +3265,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
                     Err(mpsc::TryRecvError::Disconnected) => {
                         if let Some(rb) = rb_w.upgrade() {
                             rb.set_sensitive(true);
-                            rb.set_label("↻ Refresh");
+                            rb.set_label("Refresh");
                         }
                         glib::ControlFlow::Break
                     }
@@ -3265,7 +3297,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         let script = install_script.clone();
         copy_btn.connect_clicked(move |_| {
             copy_to_clipboard(&script);
-            show_toast(&to, "Copied install plan to clipboard!");
+            show_toast(&to, "Copied install plan to clipboard");
         });
     }
 
@@ -3278,7 +3310,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         close_btn.connect_clicked(move |_| dialog.close());
     }
 
-    let rice_btn = gtk::Button::with_label(&format!("⚡ 1-Click Rice ({})", target.short_name()));
+    let rice_btn = gtk::Button::with_label(&format!("Install rice ({})", target.short_name()));
     rice_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -3293,7 +3325,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
             glib::idle_add_local_once(move || {
                 show_script_review_dialog(
                     state,
-                    &format!("One-Click Rice — {}", rice.name),
+                    &format!("Install rice — {}", rice.name),
                     &format!(
                         "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
                         target.display_name(),
@@ -3404,7 +3436,8 @@ pub(crate) fn is_newer_version(latest: &str, current: &str) -> bool {
 }
 
 fn show_toast(overlay: &adw::ToastOverlay, msg: &str) {
-    let t = adw::Toast::new(msg);
+    let escaped = glib::markup_escape_text(msg);
+    let t = adw::Toast::new(&escaped);
     t.set_timeout(4);
     overlay.add_toast(t);
 }
@@ -3462,6 +3495,24 @@ mod screenshot_tests {
         }
     }
 
+    fn save_widget_png(win: &gtk::Window, dest: &std::path::Path) {
+        let paintable = gtk::WidgetPaintable::new(Some(win));
+        let snapshot = gtk::Snapshot::new();
+        paintable.snapshot(
+            &snapshot,
+            f64::from(win.width()),
+            f64::from(win.height()),
+        );
+        let node = snapshot.to_node().expect("render node");
+        let renderer = gtk::gsk::Renderer::for_surface(&win.surface().expect("surface"))
+            .expect("gsk renderer");
+        renderer
+            .render_texture(&node, None)
+            .save_to_png(dest)
+            .expect("save screenshot png");
+        renderer.unrealize();
+    }
+
     #[test]
     #[ignore = "requires a graphical desktop; writes docs screenshots to assets/screenshots/"]
     fn capture_docs_screenshots() {
@@ -3476,9 +3527,9 @@ mod screenshot_tests {
         app.register(None::<&gio::Cancellable>).unwrap();
         apply_app_theme();
 
-        let (win, stack, _title, _sub) = build_main_window(&app);
-        win.set_default_size(1200, 780);
-        win.present();
+        let h = build_main_window(&app);
+        h.window.set_default_size(1200, 780);
+        h.window.present();
         // Let layout, Cairo canvases, and cached preview images finish painting
         pump(Duration::from_millis(900));
 
@@ -3493,22 +3544,152 @@ mod screenshot_tests {
         ];
 
         for (tab, filename) in shots {
-            stack.set_visible_child_name(tab);
+            h.stack.set_visible_child_name(tab);
             pump(Duration::from_millis(450));
-            let paintable = gtk::WidgetPaintable::new(Some(&win));
-            let snapshot = gtk::Snapshot::new();
-            paintable.snapshot(&snapshot, f64::from(win.width()), f64::from(win.height()));
-            let node = snapshot.to_node().expect("render node");
-            let renderer = gtk::gsk::Renderer::for_surface(&win.surface().expect("surface"))
-                .expect("gsk renderer");
-            let dest = out_dir.join(filename);
-            renderer
-                .render_texture(&node, None)
-                .save_to_png(&dest)
-                .expect("save screenshot png");
-            renderer.unrealize();
+            save_widget_png(h.window.upcast_ref(), &out_dir.join(filename));
         }
-        win.close();
+        h.window.close();
         pump(Duration::from_millis(100));
+    }
+
+    #[test]
+    #[ignore = "requires graphical desktop + /tmp XDG sandbox; writes real app frames to video-output/work/gui/"]
+    fn capture_video_demo_frames() {
+        // Hard safety guard: never touch real ~/.config
+        assert!(
+            engine::config_root().starts_with("/tmp/"),
+            "Set XDG_CONFIG_HOME=/tmp/... before running capture_video_demo_frames"
+        );
+        assert!(
+            engine::data_root().starts_with("/tmp/"),
+            "Set XDG_DATA_HOME=/tmp/... before running capture_video_demo_frames"
+        );
+
+        let out_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("video-output/work/gui");
+        std::fs::create_dir_all(&out_dir).unwrap();
+
+        let app = adw::Application::builder()
+            .application_id("io.github.hyprlandstudio.VideoDemoCapture")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        app.register(None::<&gio::Cancellable>).unwrap();
+        apply_app_theme();
+
+        let h = build_main_window(&app);
+        h.stack.set_transition_duration(0);
+        h.window.set_default_size(1360, 820);
+        h.window.present();
+        pump(Duration::from_millis(900));
+
+        // 1. Instructions & Guide (Cosmic Dark)
+        h.stack.set_visible_child_name("instructions");
+        pump(Duration::from_millis(500));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("01_instructions.png"));
+
+        // 2. Instructions & Guide (Daylight toggle)
+        h.theme_btn.set_active(true);
+        pump(Duration::from_millis(450));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("02_instructions_daylight.png"));
+        h.theme_btn.set_active(false);
+        pump(Duration::from_millis(350));
+
+        // 3. Overview & 1-Click (Arch Linux Primary)
+        h.stack.set_visible_child_name("overview");
+        pump(Duration::from_millis(500));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("03_overview_arch.png"));
+
+        // 4. Overview & 1-Click switched to Fedora (Experimental preview)
+        if let Some(pos) = Distro::ALL.iter().position(|&d| d == Distro::Fedora) {
+            h.distro_dropdown.set_selected(pos as u32);
+            pump(Duration::from_millis(500));
+            save_widget_png(h.window.upcast_ref(), &out_dir.join("04_overview_fedora.png"));
+        }
+
+        // 5. Universal Deps switched to NixOS (declarative module preview)
+        if let Some(pos) = Distro::ALL.iter().position(|&d| d == Distro::NixOS) {
+            h.distro_dropdown.set_selected(pos as u32);
+            h.stack.set_visible_child_name("deps");
+            pump(Duration::from_millis(550));
+            save_widget_png(h.window.upcast_ref(), &out_dir.join("05_deps_nixos.png"));
+        }
+
+        // Restore Arch target
+        if let Some(pos) = Distro::ALL.iter().position(|&d| d == Distro::Arch) {
+            h.distro_dropdown.set_selected(pos as u32);
+            pump(Duration::from_millis(300));
+        }
+
+        // 6. GitHub Top Rices (25)
+        h.stack.set_visible_child_name("github");
+        pump(Duration::from_millis(650));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("06_github_catalog.png"));
+
+        // 7. Real Repo Preview modal for The HyDE Project (Hyprdots)
+        let hyde = h
+            .state
+            .github_rices
+            .borrow()
+            .iter()
+            .find(|r| r.id == "hyde-project")
+            .cloned()
+            .expect("hyde-project in catalog");
+        show_repo_preview_dialog(h.state.clone(), hyde);
+        pump(Duration::from_millis(2800));
+        for w in app.windows() {
+            if w.title().as_deref().unwrap_or("").starts_with("Repo Preview") {
+                save_widget_png(&w, &out_dir.join("07_repo_preview_modal.png"));
+                w.close();
+                break;
+            }
+        }
+        pump(Duration::from_millis(450));
+
+        // 8. Instant Rices (6)
+        h.stack.set_visible_child_name("builtin");
+        pump(Duration::from_millis(500));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("08_instant_rices.png"));
+
+        // 9. Real Two-Column Side-by-Side Diff Preview modal for Catppuccin Mocha
+        let cat = builtin_rices::find_builtin("catppuccin-mocha").expect("catppuccin-mocha");
+        show_builtin_diff_dialog(h.state.clone(), cat);
+        pump(Duration::from_millis(650));
+        for w in app.windows() {
+            if w.title().as_deref().unwrap_or("").starts_with("Review & Apply") {
+                save_widget_png(&w, &out_dir.join("09_diff_preview_modal.png"));
+                w.close();
+                break;
+            }
+        }
+        pump(Duration::from_millis(350));
+
+        // 10. Apply Catppuccin Mocha atomically into /tmp sandbox -> Backups & Rollback
+        let files = builtin_rices::render_builtin_files(cat, false, false);
+        let backup_meta = engine::apply_files_with_backup(
+            &engine::config_root(),
+            &engine::backup_root(),
+            cat.name,
+            &files,
+        )
+        .expect("sandbox apply");
+        h.state.refresh_all();
+        h.stack.set_visible_child_name("backups");
+        pump(Duration::from_millis(750));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("10_backups_after_apply.png"));
+
+        // 11. Restore Backup cleanly inside /tmp sandbox -> Backups & Rollback
+        engine::restore_backup(&engine::config_root(), &engine::backup_root(), &backup_meta.id)
+            .expect("sandbox restore");
+        h.state.refresh_all();
+        pump(Duration::from_millis(650));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("11_backups_after_restore.png"));
+
+        // 12. About tab
+        h.stack.set_visible_child_name("about");
+        pump(Duration::from_millis(450));
+        save_widget_png(h.window.upcast_ref(), &out_dir.join("12_about.png"));
+
+        h.window.close();
+        pump(Duration::from_millis(120));
     }
 }
