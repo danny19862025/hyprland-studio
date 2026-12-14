@@ -33,7 +33,7 @@ Filter by shell engine (`Quickshell`, `Waybar`, `AGS`, `NixOS Flake`, `Material 
 
 ![Hyprland Studio GitHub Top Rices](assets/screenshots/github-rices.png)
 
-### Instant Offline Rices (6) & Universal Deps
+### Instant Offline Rices (7) & Universal Deps
 Switch complete multi-app Hyprland stacks in under 1 second with side-by-side diff previews, or install mapped packages across all 11 distros:
 
 ![Hyprland Studio Instant Rices](assets/screenshots/instant-rices.png)
@@ -125,7 +125,7 @@ Archived repositories stay in the catalog for existing users but are flagged wit
 - **Safety snapshot first.** Before any third-party installer runs, `~/.config/{hypr,waybar,wofi,rofi,kitty,swaync,fastfetch,quickshell,ags}` are snapshotted. If the snapshot fails, the installer is **not** started. Files outside those folders (shell rc files, themes, login manager) are not covered.
 - To review and bump pins: `python3 scripts/refresh-catalog.py --pins` (see the script header).
 
-### 6 Instant Offline Universal Rices
+### 7 Instant Offline Universal Rices
 Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `kitty`, `swaync`, `fastfetch`) with two-column diff preview, atomic writes, automatic rollback backups, NVIDIA Wayland auto-config, and live `hyprctl reload`:
 
 - **Danny's Orbital Hyprland** *(ported from ArchEasy, supports both universal `.conf` and Hyprland 0.55+ `.lua`)*
@@ -134,6 +134,7 @@ Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `
 - **Gruvbox Material**
 - **Nordic Frost**
 - **HyprMinimal Zen**
+- **Tahoe Glass** *(macOS Tahoe look, inspired by Lickintosh)*
 
 ---
 

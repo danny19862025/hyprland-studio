@@ -1824,7 +1824,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         (
             "Step 4b",
             "Option B — Apply an Instant Universal Built-in Rice (Offline)",
-            "Open Instant Rices for 6 complete, cohesive multi-app stacks (Danny's Orbital Hyprland, Catppuccin Mocha, Tokyo Night Storm, Gruvbox Material, Nordic Frost, HyprMinimal Zen). Toggle NVIDIA env vars or Hyprland 0.55+ Lua format if needed, click 'Review & apply' to inspect a side-by-side file diff of every config file, and confirm. No remote scripts needed.",
+            "Open Instant Rices for 7 complete, cohesive multi-app stacks (Danny's Orbital Hyprland, Catppuccin Mocha, Tokyo Night Storm, Gruvbox Material, Nordic Frost, HyprMinimal Zen, Tahoe Glass). Toggle NVIDIA env vars or Hyprland 0.55+ Lua format if needed, click 'Review & apply' to inspect a side-by-side file diff of every config file, and confirm. No remote scripts needed.",
             "builtin",
         ),
         (
@@ -1891,7 +1891,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         ),
         (
             "Instant Rices",
-            "6 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports 'Review & apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
+            "7 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports 'Review & apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
         ),
         (
             "Universal deps",
@@ -3645,7 +3645,7 @@ mod screenshot_tests {
         }
         pump(Duration::from_millis(450));
 
-        // 8. Instant Rices (6)
+        // 8. Instant Rices (7)
         h.stack.set_visible_child_name("builtin");
         pump(Duration::from_millis(500));
         save_widget_png(h.window.upcast_ref(), &out_dir.join("08_instant_rices.png"));

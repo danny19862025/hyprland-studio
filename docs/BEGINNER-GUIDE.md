@@ -95,11 +95,11 @@ You have **two ways** to rice Hyprland — pick whichever suits you best!
 
 ### Option A — Instant Built-in Rices (Fastest · Under 1 Second · 100% Offline)
 
-Open **Instant Rices (6)** in the sidebar:
+Open **Instant Rices (7)** in the sidebar:
 
 ![Hyprland Studio Instant Rices tab](../assets/screenshots/instant-rices.png)
 
-Includes 6 cohesive, multi-app themes (**Danny's Orbital Hyprland**, **Catppuccin Mocha**, **Tokyo Night Storm**, **Gruvbox Material**, **Nordic Frost**, and **HyprMinimal Zen**) that style Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together:
+Includes 7 cohesive, multi-app themes (**Danny's Orbital Hyprland**, **Catppuccin Mocha**, **Tokyo Night Storm**, **Gruvbox Material**, **Nordic Frost**, **HyprMinimal Zen**, and **Tahoe Glass**) that style Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together:
 
 1. Check the options at the top if needed:
    - **Install missing distro dependencies before applying** (recommended on a fresh setup)
