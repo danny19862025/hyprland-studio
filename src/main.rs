@@ -324,7 +324,9 @@ mod tests {
         for r in &rices {
             assert!(ids.insert(r.id.clone()), "Duplicate rice id: {}", r.id);
             assert!(r.repo.contains('/'), "Invalid repo format: {}", r.repo);
-            assert!(r.stars >= 200, "Unexpected low star count on {}", r.id);
+            // Floor catches typos (e.g. a dropped digit); newer hand-picked repos like
+            // Lickintosh sit below the old 200-star bar on purpose.
+            assert!(r.stars >= 50, "Unexpected low star count on {}", r.id);
             assert!(!r.dependencies.is_empty(), "No deps listed for {}", r.id);
             assert!(
                 !r.preview_candidates().is_empty(),

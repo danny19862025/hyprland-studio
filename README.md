@@ -28,7 +28,7 @@ Auto-detects your Linux distro, tracks core Hyprland dependencies, switches betw
 
 ![Hyprland Studio Overview & 1-Click](assets/screenshots/overview.png)
 
-### GitHub Top Rices (25) & Live Repo Previews
+### GitHub Top Rices (26) & Live Repo Previews
 Filter by shell engine (`Quickshell`, `Waybar`, `AGS`, `NixOS Flake`, `Material You`), preview screenshots/README/files right inside the app, and install pinned commits with automatic safety backups:
 
 ![Hyprland Studio GitHub Top Rices](assets/screenshots/github-rices.png)
@@ -86,7 +86,7 @@ Hyprland Studio detects your distribution from `/etc/os-release`. **Arch is the 
 
 ## Included Hyprland Rices
 
-### Top 25 Most Starred & Popular GitHub Hyprland Projects
+### Top 26 Most Starred & Popular GitHub Hyprland Projects
 Curated with live Cairo desktop mockups, filter chips (`Quickshell`, `Waybar`, `AGS / Fabric`, `Multi-Distro`, `NixOS Flake`, `Material You`, `Minimal`), distro-aware installers (e.g., JaKooLit automatically picks `Arch-Hyprland`, `Fedora-Hyprland`, `Debian-Hyprland`, `Ubuntu-Hyprland`, `OpenSuse-Hyprland`, or `NixOS-Hyprland`), and a live **Refresh Stars** button. Listed roughly by popularity (GitHub stars); press **Refresh Live Stars** in the app for current numbers:
 
 1. **Omarchy** (`omacom/omarchy`) · Waybar + Curated Stack
@@ -114,6 +114,7 @@ Curated with live Cairo desktop mockups, filter chips (`Quickshell`, `Waybar`, `
 23. **Sly-Harvey NixOS** (`Sly-Harvey/NixOS`) · NixOS Flake + Home Manager
 24. **SolDoesTech HyprV4** (`SolDoesTech/HyprV4`) · Waybar + Wofi
 25. **Hyprconf** (`shell-ninja/hyprconf`) · Quickshell (QML)
+26. **Lickintosh** (`kelian-4/lickintosh`) · Quickshell (QML)
 
 Archived repositories stay in the catalog for existing users but are flagged with an **Archived** badge in the app and a warning in their install script — see **Wayle** (HyprPanel's successor) and **Ambxst** (Ax-Shell's successor).
 

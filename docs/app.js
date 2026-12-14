@@ -25,12 +25,12 @@
       badges: ["Step-by-step guide", "Per-distro commands", "CLI cheatsheet"],
     },
     "github-rices": {
-      title: "GitHub rices (25)",
-      windowTitle: "Hyprland Studio — GitHub rices (25)",
+      title: "GitHub rices (26)",
+      windowTitle: "Hyprland Studio — GitHub rices (26)",
       src: "assets/screenshots/github-rices.png",
       alt: "Hyprland Studio GitHub rices tab screenshot",
-      desc: "Filter 25 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts.",
-      badges: ["25 curated rices", "Commit-pinned clones", "Live repo previews"],
+      desc: "Filter 26 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts.",
+      badges: ["26 curated rices", "Commit-pinned clones", "Live repo previews"],
     },
     "instant-rices": {
       title: "Instant rices (6)",

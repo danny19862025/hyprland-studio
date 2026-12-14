@@ -1451,5 +1451,65 @@
       "https://github.com/shell-ninja/hyprconf.git": "ef4f3027d73a5a2764e5ae41e9ad0846b9a9fbf9"
     },
     "pinned_on": "2026-12-09"
+  },
+  {
+    "id": "lickintosh",
+    "name": "Lickintosh",
+    "author": "kelian-4",
+    "repo": "kelian-4/lickintosh",
+    "stars": 80,
+    "shell_engine": "Quickshell (QML)",
+    "category": "Full Desktop Suite",
+    "tagline": "A macOS Tahoe-inspired Quickshell desktop: global menu, notch, dock, Control Center, Spotlight and liquid glass.",
+    "description": "A complete macOS-style shell for Hyprland 0.57+ built on Quickshell — Apple menu and per-app global menu, an expanding notch, a magnifying dock, desktop icons and widgets, Control Center, Spotlight search, a PAM lock screen and a bundled Hyprland plugin for real liquid-glass blur. Ships a graphical installer with doctor, update and uninstall modes.",
+    "highlights": [
+      "macOS Tahoe look: top bar, global menu, notch & dock",
+      "Control Center, Spotlight and a built-in Settings app",
+      "Liquid-glass Hyprland plugin installed automatically",
+      "Graphical installer with --doctor and --uninstall"
+    ],
+    "tags": [
+      "Quickshell",
+      "Full DE",
+      "macOS",
+      "Animations"
+    ],
+    "palette": [
+      "#1c1c1e",
+      "#2c2c2e",
+      "#0a84ff",
+      "#bf5af2"
+    ],
+    "bar_style": "top",
+    "native_distros": [
+      "arch",
+      "fedora",
+      "debian"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "hypridle",
+      "hyprpolkitagent",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "wireplumber",
+      "brightnessctl",
+      "fish",
+      "git",
+      "curl"
+    ],
+    "default_command": "hs_clone https://github.com/kelian-4/lickintosh.git \"$HOME/HyprlandStudio-Rices/lickintosh\" && cd \"$HOME/HyprlandStudio-Rices/lickintosh\" && echo 'Review setup.fish (it installs packages, builds a Hyprland glass plugin and asks before replacing your Hyprland config), then run: ./setup.sh'",
+    "distro_commands": {},
+    "preview_images": [
+      "https://opengraph.githubassets.com/1/kelian-4/lickintosh"
+    ],
+    "archived": false,
+    "pins": {
+      "https://github.com/kelian-4/lickintosh.git": "ad51f1d51ddba37d635033ba93960b678dd514d4"
+    },
+    "pinned_on": "2026-12-15"
   }
 ]

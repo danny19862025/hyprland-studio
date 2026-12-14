@@ -109,9 +109,9 @@ Includes 6 cohesive, multi-app themes (**Danny's Orbital Hyprland**, **Catppucci
 3. Inspect the **side-by-side Diff Preview** (Current vs Proposed files), then click **⚡ Backup & Apply Now**.
    - Already have the packages? Click **Apply Configs Only** to switch themes in **under 1 second**!
 
-### Option B — Top 25 Most Starred GitHub Hyprland Rices
+### Option B — Top 26 Most Starred GitHub Hyprland Rices
 
-Open **GitHub Top Rices (25)** in the sidebar:
+Open **GitHub Top Rices (26)** in the sidebar:
 
 ![Hyprland Studio GitHub Top Rices tab](../assets/screenshots/github-rices.png)
 

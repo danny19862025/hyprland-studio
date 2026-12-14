@@ -1887,7 +1887,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         ),
         (
             "GitHub Top Rices",
-            "Curated catalog of 25 popular Hyprland repositories with live star counts, search bar, category filter chips, sort selector (Most Stars / Compatible First / Name A–Z), live screenshot thumbnails, interactive 'Preview Repo' modal (screenshot gallery + README + file tree + distro install plan), and a 'Refresh stars' button.",
+            "Curated catalog of 26 popular Hyprland repositories with live star counts, search bar, category filter chips, sort selector (Most Stars / Compatible First / Name A–Z), live screenshot thumbnails, interactive 'Preview Repo' modal (screenshot gallery + README + file tree + distro install plan), and a 'Refresh stars' button.",
         ),
         (
             "Instant Rices",
@@ -3620,7 +3620,7 @@ mod screenshot_tests {
             pump(Duration::from_millis(300));
         }
 
-        // 6. GitHub Top Rices (25)
+        // 6. GitHub Top Rices (26)
         h.stack.set_visible_child_name("github");
         pump(Duration::from_millis(650));
         save_widget_png(h.window.upcast_ref(), &out_dir.join("06_github_catalog.png"));
