@@ -15,36 +15,53 @@
   />
   <meta property="og:image" content="https://danny19862025.github.io/hyprland-studio/assets/screenshots/overview.png" />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#141415" />
+  <meta name="theme-color" content="#010507" />
   <link rel="icon" type="image/svg+xml" href="assets/hyprland-studio.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="motion.css" />
 </head>
 <body>
+  <!-- ======================================================================
+       CALIBRATION BOOT SEQUENCE
+       ====================================================================== -->
+  <div id="boot" aria-hidden="true">
+    <div class="boot-inner mono">
+      <div class="boot-row">
+        <span>HYPRLAND/STUDIO · v0.1.0</span>
+        <span id="boot-pct">000%</span>
+      </div>
+      <div class="boot-bar"><i id="boot-bar"></i></div>
+      <div class="boot-log" id="boot-log">INITIALISING COMPOSITOR DATUM…</div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       NAVIGATION
+       ====================================================================== -->
   <header class="navbar" id="navbar">
-    <div class="container nav-inner">
+    <div class="wrap nav-inner">
       <a href="#top" class="brand" aria-label="Hyprland Studio home">
-        <img src="assets/hyprland-studio.svg" alt="" width="28" height="28" class="brand-logo" />
-        <span class="brand-name">Hyprland Studio</span>
-        <span class="brand-version" id="appVersionPill">v0.1.0</span>
+        <img src="assets/hyprland-studio.svg" alt="" width="26" height="26" class="brand-logo" />
+        <span class="brand-name">HYPRLAND<b>/</b>STUDIO</span>
+        <span class="brand-version mono" id="appVersionPill">v0.1.0</span>
       </a>
 
-      <nav class="nav-links" aria-label="Primary navigation">
+      <nav class="nav-links mono" aria-label="Primary navigation">
         <a href="#showcase">Showcase</a>
         <a href="#github-rices">Rices</a>
         <a href="#instant-rices">Themes</a>
         <a href="#distros">Distros</a>
         <a href="#install">Install</a>
-        <a href="#safety">Safety</a>
       </nav>
 
       <div class="nav-actions">
+        <span class="mono nav-clock" id="clock">UTC 00:00:00</span>
+
         <button
           class="icon-btn"
           id="soundToggleBtn"
@@ -53,12 +70,12 @@
           aria-label="Toggle UI click sound"
           aria-pressed="true"
         >
-          <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
-          <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <line x1="22" y1="9" x2="16" y2="15"></line>
             <line x1="16" y1="9" x2="22" y2="15"></line>
@@ -72,11 +89,11 @@
           title="Toggle dark and light theme"
           aria-label="Toggle dark and light theme"
         >
-          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
-          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
@@ -85,14 +102,16 @@
           href="https://github.com/danny19862025/hyprland-studio"
           target="_blank"
           rel="noopener noreferrer"
-          class="nav-text-link"
+          class="nav-text-link mono"
           title="View repository on GitHub"
         >
           <span>GitHub</span>
           <span class="gh-star-count" id="repoStarBadge" hidden></span>
         </a>
 
-        <a href="#install" class="btn btn-primary btn-sm nav-cta">Install</a>
+        <a href="#install" class="btn btn-primary btn-sm nav-cta">
+          Install <span class="arw" aria-hidden="true">→</span>
+        </a>
 
         <button
           class="icon-btn mobile-menu-btn"
@@ -123,116 +142,170 @@
 
   <main id="top">
     <!-- ======================================================================
-         HERO — PRODUCT-FIRST ASYMMETRIC SPLIT
+         HERO — INSTRUMENT TOPOGRAPHIC COMPOSITOR FIELD
          ====================================================================== -->
-    <section class="hero">
-      <div class="container">
-        <div class="hero-split">
-          <div class="hero-copy">
-            <p class="hero-meta">Rust · GTK4 · Libadwaita · MIT</p>
-            <h1 class="hero-title">Hyprland setup across 11 Linux distros</h1>
-            <p class="hero-lead">
-              Install Hyprland packages for your distro, preview 26 commit-pinned GitHub rices,
-              and switch 7 offline themes with automatic rollback backups.
-            </p>
+    <section class="hero" id="hero">
+      <canvas id="topo" aria-hidden="true"></canvas>
+      <div class="hero-dots" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="rail-l" id="rail-l" aria-hidden="true"></div>
+      <div class="rail-b" id="rail-b" aria-hidden="true"></div>
 
-            <div class="hero-cta-row">
-              <a href="#install" class="btn btn-primary">Install Hyprland Studio</a>
-              <a href="#github-rices" class="btn btn-secondary">Browse 26 rices</a>
-            </div>
+      <div id="reticle" aria-hidden="true">
+        <svg viewBox="0 0 120 120" fill="none">
+          <g class="spin">
+            <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="2 6" />
+          </g>
+          <circle cx="60" cy="60" r="28" stroke="currentColor" stroke-opacity=".9" />
+          <path d="M60 22v16M60 82v16M22 60h16M82 60h16" stroke="currentColor" />
+          <path d="M36 36l6 6M84 36l-6 6M36 84l6-6M84 84l-6-6" stroke="currentColor" stroke-opacity=".5" />
+          <circle cx="60" cy="60" r="2" fill="#DDA322" />
+        </svg>
+        <div class="lbl" id="ret-lbl">GRID 0000<br><span>WAYLAND · 11 DISTROS</span></div>
+      </div>
 
-            <div class="hero-cmd">
-              <div class="code-line">
-                <code id="heroInstallCmd">git clone https://github.com/danny19862025/hyprland-studio.git &amp;&amp; cd hyprland-studio &amp;&amp; ./scripts/install-desktop.sh</code>
-                <button class="copy-btn" type="button" data-copy-target="heroInstallCmd" title="Copy command">
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p class="hero-cmd-note">
-                Builds locally and installs to <code>~/.local/bin/hyprland-studio</code> without root.
-                <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Read beginner guide</a>
-              </p>
-            </div>
-          </div>
+      <div class="wp" data-x=".53" data-y=".22" aria-hidden="true"><i></i><span>WP-01 ARCH PRIMARY<em data-elev>PACMAN</em></span></div>
+      <div class="wp" data-x=".56" data-y=".52" aria-hidden="true"><i></i><span>WP-02 PINNED RICES<em data-elev>26 SHA</em></span></div>
+      <div class="wp alert" data-x=".53" data-y=".82" aria-hidden="true"><i></i><span>BK-03 ATOMIC SNAPSHOT<em data-elev>SAFE</em></span></div>
 
-          <div class="hero-stage">
-            <button class="hero-shot-btn" type="button" id="heroShotBtn" aria-label="Open full-screen screenshot of Hyprland Studio">
-              <img
-                src="assets/screenshots/overview.png"
-                alt="Hyprland Studio native GTK4 window showing Overview tab on Arch Linux"
-                loading="eager"
-              />
+      <div class="wrap hero-content">
+        <div class="eyebrow mono fade-in">
+          <span class="status-dot" aria-hidden="true"></span>
+          Rust · GTK4 · Libadwaita · MIT
+          <span class="sep hide-m"></span>
+          <span class="c-dim hide-m">Wayland Compositor Workbench</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="ln"><span>Hyprland</span></span>
+          <span class="ln"><span>setup across</span></span>
+          <span class="ln"><span><em>11 distros.</em></span></span>
+        </h1>
+
+        <p class="hero-sub fade-in">
+          Install Hyprland packages for your Linux distribution, inspect 26 commit-pinned GitHub rices,
+          and switch 7 offline themes in under a second with automatic rollback backups.
+        </p>
+
+        <div class="hero-cta fade-in">
+          <a href="#install" class="btn btn-primary">Install Hyprland Studio <span class="arw" aria-hidden="true">→</span></a>
+          <a href="#github-rices" class="btn btn-ghost">Browse 26 rices</a>
+        </div>
+
+        <div class="hero-cmd fade-in">
+          <div class="code-line">
+            <code id="heroInstallCmd">git clone https://github.com/danny19862025/hyprland-studio.git &amp;&amp; cd hyprland-studio &amp;&amp; ./scripts/install-desktop.sh</code>
+            <button class="copy-btn" type="button" data-copy-target="heroInstallCmd" title="Copy command">
+              <span>Copy</span>
             </button>
+          </div>
+          <p class="hero-cmd-note">
+            Builds locally into <code>~/.local/bin/hyprland-studio</code> without root.
+            <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Read beginner guide</a>
+          </p>
+        </div>
+      </div>
+
+      <!-- LIVE COMPOSITOR HUD & REAL GTK4 PREVIEW -->
+      <aside class="hud frame" aria-label="Live compositor telemetry and app preview">
+        <span class="fb"></span>
+        <div class="hud-h mono">
+          <span>Compositor readout</span>
+          <span class="c-cyan">● LIVE</span>
+        </div>
+
+        <button class="hero-shot-btn" type="button" id="heroShotBtn" aria-label="Open full-screen screenshot of Hyprland Studio">
+          <img
+            src="assets/screenshots/overview.png"
+            alt="Hyprland Studio native GTK4 window showing Overview tab on Arch Linux"
+            loading="eager"
+          />
+          <span class="hero-shot-hint mono">Click to inspect GTK4 UI</span>
+        </button>
+
+        <div class="hud-metric-pair">
+          <div>
+            <div class="mono c-dim">Signal depth</div>
+            <div class="hud-elev" id="hud-elev">1100<small>HZ</small></div>
+          </div>
+          <div class="hud-mini-stats">
+            <div class="hud-row"><span class="k mono">Distros</span><span class="v">11</span></div>
+            <div class="hud-row"><span class="k mono">Rices</span><span class="v">26 + 7</span></div>
+            <div class="hud-row"><span class="k mono">Vector</span><span class="v" id="hud-slope">0.0°</span></div>
           </div>
         </div>
 
-        <dl class="spec-strip" aria-label="Project summary">
-          <div class="spec-cell">
-            <dt>Distros mapped</dt>
-            <dd><strong>11</strong> <span>Arch primary · 10 experimental</span></dd>
-          </div>
-          <div class="spec-cell">
-            <dt>GitHub catalog</dt>
-            <dd><strong>26</strong> <span>Commit-pinned rices</span></dd>
-          </div>
-          <div class="spec-cell">
-            <dt>Offline themes</dt>
-            <dd><strong>6</strong> <span>Under 1s atomic switch</span></dd>
-          </div>
-          <div class="spec-cell">
-            <dt>Mapped packages</dt>
-            <dd><strong>26</strong> <span>Per package manager</span></dd>
-          </div>
-          <div class="spec-cell">
-            <dt>Test suite</dt>
-            <dd><strong>29</strong> <span>Rust &amp; bash checks</span></dd>
-          </div>
-        </dl>
+        <svg class="profile" id="profile" viewBox="0 0 264 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hud-bars" id="hud-bars" aria-hidden="true"></div>
+
+        <div class="hud-foot mono">
+          <span id="hud-coords">X 000 · Y 000</span>
+          <span class="warn" id="hud-warn">Rollback armed</span>
+        </div>
+      </aside>
+
+      <div class="hud-2 mono">
+        <div>Primary<b>Arch / pacman</b></div>
+        <div>Packages<b>26 mapped</b></div>
+        <div>Tests<b>29 Rust &amp; Bash</b></div>
+        <div>Epoch<b id="epoch">—</b></div>
       </div>
     </section>
 
     <!-- ======================================================================
-         7-TAB APP TOUR (REAL SCREENSHOTS)
+         DISTRO TELEMETRY TICKER
          ====================================================================== -->
-    <section class="section" id="showcase">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">Seven views, one GTK4 window</h2>
-          <p class="section-subtitle">
-            Switch tabs to inspect every screen in Hyprland Studio. Select any screenshot to view it full-screen.
+    <div class="ticker mono" aria-hidden="true">
+      <div class="ticker-track" id="ticker"></div>
+    </div>
+
+    <!-- ======================================================================
+         [01] SEVEN VIEWS — REAL GTK4 SCREENSHOT WORKBENCH
+         ====================================================================== -->
+    <section class="sec grid-bg" id="showcase">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[01] Interface</div>
+            <h2 class="rv d1">Seven views.<br>One <em>GTK4</em> window.</h2>
+          </div>
+          <p class="lede rv d2">
+            Switch tabs to inspect every screen inside Hyprland Studio. Select any live capture to open the full-resolution lightbox.
           </p>
         </div>
 
-        <div class="showcase-shell">
+        <div class="showcase-shell frame rv d1">
+          <span class="fb"></span>
           <div class="showcase-sidebar" role="tablist" aria-label="Hyprland Studio app views" id="showcaseTabs">
             <button class="showcase-tab active" type="button" role="tab" aria-selected="true" data-screen="overview">
-              Overview
+              <span class="tab-idx mono">01</span> Overview
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="instructions">
-              Instructions &amp; guide
+              <span class="tab-idx mono">02</span> Instructions &amp; guide
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="github-rices">
-              GitHub rices (26)
+              <span class="tab-idx mono">03</span> GitHub rices (26)
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="instant-rices">
-              Instant rices (7)
+              <span class="tab-idx mono">04</span> Instant rices (7)
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="universal-deps">
-              Universal deps
+              <span class="tab-idx mono">05</span> Universal deps
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="backups">
-              Backups &amp; rollback
+              <span class="tab-idx mono">06</span> Backups &amp; rollback
             </button>
             <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="about">
-              About &amp; updates
+              <span class="tab-idx mono">07</span> About &amp; updates
             </button>
           </div>
 
           <div class="showcase-stage">
             <div class="showcase-bar">
-              <span class="showcase-bar-title" id="showcaseWindowTitle">Hyprland Studio — Overview</span>
-              <button class="btn-inline" id="openLightboxBtn" type="button" title="Inspect screenshot full-screen">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="showcase-bar-title mono" id="showcaseWindowTitle">Hyprland Studio — Overview</span>
+              <button class="btn-inline mono" id="openLightboxBtn" type="button" title="Inspect screenshot full-screen">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="15 3 21 3 21 9"></polyline>
                   <polyline points="9 21 3 21 3 15"></polyline>
                   <line x1="21" y1="3" x2="14" y2="10"></line>
@@ -270,37 +343,67 @@
     </section>
 
     <!-- ======================================================================
-         26 CURATED GITHUB RICES
+         [02] COMPOSITOR STACK STRATA — SCROLL-SEPARATED 3D LAYERS
          ====================================================================== -->
-    <section class="section" id="github-rices">
-      <div class="container">
-        <div class="section-head section-head-row">
-          <div>
-            <h2 class="section-title">26 curated GitHub rices</h2>
-            <p class="section-subtitle">
-              Filter by shell engine, inspect real palettes and pinned commit hashes, and read the exact install script before running anything.
-            </p>
-          </div>
-          <button class="btn btn-secondary btn-sm" id="refreshStarsBtn" type="button" title="Fetch live star counts from GitHub API">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-              <path d="M21 3v5h-5"></path>
-            </svg>
-            <span>Refresh stars</span>
-          </button>
+    <section class="strata" id="strata">
+      <div class="strata-pin">
+        <div class="strata-copy">
+          <div class="idx mono">[02] Stack strata</div>
+          <h2>Slice the desktop<br>into <em>eight</em> layers.</h2>
+          <p>
+            Scroll to separate every file Hyprland Studio manages atomically — from Wayland compositor rules down to symlink-safe snapshots.
+          </p>
+          <ul class="layers-list" id="layers-list"></ul>
         </div>
 
-        <div class="catalog-toolbar">
+        <div class="strata-stage">
+          <div class="stack" id="stack" aria-hidden="true"></div>
+        </div>
+
+        <div class="strata-readout mono">
+          Layer separation
+          <b id="sep-val">000<small> PX</small></b>
+        </div>
+        <div class="strata-prog"><i id="strata-prog"></i></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [03] 26 CURATED GITHUB RICES
+         ====================================================================== -->
+    <section class="sec grid-bg border-top-line" id="github-rices">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[03] Catalog</div>
+            <h2 class="rv d1">26 curated<br><em>GitHub</em> rices.</h2>
+          </div>
+          <div class="lede-col rv d2">
+            <p class="lede">
+              Filter by shell engine, inspect real palettes and pinned commit hashes, and read the exact install script before running anything.
+            </p>
+            <button class="btn btn-ghost btn-sm" id="refreshStarsBtn" type="button" title="Fetch live star counts from GitHub API">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+              <span>Refresh stars</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog-toolbar frame rv">
+          <span class="fb"></span>
           <div class="toolbar-top">
             <div class="search-wrap">
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
               <input
                 type="search"
                 id="riceSearchInput"
-                placeholder="Search rices"
+                placeholder="Search rices, shells, or distros…"
                 aria-label="Search GitHub Hyprland rices"
               />
             </div>
@@ -326,16 +429,16 @@
             <button class="chip" type="button" data-filter="Minimal">Minimal</button>
           </div>
 
-          <div class="catalog-meta-row">
+          <div class="catalog-meta-row mono">
             <span id="riceResultCount">Showing 9 of 26 curated rices</span>
-            <span class="muted-note">Every clone is pinned to a reviewed commit SHA</span>
+            <span class="c-amber">Every clone is pinned to a reviewed commit SHA</span>
           </div>
         </div>
 
         <div class="rice-grid" id="riceGrid"></div>
 
         <div class="catalog-more-wrap" id="catalogMoreWrap">
-          <button class="btn btn-secondary" id="toggleAllRicesBtn" type="button">
+          <button class="btn btn-ghost" id="toggleAllRicesBtn" type="button">
             Show all 26 rices
           </button>
         </div>
@@ -343,21 +446,25 @@
     </section>
 
     <!-- ======================================================================
-         6 INSTANT OFFLINE RICES LIVE SIMULATOR
+         [04] SIX OFFLINE THEMES LIVE SIMULATOR
          ====================================================================== -->
-    <section class="section" id="instant-rices">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">Six offline themes, under a second</h2>
-          <p class="section-subtitle">
+    <section class="sec border-top-line" id="instant-rices">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[04] Instant themes</div>
+            <h2 class="rv d1">Seven offline themes.<br>Under a <em>second.</em></h2>
+          </div>
+          <p class="lede rv d2">
             Complete local stacks (<code>hyprland.conf</code> or <code>hyprland.lua</code>, <code>waybar</code>, <code>wofi</code>, <code>kitty</code>, <code>swaync</code>, <code>fastfetch</code>) with side-by-side diffs, NVIDIA Wayland auto-config, and live <code>hyprctl reload</code>.
           </p>
         </div>
 
-        <div class="instant-studio">
+        <div class="instant-studio rv d1">
           <div class="instant-list" id="instantRiceList" role="listbox" aria-label="Select a built-in offline theme"></div>
 
-          <div class="instant-preview-col">
+          <div class="instant-preview-col frame">
+            <span class="fb"></span>
             <div class="sim-desktop" id="simDesktop">
               <div class="sim-bar" id="simBar">
                 <div class="sim-bar-left">
@@ -444,319 +551,365 @@
     </section>
 
     <!-- ======================================================================
-         11-DISTRO PACKAGE ENGINE
+         [05] 11-DISTRO PACKAGE ENGINE & ORBITAL SURVEY
          ====================================================================== -->
-    <section class="section" id="distros">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">Package plans for 11 Linux distributions</h2>
-          <p class="section-subtitle">
-            Detects your distro from <code>/etc/os-release</code>. Arch Linux is the primary tested target;
-            10 additional distributions include mapped commands, NixOS module export, and explicit warnings before execution.
+    <section class="sec orbital" id="distros">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[05] Package engine</div>
+            <h2 class="rv d1">11 distributions.<br>One <em>dependency</em> map.</h2>
+          </div>
+          <p class="lede rv d2">
+            Detects your distro from <code>/etc/os-release</code>. Arch Linux is the primary tested target; 10 additional distributions include mapped commands, NixOS module export, and explicit warnings before execution.
           </p>
         </div>
 
-        <div class="distro-explorer">
-          <div class="distro-selector" id="distroSelector" role="tablist" aria-label="Select Linux distribution"></div>
-
-          <div class="distro-panel" id="distroPanel">
-            <div class="distro-panel-head">
-              <div>
-                <div class="distro-title-row">
-                  <h3 id="distroName">Arch Linux (&amp; derivatives)</h3>
-                  <span class="tag tag-ok" id="distroTierBadge">Primary · Tested</span>
-                  <span class="tag" id="distroPmBadge">pacman / AUR</span>
-                </div>
-                <p id="distroWikiNote" class="dim-text"></p>
-              </div>
-              <button class="copy-btn" type="button" id="copyDistroCmdBtn">
-                <span>Copy command</span>
-              </button>
-            </div>
-
-            <div class="distro-cmd-tabs" role="tablist" aria-label="Distro command type">
-              <button class="cmd-tab active" type="button" data-cmd-mode="core">Core stack (15 pkgs)</button>
-              <button class="cmd-tab" type="button" data-cmd-mode="build">Build dependencies</button>
-              <button class="cmd-tab" type="button" data-cmd-mode="nixos" id="nixosModuleTabBtn" hidden>Declarative hyprland-studio.nix</button>
-            </div>
-
-            <pre class="code-block"><code id="distroCmdCode"></code></pre>
-
-            <p class="distro-foot" id="distroFootHint">
-              In the terminal, run <code>hyprland-studio --plan-deps arch</code> to inspect this plan.
-            </p>
+        <div class="orb-distro-top rv d1">
+          <div class="orb-summary">
+            <div class="distro-selector" id="distroSelector" role="tablist" aria-label="Select Linux distribution"></div>
           </div>
+          <div class="orb-vis" aria-hidden="true">
+            <svg id="orb" viewBox="-330 -330 660 660" aria-label="Distro ecosystem orbital map"></svg>
+          </div>
+        </div>
+
+        <div class="distro-panel frame rv d2" id="distroPanel">
+          <span class="fb"></span>
+          <div class="distro-panel-head">
+            <div>
+              <div class="distro-title-row">
+                <h3 id="distroName">Arch Linux (&amp; derivatives)</h3>
+                <span class="tag tag-ok" id="distroTierBadge">Primary · Tested</span>
+                <span class="tag" id="distroPmBadge">pacman / AUR</span>
+              </div>
+              <p id="distroWikiNote" class="dim-text"></p>
+            </div>
+            <button class="copy-btn" type="button" id="copyDistroCmdBtn">
+              <span>Copy command</span>
+            </button>
+          </div>
+
+          <div class="distro-cmd-tabs" role="tablist" aria-label="Distro command type">
+            <button class="cmd-tab active" type="button" data-cmd-mode="core">Core stack (15 pkgs)</button>
+            <button class="cmd-tab" type="button" data-cmd-mode="build">Build dependencies</button>
+            <button class="cmd-tab" type="button" data-cmd-mode="nixos" id="nixosModuleTabBtn" hidden>Declarative hyprland-studio.nix</button>
+          </div>
+
+          <pre class="code-block"><code id="distroCmdCode"></code></pre>
+
+          <p class="distro-foot" id="distroFootHint">
+            In the terminal, run <code>hyprland-studio --plan-deps arch</code> to inspect this plan.
+          </p>
         </div>
       </div>
     </section>
 
     <!-- ======================================================================
-         INSTALL & STEP-BY-STEP WORKFLOW (ASYMMETRIC SPLIT)
+         [06] INSTALL, SHORTCUTS & 6-STEP PROTOCOL
          ====================================================================== -->
-    <section class="section" id="install">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">Install from source or prebuilt binary</h2>
-          <p class="section-subtitle">
-            Build the latest commit with Cargo or run the checksum-verified release installer into your home directory.
+    <section class="sec grid-bg border-top-line" id="install">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[06] Install &amp; protocol</div>
+            <h2 class="rv d1">Build from source<br>or <em>verify</em> release.</h2>
+          </div>
+          <p class="lede rv d2">
+            Compile the Rust release binary with Cargo or run the SHA-256 verified home-folder installer into <code>~/.local/bin</code>.
           </p>
         </div>
 
         <div class="install-layout">
-          <div class="install-main">
-            <div class="install-card">
-              <div class="install-tabs" role="tablist" aria-label="Installation method">
-                <button class="install-tab active" type="button" data-install-tab="source">Build from source</button>
-                <button class="install-tab" type="button" data-install-tab="prebuilt">Prebuilt installer</button>
-                <button class="install-tab" type="button" data-install-tab="cli">CLI reference</button>
-              </div>
+          <div class="install-card frame rv">
+            <span class="fb"></span>
+            <div class="install-tabs" role="tablist" aria-label="Installation method">
+              <button class="install-tab active" type="button" data-install-tab="source">Build from source</button>
+              <button class="install-tab" type="button" data-install-tab="prebuilt">Prebuilt installer</button>
+              <button class="install-tab" type="button" data-install-tab="cli">CLI reference</button>
+            </div>
 
-              <div class="install-pane active" data-install-pane="source">
-                <p class="dim-text">
-                  Compiles the Rust release binary, installs it to <code>~/.local/bin/hyprland-studio</code>,
-                  and registers the desktop launcher without root.
-                </p>
-                <div class="code-block-wrap">
-                  <pre class="code-block"><code id="installSourceCode"># 1. Install build dependencies (Arch example)
+            <div class="install-pane active" data-install-pane="source">
+              <p class="dim-text">
+                Compiles the Rust release binary, installs it to <code>~/.local/bin/hyprland-studio</code>,
+                and registers the desktop launcher without root.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installSourceCode"># 1. Install build dependencies (Arch example)
 sudo pacman -S --needed git rust gtk4 libadwaita pkgconf
 
 # 2. Clone and install desktop app into ~/.local/bin
 git clone https://github.com/danny19862025/hyprland-studio.git
 cd hyprland-studio
 ./scripts/install-desktop.sh</code></pre>
-                  <button class="copy-btn floating-copy" type="button" data-copy-target="installSourceCode"><span>Copy</span></button>
-                </div>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installSourceCode"><span>Copy</span></button>
               </div>
+            </div>
 
-              <div class="install-pane" data-install-pane="prebuilt" hidden>
-                <p class="dim-text">
-                  Installs a prebuilt x86_64 GitHub Release binary into <code>~/.local/bin</code> with
-                  SHA-256 verification. Inspect the script before running it.
-                </p>
-                <div class="code-block-wrap">
-                  <pre class="code-block"><code id="installPrebuiltCode"># Runtime libraries on Arch (or install gtk4 + libadwaita for your distro)
+            <div class="install-pane" data-install-pane="prebuilt" hidden>
+              <p class="dim-text">
+                Installs a prebuilt x86_64 GitHub Release binary into <code>~/.local/bin</code> with
+                SHA-256 verification. Inspect the script before running it.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installPrebuiltCode"># Runtime libraries on Arch (or install gtk4 + libadwaita for your distro)
 sudo pacman -S --needed gtk4 libadwaita
 
 # Download, review, and run the SHA-256 verified home-folder installer
 curl -fsSLO https://raw.githubusercontent.com/danny19862025/hyprland-studio/main/scripts/install.sh
 less install.sh          # press 'q' when done reviewing
 bash install.sh          # or: bash install.sh --uninstall</code></pre>
-                  <button class="copy-btn floating-copy" type="button" data-copy-target="installPrebuiltCode"><span>Copy</span></button>
-                </div>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installPrebuiltCode"><span>Copy</span></button>
               </div>
+            </div>
 
-              <div class="install-pane" data-install-pane="cli" hidden>
-                <p class="dim-text">
-                  Inspect detected packages, pinned commits, and diffs in the terminal without modifying files.
-                </p>
-                <div class="code-block-wrap">
-                  <pre class="code-block"><code id="installCliCode">hyprland-studio                                    # Launch GTK4 desktop app
+            <div class="install-pane" data-install-pane="cli" hidden>
+              <p class="dim-text">
+                Inspect detected packages, pinned commits, and diffs in the terminal without modifying files.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installCliCode">hyprland-studio                                    # Launch GTK4 desktop app
 hyprland-studio --detect                           # Show detected distro, GPU &amp; Hyprland status
 hyprland-studio --list-rices                       # List all 26 GitHub + 7 built-in rices
 hyprland-studio --apply-builtin danny-orbital --dry-run  # Preview files without writing
 hyprland-studio --plan-rice hyde-project           # Inspect pinned commits &amp; full rice script
 hyprland-studio --plan-deps fedora                 # Print package plan for any of 11 distros
 hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix with NVIDIA block</code></pre>
-                  <button class="copy-btn floating-copy" type="button" data-copy-target="installCliCode"><span>Copy</span></button>
-                </div>
-              </div>
-
-              <div class="install-links-row">
-                <a href="https://github.com/danny19862025/hyprland-studio/archive/refs/heads/main.tar.gz" class="btn btn-secondary btn-sm">
-                  Download source (.tar.gz)
-                </a>
-                <a href="https://github.com/danny19862025/hyprland-studio/releases" target="_blank" rel="noopener noreferrer" class="text-link">
-                  GitHub releases
-                </a>
-                <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer" class="text-link">
-                  Full illustrated guide
-                </a>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installCliCode"><span>Copy</span></button>
               </div>
             </div>
 
-            <div class="keys-card">
-              <div class="keys-head">
-                <h3>Default shortcuts in built-in themes</h3>
-                <span class="muted-note">Included across all 7 offline rices</span>
-              </div>
-              <div class="keys-grid">
-                <div class="key-row"><kbd>Super + Q</kbd><span>Open Kitty terminal</span></div>
-                <div class="key-row"><kbd>Super + R</kbd><span>Open Wofi launcher</span></div>
-                <div class="key-row"><kbd>Super + E</kbd><span>Open Thunar files</span></div>
-                <div class="key-row"><kbd>Super + C</kbd><span>Close active window</span></div>
-                <div class="key-row"><kbd>Super + V</kbd><span>Toggle floating window</span></div>
-                <div class="key-row"><kbd>Super + Shift + V</kbd><span>Clipboard history</span></div>
-                <div class="key-row"><kbd>Super + F</kbd><span>Fullscreen window</span></div>
-                <div class="key-row"><kbd>Super + 1…0</kbd><span>Switch workspaces</span></div>
-                <div class="key-row"><kbd>Print</kbd><span>Region screenshot</span></div>
-                <div class="key-row"><kbd>Super + M</kbd><span>Exit Hyprland</span></div>
-              </div>
+            <div class="install-links-row">
+              <a href="https://github.com/danny19862025/hyprland-studio/archive/refs/heads/main.tar.gz" class="btn btn-ghost btn-sm">
+                Download source (.tar.gz)
+              </a>
+              <a href="https://github.com/danny19862025/hyprland-studio/releases" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                GitHub releases
+              </a>
+              <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                Full illustrated guide
+              </a>
             </div>
           </div>
 
-          <ol class="steps-rail">
-            <li class="step-row">
-              <span class="step-num">01</span>
-              <div>
-                <h3>Launch and check your distro</h3>
-                <p>Open Hyprland Studio from your app launcher. Your distribution, GPU, and installed Hyprland stack are detected on startup.</p>
-              </div>
-            </li>
-            <li class="step-row">
-              <span class="step-num">02</span>
-              <div>
-                <h3>Install core dependencies</h3>
-                <p>Review the generated package manager commands in Overview or Universal deps before opening them in your terminal.</p>
-              </div>
-            </li>
-            <li class="step-row">
-              <span class="step-num">03</span>
-              <div>
-                <h3>Preview before applying</h3>
-                <p>Inspect GitHub READMEs, file trees, and side-by-side config diffs — or pass <code>--dry-run</code> from the CLI.</p>
-              </div>
-            </li>
-            <li class="step-row">
-              <span class="step-num">04</span>
-              <div>
-                <h3>Apply in one click</h3>
-                <p>Switch any of the 7 offline themes locally in under a second, or run a pinned installer from the 26 GitHub rices.</p>
-              </div>
-            </li>
-            <li class="step-row">
-              <span class="step-num">05</span>
-              <div>
-                <h3>Choose Hyprland at login</h3>
-                <p>Already in Hyprland? Built-in themes reload live via <code>hyprctl reload</code>. Otherwise log out and select Hyprland at your display manager.</p>
-              </div>
-            </li>
-            <li class="step-row">
-              <span class="step-num">06</span>
-              <div>
-                <h3>Roll back anytime</h3>
-                <p>Restore any timestamped snapshot in Backups &amp; rollback. Symlinked dotfiles managed by GNU Stow or chezmoi remain intact.</p>
-              </div>
-            </li>
-          </ol>
+          <div class="keys-card frame rv d1">
+            <span class="fb"></span>
+            <div class="keys-head">
+              <h3>Default shortcuts</h3>
+              <span class="mono c-dim">All 7 offline themes</span>
+            </div>
+            <div class="keys-grid">
+              <div class="key-row"><kbd>Super + Q</kbd><span>Open Kitty terminal</span></div>
+              <div class="key-row"><kbd>Super + R</kbd><span>Open Wofi launcher</span></div>
+              <div class="key-row"><kbd>Super + E</kbd><span>Open Thunar files</span></div>
+              <div class="key-row"><kbd>Super + C</kbd><span>Close active window</span></div>
+              <div class="key-row"><kbd>Super + V</kbd><span>Toggle floating window</span></div>
+              <div class="key-row"><kbd>Super + Shift + V</kbd><span>Clipboard history</span></div>
+              <div class="key-row"><kbd>Super + F</kbd><span>Fullscreen window</span></div>
+              <div class="key-row"><kbd>Super + 1…0</kbd><span>Switch workspaces</span></div>
+              <div class="key-row"><kbd>Print</kbd><span>Region screenshot</span></div>
+              <div class="key-row"><kbd>Super + M</kbd><span>Exit Hyprland</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="protocol">
+          <div class="step rv">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>01</b>
+            </div>
+            <h4>Detect</h4>
+            <p>Launch Hyprland Studio. Your distro, GPU, and installed Hyprland packages are mapped on startup.</p>
+            <div class="out mono">Source · <b>/etc/os-release</b></div>
+          </div>
+
+          <div class="step rv d1">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>02</b>
+            </div>
+            <h4>Preview</h4>
+            <p>Review package plans, GitHub READMEs, pinned commits, and two-column diffs — or run <code>--dry-run</code>.</p>
+            <div class="out mono">Mode · <b>Read-only check</b></div>
+          </div>
+
+          <div class="step rv d2">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>03</b>
+            </div>
+            <h4>Apply</h4>
+            <p>Switch any of the 7 offline themes locally in under a second via <code>hyprctl reload</code>, or install a pinned rice.</p>
+            <div class="out mono">Reload · <b>Under 1s</b></div>
+          </div>
+
+          <div class="step rv d3">
+            <div class="node node-amber">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="#DDA322" stroke-opacity=".6" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="#DDA322" /></svg>
+              <b>04</b>
+            </div>
+            <h4>Roll back</h4>
+            <p>Restore any timestamped snapshot in Backups &amp; rollback. Symlinks from GNU Stow or chezmoi remain intact.</p>
+            <div class="out mono">State · <b>Atomic snapshot</b></div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ======================================================================
-         SAFETY ARCHITECTURE
+         [07] SAFETY INSTRUMENTS & FIELD METRICS
          ====================================================================== -->
-    <section class="section" id="safety">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">How safety checks work</h2>
-          <p class="section-subtitle">
-            Every third-party script and config write runs through verification and backup checks before touching your dotfiles.
+    <section class="sec border-top-line" id="safety">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[07] Safety &amp; record</div>
+            <h2 class="rv d1">Verified,<br>not <em>blindly piped.</em></h2>
+          </div>
+          <p class="lede rv d2">
+            Every third-party script and config write passes commit-pinning, SHA-256 verification, and atomic backup checks before touching your dotfiles.
           </p>
         </div>
 
-        <div class="safety-grid">
-          <article class="safety-cell">
-            <div class="safety-head">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"></circle>
-                <line x1="3" y1="12" x2="9" y2="12"></line>
-                <line x1="15" y1="12" x2="21" y2="12"></line>
+        <div class="inst-grid">
+          <article class="inst rv">
+            <div class="inst-top mono"><span>CHK-01</span><span class="st">Verified</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g class="contour-draw" stroke="#00E3FF">
+                  <path d="M30 90h52M138 90h52" stroke-opacity=".4" />
+                  <circle cx="110" cy="90" r="28" stroke-opacity=".85" />
+                  <circle cx="110" cy="90" r="46" stroke-opacity=".35" stroke-dasharray="4 6" />
+                  <circle cx="110" cy="90" r="10" stroke="#DDA322" />
+                </g>
               </svg>
-              <h3>Commit-pinned clones</h3>
             </div>
-            <p>
-              Each GitHub rice in <code>data/github-rices.json</code> pins a reviewed commit SHA.
-              <code>hs_clone</code> checks out that exact revision and safely updates existing checkouts on re-run.
-            </p>
+            <h3>Commit-pinned clones</h3>
+            <p>Each GitHub rice in <code>data/github-rices.json</code> pins a reviewed commit SHA. <code>hs_clone</code> checks out that exact revision on every run.</p>
+            <div class="inst-spec mono"><span>Catalog</span><b>26 pinned SHAs</b></div>
           </article>
 
-          <article class="safety-cell">
-            <div class="safety-head">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                <path d="m9 12 2 2 4-4"></path>
+          <article class="inst rv d1">
+            <div class="inst-top mono"><span>CHK-02</span><span class="st">Enforced</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g stroke="#00E3FF">
+                  <path class="float-4" d="M110 24l56 24v44c0 34-24 58-56 68-32-10-56-34-56-68V48z" stroke-opacity=".8" fill="rgba(0,227,255,.04)" />
+                  <path d="M90 92l14 14 28-30" stroke="#DDA322" stroke-width="1.5" />
+                </g>
               </svg>
-              <h3>SHA-256 verified remote scripts</h3>
             </div>
-            <p>
-              No blind <code>curl | bash</code>. Remote installers download through <code>hs_run_remote</code>
-              and refuse to execute if the SHA-256 digest differs from the reviewed hash.
-            </p>
+            <h3>SHA-256 remote scripts</h3>
+            <p>No blind <code>curl | bash</code>. Remote installers download via <code>hs_run_remote</code> and refuse execution if the SHA-256 digest differs.</p>
+            <div class="inst-spec mono"><span>Digest</span><b>SHA-256 strict</b></div>
           </article>
 
-          <article class="safety-cell">
-            <div class="safety-head">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                <path d="M3 3v5h5"></path>
+          <article class="inst rv d2">
+            <div class="inst-top mono"><span>CHK-03</span><span class="st amber">Armed</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g class="rot-slow"><circle cx="110" cy="90" r="56" stroke="#00E3FF" stroke-opacity=".3" stroke-dasharray="10 6" /></g>
+                <path d="M110 42a48 48 0 1 1-42 25" stroke="#00E3FF" stroke-opacity=".85" />
+                <path d="M68 48v20h20" stroke="#DDA322" />
+                <circle cx="110" cy="90" r="6" fill="#00E3FF" />
               </svg>
-              <h3>Atomic backup and rollback</h3>
             </div>
-            <p>
-              Before modifying configs, Hyprland Studio snapshots <code>hypr</code>, <code>waybar</code>, <code>wofi</code>,
-              <code>rofi</code>, <code>kitty</code>, <code>swaync</code>, <code>fastfetch</code>, <code>quickshell</code>, and <code>ags</code>.
-              If a snapshot fails, the install aborts.
-            </p>
+            <h3>Atomic rollback</h3>
+            <p>Snapshots <code>hypr</code>, <code>waybar</code>, <code>wofi</code>, <code>rofi</code>, <code>kitty</code>, <code>swaync</code>, <code>fastfetch</code>, <code>quickshell</code>, and <code>ags</code> first. If a snapshot fails, install aborts.</p>
+            <div class="inst-spec mono"><span>Symlinks</span><b>Stow / chezmoi safe</b></div>
           </article>
 
-          <article class="safety-cell">
-            <div class="safety-head">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="4 17 10 11 4 5"></polyline>
-                <line x1="12" y1="19" x2="20" y2="19"></line>
+          <article class="inst rv d3">
+            <div class="inst-top mono"><span>CHK-04</span><span class="st">Passing</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <rect x="44" y="38" width="132" height="104" stroke="#00E3FF" stroke-opacity=".55" fill="rgba(0,227,255,.03)" />
+                <path d="M64 74l16 14-16 14" stroke="#00E3FF" stroke-width="1.5" />
+                <path d="M92 102h56" stroke="#DDA322" stroke-width="1.5" class="dash-run" />
+                <path d="M44 56h132" stroke="#00E3FF" stroke-opacity=".25" />
               </svg>
-              <h3>Native Rust with 29 tests</h3>
             </div>
-            <p>
-              Built directly on GTK4 and Libadwaita with automated checks for distro detection, rollback atomicity,
-              symlinked dotfiles, dry-run safety, commit pinning, and <code>bash -n</code> syntax validation.
-            </p>
+            <h3>Native Rust · 29 tests</h3>
+            <p>Built on GTK4 and Libadwaita with automated checks for distro detection, rollback atomicity, dry-run safety, commit pinning, and <code>bash -n</code> syntax.</p>
+            <div class="inst-spec mono"><span>Suite</span><b>29 automated checks</b></div>
           </article>
+        </div>
+
+        <div class="metrics">
+          <div class="metric rv">
+            <div class="num"><span data-count="11" data-dec="0">11</span><sup>DISTROS</sup></div>
+            <div class="lbl mono">Linux package plans</div>
+            <p>Arch primary tested plus 10 additional distributions with explicit warnings.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30L20 28L40 24L60 25L80 18L100 19L120 14L140 12L160 10L180 7L200 4" stroke="#00E3FF" fill="none" /></svg>
+          </div>
+          <div class="metric rv d1">
+            <div class="num"><span data-count="26" data-dec="0">26</span><sup>RICES</sup></div>
+            <div class="lbl mono">Commit-pinned repos</div>
+            <p>Quickshell, Waybar, AGS, NixOS Flakes, and Material You setups inspected before running.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28L25 22L50 24L75 16L100 18L125 11L150 13L175 7L200 5" stroke="#28F9EB" fill="none" /></svg>
+          </div>
+          <div class="metric rv d2">
+            <div class="num"><span data-count="26" data-dec="0">26</span><sup>PKGS</sup></div>
+            <div class="lbl mono">Mapped ecosystem tools</div>
+            <p>Translated across pacman, nix, dnf, emerge, zypper, apt, xbps, apk, and eopkg.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><g fill="#DDA322"><rect x="0" y="26" width="20" height="8" /><rect x="26" y="22" width="20" height="12" /><rect x="52" y="19" width="20" height="15" /><rect x="78" y="15" width="20" height="19" /><rect x="104" y="12" width="20" height="22" /><rect x="130" y="8" width="20" height="26" /><rect x="156" y="5" width="20" height="29" /><rect x="182" y="2" width="18" height="32" /></g></svg>
+          </div>
+          <div class="metric rv d3">
+            <div class="num"><span data-count="29" data-dec="0">29</span><sup>CHECKS</sup></div>
+            <div class="lbl mono">Rust &amp; Bash test suite</div>
+            <p>Automated verification covering rollback atomicity, symlinks, and script syntax.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17H60L70 5L80 29L90 10L100 23L110 17H200" stroke="#4EFFE3" fill="none" /></svg>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ======================================================================
-         ABOUT & SISTER PROJECT
+         [08] ABOUT, SISTER PROJECT & TOPOGRAPHIC CTA
          ====================================================================== -->
-    <section class="section section-last" id="about">
-      <div class="container">
+    <section class="cta" id="about">
+      <canvas id="cta-topo" aria-hidden="true"></canvas>
+      <div class="hero-dots cta-dots" aria-hidden="true"></div>
+      <div class="wrap cta-in">
         <div class="about-band">
-          <div class="about-left">
+          <div class="about-card frame rv">
+            <span class="fb"></span>
             <div class="about-brand-row">
               <img src="assets/hyprland-studio.svg" alt="" width="40" height="40" />
               <div>
-                <h2>Built by Danny Rudd</h2>
-                <p class="muted-note">Open source under the MIT license</p>
+                <span class="mono c-cyan">Open source · MIT License</span>
+                <h2>Built by <em>Danny Rudd</em></h2>
               </div>
             </div>
             <p class="dim-text">
-              Started from the Hyprland setup module inside ArchEasy, Hyprland Studio turns that workflow into a standalone desktop utility for Linux distributions that run Hyprland.
+              Started from the Hyprland setup module inside ArchEasy, Hyprland Studio turns that workflow into a standalone Rust + GTK4 desktop utility for Linux distributions that run Hyprland.
             </p>
             <div class="about-links">
               <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-                GitHub repository
+                GitHub repository <span class="arw" aria-hidden="true">→</span>
               </a>
-              <a href="https://github.com/danny19862025" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+              <a href="https://github.com/danny19862025" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
                 @danny19862025
               </a>
-              <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer" class="text-link">
+              <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer" class="text-link mono">
                 Buy Me a Coffee
               </a>
             </div>
           </div>
 
-          <div class="about-sister">
-            <span class="mono-label">Sister project</span>
-            <h3>ArchEasy software centre</h3>
+          <div class="about-card frame rv d1">
+            <span class="fb"></span>
+            <span class="mono c-amber">Sister project</span>
+            <h3>ArchEasy <em>software centre</em></h3>
             <p class="dim-text">
               Search Pacman, AUR, Flatpak, and GitHub together, preview 63 Fastfetch configs live, and manage updates and backups on Arch Linux.
             </p>
             <div class="sister-actions">
-              <a href="https://danny19862025.github.io/ArchEasy/" target="_blank" rel="noopener noreferrer" class="text-link">
+              <a href="https://danny19862025.github.io/ArchEasy/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
                 Visit ArchEasy site
               </a>
-              <a href="https://github.com/danny19862025/ArchEasy" target="_blank" rel="noopener noreferrer" class="text-link">
+              <a href="https://github.com/danny19862025/ArchEasy" target="_blank" rel="noopener noreferrer" class="text-link mono">
                 ArchEasy on GitHub
               </a>
             </div>
@@ -767,17 +920,45 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <img src="assets/hyprland-studio.svg" alt="" width="20" height="20" />
-        <span>Hyprland Studio · MIT License</span>
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a href="#top" class="brand" aria-label="Hyprland Studio top">
+            <img src="assets/hyprland-studio.svg" alt="" width="24" height="24" class="brand-logo" />
+            <span class="brand-name">HYPRLAND<b>/</b>STUDIO</span>
+          </a>
+          <p class="foot-about">
+            Native Rust + GTK4 desktop workbench for multi-distro Hyprland setup, commit-pinned GitHub rices, offline theme switching, and atomic rollback backups.
+          </p>
+        </div>
+        <div>
+          <h5 class="mono">Workbench</h5>
+          <a href="#showcase">Seven views</a>
+          <a href="#strata">Stack strata</a>
+          <a href="#github-rices">26 GitHub rices</a>
+          <a href="#instant-rices">7 Offline themes</a>
+        </div>
+        <div>
+          <h5 class="mono">Engine</h5>
+          <a href="#distros">11 Linux distros</a>
+          <a href="#install">Build &amp; CLI</a>
+          <a href="#safety">Safety checks</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Beginner guide</a>
+        </div>
+        <div>
+          <h5 class="mono">Project</h5>
+          <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer">Source code</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+          <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer">Support</a>
+        </div>
       </div>
-      <div class="footer-links">
-        <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer">Source</a>
-        <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Beginner guide</a>
-        <a href="https://github.com/danny19862025/hyprland-studio/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-        <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer">Support</a>
-        <a href="#top">Top</a>
+
+      <div class="wordmark" aria-hidden="true">HYPRLAND<em>/STUDIO</em></div>
+
+      <div class="foot-bar mono">
+        <span>Hyprland Studio · MIT License · Danny Rudd</span>
+        <a href="#top">Return to top ↑</a>
       </div>
     </div>
   </footer>
@@ -786,7 +967,8 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
        RICE DETAIL & SCRIPT INSPECTOR MODAL
        ======================================================================== -->
   <div class="modal-backdrop" id="riceModalBackdrop" hidden role="dialog" aria-modal="true" aria-labelledby="riceModalTitle">
-    <div class="modal-dialog" id="riceModal">
+    <div class="modal-dialog frame" id="riceModal">
+      <span class="fb"></span>
       <div class="modal-head">
         <div>
           <div class="modal-title-row">
@@ -794,10 +976,10 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
             <span class="tag tag-strong" id="riceModalStars">0 stars</span>
             <span class="tag tag-warn" id="riceModalArchived" hidden>Archived upstream</span>
           </div>
-          <p class="dim-text modal-repo-line" id="riceModalRepoLine">author/repo · Engine</p>
+          <p class="dim-text modal-repo-line mono" id="riceModalRepoLine">author/repo · Engine</p>
         </div>
         <button class="icon-btn" id="closeRiceModalBtn" type="button" aria-label="Close preview modal">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -846,9 +1028,9 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
 
       <div class="modal-foot">
         <a id="riceModalGhLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-          Open on GitHub
+          Open on GitHub <span class="arw" aria-hidden="true">→</span>
         </a>
-        <button class="btn btn-secondary btn-sm" id="closeRiceModalFootBtn" type="button">Close</button>
+        <button class="btn btn-ghost btn-sm" id="closeRiceModalFootBtn" type="button">Close</button>
       </div>
     </div>
   </div>
@@ -857,22 +1039,23 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
        FULLSCREEN SCREENSHOT LIGHTBOX
        ======================================================================== -->
   <div class="lightbox-backdrop" id="lightboxBackdrop" hidden role="dialog" aria-modal="true" aria-label="Fullscreen screenshot viewer">
-    <div class="lightbox-content">
+    <div class="lightbox-content frame">
+      <span class="fb"></span>
       <div class="lightbox-bar">
-        <span id="lightboxCaption">Hyprland Studio</span>
+        <span class="mono" id="lightboxCaption">Hyprland Studio</span>
         <div class="lightbox-actions">
           <button class="icon-btn" id="lightboxPrevBtn" type="button" aria-label="Previous screenshot">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
           </button>
           <button class="icon-btn" id="lightboxNextBtn" type="button" aria-label="Next screenshot">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </button>
           <button class="icon-btn" id="lightboxCloseBtn" type="button" aria-label="Close fullscreen view">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -883,7 +1066,7 @@ hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix 
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="rices-data.js"></script>
   <script src="app.js"></script>
