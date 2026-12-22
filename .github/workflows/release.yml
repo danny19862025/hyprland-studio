@@ -32,6 +32,10 @@ jobs:
       - name: Test
         run: cargo test --release
 
+      # `cargo test` only builds the test harness, not the app binary
+      - name: Build
+        run: cargo build --release --locked
+
       - name: Package
         run: |
           name="hyprland-studio-${GITHUB_REF_NAME}-x86_64-linux"
