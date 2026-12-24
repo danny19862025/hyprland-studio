@@ -207,7 +207,7 @@
 
   environment.systemPackages = with pkgs; [
     brightnessctl cliphist curl git grim hyprpolkitagent
-    kitty slurp swaync waybar wireplumber wl-clipboard wofi
+    kitty slurp swaynotificationcenter waybar wireplumber wl-clipboard wofi
   ];
 }`;
 
@@ -232,18 +232,45 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "NixOS",
       pm: "nix / nixos-rebuild",
       primary: false,
-      note: "Experimental in Hyprland Studio. Enable programs.hyprland in configuration.nix or Flakes — Hyprland Studio exports a ready-to-import ~/.config/hyprland-studio/hyprland-studio.nix module.",
-      coreCmd: `# Declarative approach (recommended):
+      note: "Experimental in Hyprland Studio. New to Nix? Follow the 3 numbered steps below in order — each one builds on the last.",
+      coreCmd: `# NixOS — 3 steps, in order:
+
+# STEP 1 — make the folder, then generate your config file into it
+mkdir -p ~/.config/hyprland-studio
 hyprland-studio --nixos-module --nvidia > ~/.config/hyprland-studio/hyprland-studio.nix
-# Add ./hyprland-studio.nix to imports in /etc/nixos/configuration.nix, then:
+
+# STEP 2 — open /etc/nixos/configuration.nix (needs sudo to edit) and add
+# this ONE line inside the existing "imports = [ ... ];" list near the top:
+#
+#     ./.config/hyprland-studio/hyprland-studio.nix
+#   ^ or, if that's confusing, just paste the whole file's contents
+#     straight into configuration.nix instead of importing it.
+
+# STEP 3 — apply it
 sudo nixos-rebuild switch
 
-# Imperative testing via nix profile:
-nix profile install nixpkgs#brightnessctl nixpkgs#cliphist nixpkgs#curl nixpkgs#git nixpkgs#grim nixpkgs#hyprland nixpkgs#hyprpolkitagent nixpkgs#kitty nixpkgs#slurp nixpkgs#swaync nixpkgs#waybar nixpkgs#wireplumber nixpkgs#wl-clipboard nixpkgs#wofi nixpkgs#xdg-desktop-portal-hyprland`,
-      buildCmd: `# Build Hyprland Studio from source on NixOS
+
+# ----------------------------------------------------------------------
+# Optional: want to just try the apps first, without editing any files?
+# This installs them to your user account only — nothing system-wide.
+# One-time setup first: add this line inside configuration.nix, then
+# run STEP 3 above once:
+#     nix.settings.experimental-features = [ "nix-command" "flakes" ];
+# Then:
+nix profile install nixpkgs#brightnessctl nixpkgs#cliphist nixpkgs#curl nixpkgs#git nixpkgs#grim nixpkgs#hyprland nixpkgs#hyprpolkitagent nixpkgs#kitty nixpkgs#slurp nixpkgs#swaynotificationcenter nixpkgs#waybar nixpkgs#wireplumber nixpkgs#wl-clipboard nixpkgs#wofi nixpkgs#xdg-desktop-portal-hyprland`,
+      buildCmd: `# Build Hyprland Studio from source on NixOS — 2 steps:
+
+# STEP 1 — borrow the build tools just for this (doesn't install anything
+# permanently) and build + install to ~/.local/bin
 nix-shell -p git cargo rustc pkg-config gtk4 libadwaita
 git clone https://github.com/danny19862025/hyprland-studio.git
-cd hyprland-studio && ./scripts/install-desktop.sh`,
+cd hyprland-studio && ./scripts/install-desktop.sh
+
+# STEP 2 — if typing "hyprland-studio" says command not found afterward,
+# either run it with the full path:
+~/.local/bin/hyprland-studio
+# ...or add this line to configuration.nix, rebuild, then log out & back in:
+#     environment.localBinInPath = true;`,
       nixosModule: NIXOS_MODULE_SAMPLE,
     },
     {
