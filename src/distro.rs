@@ -676,6 +676,8 @@ pub fn resolve_package(distro: Distro, dep_id: &str) -> PackageMapping {
             // nixpkgs merged rofi-wayland into rofi (25.11).
             "rofi" => PackageMapping::official("rofi"),
             "nerd-fonts" => PackageMapping::official("nerd-fonts.jetbrains-mono"),
+            // nixpkgs attribute is the full name, not the "swaync" binary/config id.
+            "swaync" => PackageMapping::official("swaynotificationcenter"),
             other => PackageMapping::official(other),
         },
         Distro::Fedora => match dep_id {

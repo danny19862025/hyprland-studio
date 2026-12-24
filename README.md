@@ -64,6 +64,15 @@ bash install.sh          # or: bash install.sh --version v0.1.0 / --uninstall
 
 Runtime libraries on Arch: `sudo pacman -S --needed gtk4 libadwaita`. Prefer building from source? See [Build & Run](#build--run).
 
+**NixOS / any Linux with Nix:** no need to clone or build anything — a flake is provided:
+
+```bash
+nix run github:danny19862025/hyprland-studio          # try it without installing
+nix profile install github:danny19862025/hyprland-studio  # install it to your user profile
+```
+
+See [Nix flake](#nix-flake-nixos--any-linux-with-nix) below for using it as a NixOS module input.
+
 ## Supported Linux Distributions
 
 Hyprland Studio detects your distribution from `/etc/os-release`. **Arch is the primary target and the only one tested regularly.** Every other distro is **experimental**: commands are mapped carefully but best-effort, and the app shows a warning before you run them. You can switch the Distro selector to *preview* any distro's commands, but the app only runs commands for the distro this machine actually runs.
@@ -148,7 +157,42 @@ Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `
 - **Debian / Ubuntu**: `sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config`
 - **NixOS**: `nix-shell -p cargo rustc pkg-config gtk4 libadwaita`
 
-### Compile & Launch
+### Nix flake (NixOS or any Linux with Nix)
+No cloning, no build dependencies to install by hand — `flake.nix` packages the whole app:
+
+```bash
+nix run github:danny19862025/hyprland-studio -- --detect   # run once, nothing installed
+nix build github:danny19862025/hyprland-studio             # build it into ./result/bin/hyprland-studio
+nix profile install github:danny19862025/hyprland-studio   # install to your user profile (needs
+                                                             # nix.settings.experimental-features =
+                                                             # [ "nix-command" "flakes" ]; once, see below)
+```
+
+Or add it as a flake input to pull `hyprland-studio` itself into `environment.systemPackages` declaratively:
+
+```nix
+# flake.nix
+{
+  inputs.hyprland-studio.url = "github:danny19862025/hyprland-studio";
+
+  outputs = { self, nixpkgs, hyprland-studio, ... }: {
+    nixosConfigurations.yourhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./configuration.nix
+        hyprland-studio.nixosModules.default
+      ];
+    };
+  };
+}
+```
+
+On a channel-based (non-flake) NixOS install, `nix profile`/`nix run` need this once in `configuration.nix`, followed by `sudo nixos-rebuild switch`:
+
+```nix
+nix.settings.experimental-features = [ "nix-command" "flakes" ];
+```
+
+### Build from source
 ```bash
 cargo build --release
 ./target/release/hyprland-studio

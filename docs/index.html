@@ -627,6 +627,7 @@
               <button class="install-tab active" type="button" data-install-tab="source">Build from source</button>
               <button class="install-tab" type="button" data-install-tab="prebuilt">Prebuilt installer</button>
               <button class="install-tab" type="button" data-install-tab="cli">CLI reference</button>
+              <button class="install-tab" type="button" data-install-tab="flake">Nix flake</button>
             </div>
 
             <div class="install-pane active" data-install-pane="source">
@@ -676,6 +677,30 @@ hyprland-studio --plan-rice hyde-project           # Inspect pinned commits &amp
 hyprland-studio --plan-deps fedora                 # Print package plan for any of 11 distros
 hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix with NVIDIA block</code></pre>
                 <button class="copy-btn floating-copy" type="button" data-copy-target="installCliCode"><span>Copy</span></button>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="flake" hidden>
+              <p class="dim-text">
+                NixOS or any Linux with Nix installed: a <code>flake.nix</code> packages the whole app, so there's
+                nothing to clone or compile by hand.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installFlakeCode"># Try it without installing anything:
+nix run github:danny19862025/hyprland-studio -- --detect
+
+# Install it to your user profile:
+nix profile install github:danny19862025/hyprland-studio
+
+# On a channel-based (non-flake) NixOS install, the commands above need this
+# once in /etc/nixos/configuration.nix, then `sudo nixos-rebuild switch`:
+#   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+# Prefer it fully declarative? Add it as a flake input and pull in the
+# module, which adds hyprland-studio to environment.systemPackages:
+#   inputs.hyprland-studio.url = "github:danny19862025/hyprland-studio";
+#   modules = [ ./configuration.nix hyprland-studio.nixosModules.default ];</code></pre>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installFlakeCode"><span>Copy</span></button>
               </div>
             </div>
 
