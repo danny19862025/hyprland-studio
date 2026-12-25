@@ -646,6 +646,7 @@
               <div class="code-block-wrap">
                 <pre class="code-block"><code id="installSourceCode"># 1. Install build dependencies (Arch example)
 sudo pacman -S --needed git rust gtk4 libadwaita pkgconf
+# Gentoo: sudo emerge --ask --noreplace dev-vcs/git dev-lang/rust-bin gui-libs/gtk:4 gui-libs/libadwaita
 
 # 2. Clone and install desktop app into ~/.local/bin
 git clone https://github.com/danny19862025/hyprland-studio.git
@@ -662,6 +663,7 @@ cd hyprland-studio
               <div class="code-block-wrap">
                 <pre class="code-block"><code id="installPrebuiltCode"># Runtime libraries on Arch (or install gtk4 + libadwaita for your distro)
 sudo pacman -S --needed gtk4 libadwaita
+# Gentoo: sudo emerge --ask --noreplace gui-libs/gtk:4 gui-libs/libadwaita
 
 # Download, review, and run the SHA-256 verified home-folder installer
 curl -fsSLO https://raw.githubusercontent.com/danny19862025/hyprland-studio/main/scripts/install.sh
