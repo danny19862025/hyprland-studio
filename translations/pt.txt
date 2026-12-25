@@ -1,0 +1,298 @@
+1 | Hyprland Studio — Configuração e rices do Hyprland para várias distros
+2 | App nativo em Rust + GTK4 para instalar as dependências do Hyprland em 11 distros, ver 26 rices do GitHub com commit fixo, alternar 7 temas offline e gerenciar backups com volta atrás.
+3 | Instale o Hyprland em 11 distros Linux, veja 26 rices do GitHub com commit fixo e alterne 7 temas offline com backup para voltar atrás.
+5 | Página inicial do Hyprland Studio
+6 | Amostra
+7 | Rices
+8 | Temas
+9 | Distros
+10 | Instalar
+11 | Navegação principal
+13 | Ligar ou desligar o som de clique
+14 | Alternar tema escuro e claro
+16 | Ver o repositório no GitHub
+17 | Instalar <1>→</1>
+18 | Abrir o menu
+19 | Segurança
+24 | <1/> Rust · GTK4 · Libadwaita · MIT <2/> <3>Bancada para Wayland</3>
+26 | pronto em
+27 | 11 distros.
+28 | Instale o Hyprland na sua distro, inspecione 26 rices do GitHub com commit fixo e alterne 7 temas offline em menos de um segundo, com backup automático.
+29 | Instalar o Hyprland Studio <1>→</1>
+30 | Ver os 26 rices
+31 | Copiar
+32 | Copiar comando
+33 | Compilado em <1>~/.local/bin/hyprland-studio</1>, sem root. <2>Guia para iniciantes</2>
+34 | [01] Interface
+35 | Sete telas.<1/>Uma janela <2>GTK4</2>.
+36 | Troque de aba para ver cada tela do Hyprland Studio. Escolha uma captura para abrir em tamanho total.
+37 | <1>01</1> Visão geral
+38 | <1>02</1> Instruções e guia
+39 | <1>03</1> Rices do GitHub (26)
+40 | <1>04</1> Rices instantâneos (7)
+41 | <1>05</1> Dependências
+42 | <1>06</1> Backups e volta atrás
+43 | <1>07</1> Sobre e atualizações
+44 | Telas do Hyprland Studio
+46 | Tela cheia
+47 | Ver a captura em tela cheia
+48 | Captura da aba Visão geral do Hyprland Studio
+49 | Abrir a prévia em tela cheia
+50 | Visão geral
+51 | Detecta sua distro, sua GPU (inclusive ajustes da NVIDIA para Wayland) e o que já existe do Hyprland, com barra de preparo e seletor de 11 distros.
+52 | Detecção do sistema
+53 | Nível de preparo
+54 | Seletor de 11 distros
+55 | [02] Camadas
+56 | Fatie o desktop<1/>em <2>oito</2> camadas.
+57 | Role para separar cada arquivo que o Hyprland Studio gerencia em bloco, das regras do Wayland aos backups que preservam symlinks.
+58 | [03] Catálogo
+59 | 26 rices do<1/><2>GitHub</2> escolhidos.
+60 | Filtre por tipo de shell, veja paletas reais e commits fixos e leia o script exato antes de rodar qualquer coisa.
+61 | Atualizar estrelas
+62 | Buscar as estrelas atuais na API do GitHub
+63 | Busque rices, shells ou distros…
+64 | Buscar rices do Hyprland no GitHub
+65 | Ordenar rices
+66 | Ordem: mais estrelas
+67 | Ordem: mais distros
+68 | Ordem: de A a Z
+69 | Todos (26)
+73 | Várias distros
+76 | Minimalista
+77 | Filtrar rices por categoria
+78 | Mostrando 9 de 26 rices escolhidos
+79 | Cada clone é fixado em um commit revisado
+80 | Mostrar os 26 rices
+81 | [04] Temas instantâneos
+82 | Sete temas offline.<1/>Em menos de um <2>segundo.</2>
+83 | Conjuntos locais completos (<1>hyprland.conf</1> ou <2>hyprland.lua</2>, <3>waybar</3>, <4>wofi</4>, <5>kitty</5>, <6>swaync</6>, <7>fastfetch</7>) com comparação lado a lado, ajuste automático da NVIDIA para Wayland e <8>hyprctl reload</8> ao vivo.
+84 | Escolher um tema offline
+86 | Assinatura ArchEasy
+87 | Comando para aplicar
+88 | Incluir <1>--dry-run</1>
+89 | [05] Motor de pacotes
+90 | 11 distribuições.<1/>Um mapa de <2>dependências</2>.
+91 | Detecta sua distro em <1>/etc/os-release</1>. O Arch Linux é o alvo principal testado; outras 10 têm comandos equivalentes, exportação de módulo NixOS e avisos claros antes de rodar.
+92 | Escolher distribuição Linux
+93 | Mapa orbital das distros
+95 | Principal · Testada
+97 | Base (15 pacotes)
+98 | Dependências de compilação
+99 | hyprland-studio.nix declarativo
+100 | Tipo de comando
+101 | No terminal, rode <1>hyprland-studio --plan-deps arch</1> para ver este plano.
+102 | [06] Instalação e etapas
+103 | Compile o código<1/>ou use uma versão <2>verificada</2>.
+104 | Compile o binário com o Cargo ou rode o instalador verificado por SHA-256 em <1>~/.local/bin</1>.
+105 | Compilar do código
+106 | Instalador pronto
+107 | Referência da CLI
+108 | Flake Nix
+109 | Método de instalação
+110 | Compila o binário em Rust, instala em <1>~/.local/bin/hyprland-studio</1> e registra o atalho sem root.
+111 | Instala um binário x86_64 do GitHub em <1>~/.local/bin</1> com verificação SHA-256. Leia o script antes de rodar.
+112 | Veja no terminal pacotes detectados, commits fixos e diferenças sem alterar arquivos.
+113 | NixOS ou qualquer Linux com Nix: um <1>flake.nix</1> empacota o app inteiro, sem clonar nem compilar à mão.
+114 | Baixar o código (.tar.gz)
+115 | Versões no GitHub
+116 | Guia ilustrado completo
+117 | Atalhos padrão
+118 | Os 7 temas offline
+119 | Abrir o terminal Kitty
+120 | Abrir o lançador Wofi
+121 | Abrir arquivos no Thunar
+122 | Fechar a janela ativa
+123 | Alternar janela flutuante
+124 | Histórico da área de transferência
+125 | Janela em tela cheia
+126 | Trocar de espaço
+127 | Captura de uma região
+128 | Sair do Hyprland
+129 | Detectar
+130 | Abra o Hyprland Studio. Sua distro, GPU e pacotes do Hyprland são mapeados ao iniciar.
+131 | Fonte · <1>/etc/os-release</1>
+132 | Conferir
+133 | Revise planos de pacotes, READMEs, commits fixos e comparações em duas colunas, ou rode <1>--dry-run</1>.
+134 | Modo · <1>Só leitura</1>
+135 | Aplicar
+136 | Troque para qualquer um dos 7 temas em menos de um segundo com <1>hyprctl reload</1> ou instale um rice fixado.
+137 | Recarga · <1>Menos de 1 s</1>
+138 | Voltar atrás
+139 | Restaure qualquer backup com data em Backups e volta atrás. Symlinks do GNU Stow ou chezmoi ficam intactos.
+140 | Estado · <1>Backup em bloco</1>
+141 | [07] Segurança e registro
+142 | Verificado,<1/>não <2>rodado às cegas.</2>
+143 | Todo script de terceiros e toda gravação passa por commit fixo, verificação SHA-256 e backup antes de tocar nos seus dotfiles.
+145 | Verificado
+146 | Clones com commit fixo
+147 | Cada rice em <1>data/github-rices.json</1> fixa um commit revisado. O <2>hs_clone</2> sempre usa essa revisão exata.
+148 | Catálogo
+149 | 26 commits fixos
+151 | Obrigatório
+152 | Scripts remotos com SHA-256
+153 | Nada de <1>curl | bash</1> às cegas. Os instaladores passam pelo <2>hs_run_remote</2> e não rodam se o SHA-256 for diferente.
+154 | Hash
+155 | SHA-256 rigoroso
+157 | Pronto
+158 | Volta atrás em bloco
+159 | Primeiro guarda <1>hypr</1>, <2>waybar</2>, <3>wofi</3>, <4>rofi</4>, <5>kitty</5>, <6>swaync</6>, <7>fastfetch</7>, <8>quickshell</8> e <9>ags</9>. Se falhar, a instalação para.
+160 | Symlinks
+161 | Compatível com Stow / chezmoi
+163 | Aprovado
+164 | Rust nativo · 29 testes
+165 | Feito com GTK4 e Libadwaita, com testes de detecção, volta atrás, dry-run, commits fixos e sintaxe <1>bash -n</1>.
+166 | Conjunto
+167 | 29 testes automáticos
+168 | DISTROS
+169 | Planos de pacotes Linux
+170 | Arch como alvo principal e mais 10 distros com avisos claros.
+171 | RICES
+172 | Repos com commit fixo
+173 | Configurações de Quickshell, Waybar, AGS, NixOS Flakes e Material You revisadas antes de rodar.
+174 | PACOTES
+175 | Ferramentas mapeadas
+176 | Traduzidas para pacman, nix, dnf, emerge, zypper, apt, xbps, apk e eopkg.
+177 | TESTES
+178 | Testes em Rust e Bash
+179 | Verificação automática de volta atrás, symlinks e sintaxe.
+180 | Código aberto · Licença MIT
+181 | Criado por <1>Danny Rudd</1>
+182 | Nascido do módulo de Hyprland do ArchEasy, o Hyprland Studio transforma aquele processo em um app independente em Rust + GTK4 para distros que rodam Hyprland.
+183 | Repositório no GitHub <1>→</1>
+185 | Me pague um café
+186 | Projeto irmão
+187 | ArchEasy <1>central de software</1>
+188 | Busque em Pacman, AUR, Flatpak e GitHub ao mesmo tempo, veja 63 configurações do Fastfetch ao vivo e gerencie atualizações e backups no Arch Linux.
+189 | Visitar o site do ArchEasy
+190 | ArchEasy no GitHub
+191 | Topo do Hyprland Studio
+192 | Bancada nativa em Rust + GTK4 para configurar o Hyprland em várias distros, com rices fixados, temas offline e backups com volta atrás.
+193 | Bancada
+194 | Sete telas
+195 | Camadas
+196 | 26 rices do GitHub
+197 | 7 temas offline
+198 | Motor
+199 | 11 distros Linux
+200 | Compilação e CLI
+201 | Verificações de segurança
+202 | Guia para iniciantes
+203 | Projeto
+204 | Código-fonte
+205 | Versões
+206 | Issues
+207 | Apoiar
+209 | Hyprland Studio · Licença MIT · Danny Rudd
+210 | Voltar ao topo ↑
+211 | Nome do rice
+212 | 0 estrelas
+213 | Arquivado na origem
+215 | Fechar a prévia
+216 | Destaques
+217 | Distros nativas e dependências
+218 | Comando de instalação fixado
+219 | Simulação no terminal
+220 | Abrir no GitHub <1>→</1>
+221 | Fechar
+223 | Captura anterior
+224 | Próxima captura
+225 | Fechar tela cheia
+226 | Captura ampliada do Hyprland Studio
+227 | Visualizador de capturas em tela cheia
+228 | Instruções e guia
+229 | Passo a passo com comandos para copiar e instalar o Hyprland em 11 distros, regras de segurança e referência da CLI.
+230 | Guia passo a passo
+231 | Comandos por distro
+232 | Cola da CLI
+233 | Rices do GitHub (26)
+234 | Filtre 26 projetos de Hyprland por Quickshell, Waybar, AGS, NixOS Flake ou Material You e confira READMEs, arquivos e scripts fixados.
+235 | 26 rices escolhidos
+236 | Prévia do repositório
+237 | Rices instantâneos (7)
+238 | Troque conjuntos completos do Hyprland (hyprland.conf ou Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) em menos de um segundo, com comparação em duas colunas.
+239 | Troca em menos de 1 s
+240 | Comparação em duas colunas
+241 | Opção NVIDIA
+242 | Dependências
+243 | Escolha entre 26 ferramentas do Hyprland para pacman/AUR, nix, dnf/COPR, emerge, zypper, apt, xbps-install, apk, eopkg ou nix profile, com exportação de módulo NixOS.
+244 | 26 ferramentas
+245 | Exportação .nix
+246 | Notas USE do Gentoo
+247 | Backups e volta atrás
+248 | Cada instalação guarda um backup com data em ~/.local/share/hyprland-studio/backups/ antes de alterar algo e preserva symlinks para restaurar com um clique.
+249 | Backup automático
+250 | Preserva symlinks
+251 | Pontos manuais
+252 | Sobre e atualizações
+253 | Verificação de versões, caminhos detectados, licença MIT e links para o repositório e o ArchEasy.
+254 | Verificar versões
+255 | Licença MIT
+256 | Projeto irmão ArchEasy
+257 | O desktop Hyprland pessoal do Danny, adaptado para todas as distros. Cantos de 15 px, Waybar, Wofi, Kitty, SwayNC e Fastfetch; aceita hyprland.conf e Lua no Hyprland 0.55+.
+258 | Pastel escuro
+259 | Estilo Catppuccin Mocha coerente em bordas, Waybar, Wofi, Kitty, SwayNC e Fastfetch.
+260 | Índigo da meia-noite
+261 | Legibilidade de alto contraste para programar, com painéis índigo, bordas azul-elétrico e animações ágeis.
+262 | Retrô quente
+263 | Para longas sessões de código: superfícies carvão com âmbar e terracota em Hyprland, Waybar, Wofi, Kitty e SwayNC.
+264 | Noite polar
+265 | Paleta escandinava baseada em Polar Night e Frost do Nord para Waybar, Wofi, Kitty e SwayNC.
+266 | Minimalista monocromático
+267 | Espaços de 4 px, bordas de 1 px, barra compacta e animações leves para notebooks e GPUs antigas.
+268 | Inspirado no macOS
+269 | Visual macOS Tahoe offline inspirado no Lickintosh: painéis grafite translúcidos, desfoque forte, bordas finas e destaques no estilo Apple. Sem Quickshell.
+270 | Alvo principal testado (Arch, CachyOS, EndeavourOS, Manjaro, Garuda). Os pacotes base vêm do extra; Quickshell, AGS, Caelestia e Wallust usam paru ou yay.
+271 | Experimental no Hyprland Studio. Novo no Nix? Siga na ordem os 3 passos numerados; cada um depende do anterior.
+272 | O Fedora 40+ traz o Hyprland nos repos oficiais. As ferramentas Wayland (hyprlock, hypridle, hyprpaper, swww) usam o COPR sdegler/hyprland.
+273 | O Hyprland está na árvore principal do Gentoo (gui-wm/hyprland). Ativa o overlay GURU para cliphist, hyprpolkitagent e swaync.
+274 | Compatível com Tumbleweed e Slowroll via zypper. Não com o openSUSE Leap, por causa das bibliotecas antigas.
+275 | Requer Debian Trixie ou Sid. O Bookworm não tem as bibliotecas recentes exigidas pelo Hyprland.
+276 | Disponível no universe a partir do Ubuntu 24.10. No Ubuntu 24.04 LTS, use o instalador Ubuntu-Hyprland do JaKooLit no Hyprland Studio ou o Nix.
+277 | Configura o repositório binário Makrennel/hyprland-void para xbps-install no Void glibc (avisado antes de adicionar).
+278 | Requer Alpine Edge com os repositórios community e testing, além de seatd ou elogind para a sessão Wayland.
+279 | Compatível via eopkg no Solus. Shells mais novos, como Quickshell ou AGS, podem exigir compilação ou Nix.
+280 | Recomendado pela wiki do Hyprland para distros com bibliotecas antigas: instala pacotes isolados via Nix sem mexer no sistema.
+281 | Copiado
+282 | Mostrando {a} de {b} rices ({c} no total)
+283 | Mostrar menos
+284 | Mostrar os {n} rices
+285 | Nenhum rice encontrado. Limpe o filtro ou busque Quickshell, Waybar ou NixOS.
+286 | Fixado
+287 | Arquivado
+288 | {n} estrelas
+289 | Prévia e script
+290 | Atualizando…
+291 | Estrelas atualizadas em {n} repos
+292 | Usando as estrelas incluídas (API do GitHub indisponível ou limitada)
+293 | Arredondamento
+294 | Espaço
+295 | Borda
+296 | Experimental
+297 | Rode {command} no terminal para ver este plano.
+298 | Desktop Hyprland nítido e com opinião para desenvolvedores, do DHH; agora com ISO própria baseada em Arch.
+299 | O rice de Hyprland com mais estrelas no GitHub: shell Material 3, barra de IA e visão dos espaços.
+300 | Shell Qt6/QML fluido com barra em ilha, painel de controle e Material You.
+301 | Ambiente Quickshell elegante e extensível por plugins para Hyprland, Niri e Sway.
+302 | Estrutura modular para Hyprland compatível com XDG, com temas Wallbash e galeria rica.
+303 | Shell Material Design 3 muito rápido para Hyprland, Niri e Sway, com Quickshell + Go.
+304 | Shell Quickshell para Hyprland, Niri e Sway com instalação em uma linha.
+305 | Desktop Hyprland maduro de Stephan Raabe para Arch, Fedora e openSUSE.
+306 | Instaladores automáticos para Arch, Fedora, Debian, Ubuntu, openSUSE e NixOS Flakes.
+307 | Os lendários dotfiles TypeScript/GTK do criador do AGS e do Astal.
+308 | Barra e painel AGS completos para Hyprland, com editor de temas ao vivo e mais de 20 temas.
+309 | Hyprland + Quickshell simples e rápido para Arch, personalizável sem editar arquivos.
+310 | O sucessor em Quickshell do Ax-Shell: um shell muito personalizável.
+311 | A lógica de mosaico do Hyprland com uma estética minimalista e calma.
+312 | Cores dinâmicas Material You do Android, tiradas ao vivo do papel de parede.
+313 | Shell Python/Fabric modificável com notch interativo e widgets no estilo macOS.
+314 | Configuração modular de NixOS e Home Manager de um mantenedor do Hyprland/Nix.
+315 | Shell em Rust do autor do HyprPanel, para onde foi o desenvolvimento.
+316 | Desktop Hyprland estilo Material feito com Ignis, o framework Python GTK4 do mesmo autor.
+317 | Desktop retrô dos anos 90 para Hyprland ou Sway, com janelas chanfradas, tema GTK e ícones.
+318 | Dotfiles Arch + Hyprland + Quickshell polidos e rápidos, com temas dinâmicos.
+319 | Shell flexível e extensível para Hyprland em QML, C++ e JavaScript.
+320 | Rice NixOS + Hyprland com flakes, Home Manager e dev-shells; gera a configuração de hardware.
+321 | Rice clássico para iniciantes, com Waybar de vidro escuro, Wofi e troca claro/escuro.
+322 | Dotfiles Quickshell minimalistas e bonitos para Arch, Fedora e Debian.
+323 | Desktop Quickshell inspirado no macOS Tahoe: menu global, notch, dock, Control Center, Spotlight e vidro líquido.

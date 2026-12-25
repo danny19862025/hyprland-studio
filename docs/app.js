@@ -7,62 +7,65 @@
   // --------------------------------------------------------------------------
   // 1. Data Definitions (Synced with Hyprland Studio Rust source)
   // --------------------------------------------------------------------------
+  // Pages in language folders share these files, so paths start from this script.
+  const ASSETS = new URL(".", document.currentScript.src).href;
+
   const SCREENS = {
     overview: {
-      title: "Overview",
+      title: tr("Overview"),
       windowTitle: "Hyprland Studio — Overview",
-      src: "assets/screenshots/overview.png",
+      src: ASSETS + "assets/screenshots/overview.png",
       alt: "Hyprland Studio Overview tab screenshot",
-      desc: "Auto-detects your Linux distribution, GPU (including NVIDIA Wayland tuning), and installed Hyprland stack with a readiness bar and 11-distro target switcher.",
-      badges: ["System detection", "Readiness tracker", "11-distro switcher"],
+      desc: tr("Auto-detects your Linux distribution, GPU (including NVIDIA Wayland tuning), and installed Hyprland stack with a readiness bar and 11-distro target switcher."),
+      badges: [tr("System detection"), tr("Readiness tracker"), tr("11-distro switcher")],
     },
     instructions: {
-      title: "Instructions & guide",
+      title: tr("Instructions & guide"),
       windowTitle: "Hyprland Studio — Instructions & guide",
-      src: "assets/screenshots/instructions.png",
+      src: ASSETS + "assets/screenshots/instructions.png",
       alt: "Hyprland Studio Instructions & guide tab screenshot",
-      desc: "Step-by-step walkthrough with copyable Hyprland installation commands for all 11 distros, safety rules, and the built-in CLI reference.",
-      badges: ["Step-by-step guide", "Per-distro commands", "CLI cheatsheet"],
+      desc: tr("Step-by-step walkthrough with copyable Hyprland installation commands for all 11 distros, safety rules, and the built-in CLI reference."),
+      badges: [tr("Step-by-step guide"), tr("Per-distro commands"), tr("CLI cheatsheet")],
     },
     "github-rices": {
-      title: "GitHub rices (26)",
+      title: tr("GitHub rices (26)"),
       windowTitle: "Hyprland Studio — GitHub rices (26)",
-      src: "assets/screenshots/github-rices.png",
+      src: ASSETS + "assets/screenshots/github-rices.png",
       alt: "Hyprland Studio GitHub rices tab screenshot",
-      desc: "Filter 26 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts.",
-      badges: ["26 curated rices", "Commit-pinned clones", "Live repo previews"],
+      desc: tr("Filter 26 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts."),
+      badges: [tr("26 curated rices"), tr("Commit-pinned clones"), tr("Live repo previews")],
     },
     "instant-rices": {
-      title: "Instant rices (7)",
+      title: tr("Instant rices (7)"),
       windowTitle: "Hyprland Studio — Instant rices (7)",
-      src: "assets/screenshots/instant-rices.png",
+      src: ASSETS + "assets/screenshots/instant-rices.png",
       alt: "Hyprland Studio Instant rices tab screenshot",
-      desc: "Switch complete local Hyprland stacks (hyprland.conf or Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) in under a second with two-column diff previews.",
-      badges: ["Under 1s switch", "Two-column diffs", "NVIDIA toggle"],
+      desc: tr("Switch complete local Hyprland stacks (hyprland.conf or Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) in under a second with two-column diff previews."),
+      badges: [tr("Under 1s switch"), tr("Two-column diffs"), tr("NVIDIA toggle")],
     },
     "universal-deps": {
-      title: "Universal deps",
+      title: tr("Universal deps"),
       windowTitle: "Hyprland Studio — Universal deps",
-      src: "assets/screenshots/universal-deps.png",
+      src: ASSETS + "assets/screenshots/universal-deps.png",
       alt: "Hyprland Studio Universal deps package matrix screenshot",
-      desc: "Select from 26 Hyprland ecosystem tools mapped to pacman/AUR, nix, dnf/COPR, emerge, zypper, apt, xbps-install, apk, eopkg, or nix profile, plus NixOS module export.",
-      badges: ["26 mapped tools", "NixOS .nix export", "Gentoo USE notes"],
+      desc: tr("Select from 26 Hyprland ecosystem tools mapped to pacman/AUR, nix, dnf/COPR, emerge, zypper, apt, xbps-install, apk, eopkg, or nix profile, plus NixOS module export."),
+      badges: [tr("26 mapped tools"), tr("NixOS .nix export"), tr("Gentoo USE notes")],
     },
     backups: {
-      title: "Backups & rollback",
+      title: tr("Backups & rollback"),
       windowTitle: "Hyprland Studio — Backups & rollback",
-      src: "assets/screenshots/backups.png",
+      src: ASSETS + "assets/screenshots/backups.png",
       alt: "Hyprland Studio Backups & rollback tab screenshot",
-      desc: "Every rice installation captures a timestamped snapshot in ~/.local/share/hyprland-studio/backups/ before modifying a file, preserving symlinks for one-click restore.",
-      badges: ["Auto snapshot", "Symlink-safe restore", "Manual checkpoints"],
+      desc: tr("Every rice installation captures a timestamped snapshot in ~/.local/share/hyprland-studio/backups/ before modifying a file, preserving symlinks for one-click restore."),
+      badges: [tr("Auto snapshot"), tr("Symlink-safe restore"), tr("Manual checkpoints")],
     },
     about: {
-      title: "About & updates",
+      title: tr("About & updates"),
       windowTitle: "Hyprland Studio — About",
-      src: "assets/screenshots/about.png",
+      src: ASSETS + "assets/screenshots/about.png",
       alt: "Hyprland Studio About tab screenshot",
-      desc: "GitHub release update checker, detected system paths, MIT license details, and links to the repository and ArchEasy sister project.",
-      badges: ["Release checker", "MIT license", "ArchEasy sister project"],
+      desc: tr("GitHub release update checker, detected system paths, MIT license details, and links to the repository and ArchEasy sister project."),
+      badges: [tr("Release checker"), tr("MIT license"), tr("ArchEasy sister project")],
     },
   };
 
@@ -72,10 +75,10 @@
     {
       id: "danny-orbital",
       name: "Danny's Orbital Hyprland",
-      badge: "ArchEasy signature",
+      badge: tr("ArchEasy signature"),
       tagline: "Ported from ArchEasy — 15px rounded windows, 5/15 gaps, cyan-to-pink active border & glass Waybar.",
       description:
-        "Danny's personal Hyprland desktop adapted for every Linux distro. Includes 15px rounding, Waybar, Wofi, Kitty, SwayNC, and Fastfetch — supports both universal hyprland.conf and Hyprland 0.55+ Lua.",
+        tr("Danny's personal Hyprland desktop adapted for every Linux distro. Includes 15px rounding, Waybar, Wofi, Kitty, SwayNC, and Fastfetch — supports both universal hyprland.conf and Hyprland 0.55+ Lua."),
       barStyle: "floating",
       palette: ["#060a14", "#0b1222", "#33ccff", "#ff99c8"],
       gapsIn: 5,
@@ -87,10 +90,10 @@
     {
       id: "catppuccin-mocha",
       name: "Catppuccin Mocha",
-      badge: "Pastel dark",
+      badge: tr("Pastel dark"),
       tagline: "Soothing pastel mauve and lavender on rich mocha surfaces with pill-shaped Waybar and Wofi.",
       description:
-        "Cohesive Catppuccin Mocha styling across Hyprland borders, Waybar, Wofi launcher, Kitty terminal, SwayNC notifications, and Fastfetch.",
+        tr("Cohesive Catppuccin Mocha styling across Hyprland borders, Waybar, Wofi launcher, Kitty terminal, SwayNC notifications, and Fastfetch."),
       barStyle: "floating",
       palette: ["#11111b", "#1e1e2e", "#cba6f7", "#89b4fa"],
       gapsIn: 6,
@@ -102,10 +105,10 @@
     {
       id: "tokyo-night-storm",
       name: "Tokyo Night Storm",
-      badge: "Midnight indigo",
+      badge: tr("Midnight indigo"),
       tagline: "Deep midnight indigo with electric blue and violet borders, translucent Kitty, and crisp Waybar.",
       description:
-        "High-contrast developer legibility with deep indigo panels, electric blue active borders, and snappy bezier animations.",
+        tr("High-contrast developer legibility with deep indigo panels, electric blue active borders, and snappy bezier animations."),
       barStyle: "top",
       palette: ["#16161e", "#1f2335", "#7aa2f7", "#bb9af7"],
       gapsIn: 5,
@@ -117,10 +120,10 @@
     {
       id: "gruvbox-material",
       name: "Gruvbox Material",
-      badge: "Warm retro",
+      badge: tr("Warm retro"),
       tagline: "Warm espresso and terracotta amber tones with crisp 8px corners and calm terminal contrast.",
       description:
-        "Built for long coding sessions. Combines warm charcoal surfaces with amber and terracotta accents across Hyprland, Waybar, Wofi, Kitty, and SwayNC.",
+        tr("Built for long coding sessions. Combines warm charcoal surfaces with amber and terracotta accents across Hyprland, Waybar, Wofi, Kitty, and SwayNC."),
       barStyle: "top",
       palette: ["#1d2021", "#282828", "#fabd2f", "#fe8019"],
       gapsIn: 5,
@@ -132,10 +135,10 @@
     {
       id: "nordic-frost",
       name: "Nordic Frost",
-      badge: "Polar night",
+      badge: tr("Polar night"),
       tagline: "Polar Night slate blues and Frost cyan with restrained animations and clean borders.",
       description:
-        "Scandinavian palette built on Nord's Polar Night and Frost tones across Waybar, Wofi, Kitty, and SwayNC.",
+        tr("Scandinavian palette built on Nord's Polar Night and Frost tones across Waybar, Wofi, Kitty, and SwayNC."),
       barStyle: "floating",
       palette: ["#242933", "#2e3440", "#88c0d0", "#81a1c1"],
       gapsIn: 6,
@@ -147,10 +150,10 @@
     {
       id: "hyprminimal-zen",
       name: "HyprMinimal Zen",
-      badge: "Monochrome minimal",
+      badge: tr("Monochrome minimal"),
       tagline: "Monochrome obsidian and sky accent with tight 4px gaps and fast tiling.",
       description:
-        "Minimal 4px gaps, 1px hairline borders, compact island bar, and light animations suited for laptops and older GPUs.",
+        tr("Minimal 4px gaps, 1px hairline borders, compact island bar, and light animations suited for laptops and older GPUs."),
       barStyle: "island",
       palette: ["#09090b", "#18181b", "#e4e4e7", "#38bdf8"],
       gapsIn: 4,
@@ -162,10 +165,10 @@
     {
       id: "tahoe-glass",
       name: "Tahoe Glass",
-      badge: "macOS inspired",
+      badge: tr("macOS inspired"),
       tagline: "Graphite glass with a full-width menu bar, soft 14px corners and system blue & purple accents.",
       description:
-        "An offline macOS Tahoe look inspired by the Lickintosh shell: translucent graphite panels, heavy blur, hairline borders and Apple-style accents. No Quickshell needed.",
+        tr("An offline macOS Tahoe look inspired by the Lickintosh shell: translucent graphite panels, heavy blur, hairline borders and Apple-style accents. No Quickshell needed."),
       barStyle: "top",
       palette: ["#1c1c1e", "#2c2c2e", "#0a84ff", "#bf5af2"],
       gapsIn: 6,
@@ -218,7 +221,7 @@
       name: "Arch Linux (& derivatives)",
       pm: "pacman / AUR",
       primary: true,
-      note: "Primary tested target (Arch, CachyOS, EndeavourOS, Manjaro, Garuda). Core packages come from extra; Quickshell, AGS, Caelestia, and Wallust use paru or yay.",
+      note: tr("Primary tested target (Arch, CachyOS, EndeavourOS, Manjaro, Garuda). Core packages come from extra; Quickshell, AGS, Caelestia, and Wallust use paru or yay."),
       coreCmd: `# Hyprland Studio core dependency plan for Arch Linux (& derivatives)
 sudo pacman -Syu --needed -- brightnessctl cliphist curl git grim hyprland hyprpolkitagent kitty slurp swaync waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland`,
       buildCmd: `# Build Hyprland Studio from source on Arch Linux
@@ -232,7 +235,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "NixOS",
       pm: "nix / nixos-rebuild",
       primary: false,
-      note: "Experimental in Hyprland Studio. New to Nix? Follow the 3 numbered steps below in order — each one builds on the last.",
+      note: tr("Experimental in Hyprland Studio. New to Nix? Follow the 3 numbered steps below in order — each one builds on the last."),
       coreCmd: `# NixOS — 3 steps, in order:
 
 # STEP 1 — make the folder, then generate your config file into it
@@ -279,7 +282,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh
       name: "Fedora Linux (Nobara, Ultramarine)",
       pm: "dnf / COPR",
       primary: false,
-      note: "Fedora 40+ ships Hyprland in official repos. Companion Wayland tools (hyprlock, hypridle, hyprpaper, swww) use the maintained sdegler/hyprland COPR.",
+      note: tr("Fedora 40+ ships Hyprland in official repos. Companion Wayland tools (hyprlock, hypridle, hyprpaper, swww) use the maintained sdegler/hyprland COPR."),
       coreCmd: `# Hyprland Studio core dependency plan for Fedora Linux
 sudo dnf copr enable -y sdegler/hyprland
 sudo dnf install -y SwayNotificationCenter brightnessctl cliphist curl git grim hyprland kitty slurp waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland hyprpolkitagent`,
@@ -294,7 +297,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Gentoo Linux",
       pm: "emerge",
       primary: false,
-      note: "Hyprland is in Gentoo's main tree (gui-wm/hyprland). Enables the GURU overlay for companion Wayland packages like cliphist, hyprpolkitagent, and swaync.",
+      note: tr("Hyprland is in Gentoo's main tree (gui-wm/hyprland). Enables the GURU overlay for companion Wayland packages like cliphist, hyprpolkitagent, and swaync."),
       coreCmd: `# Hyprland Studio core dependency plan for Gentoo Linux
 sudo eselect repository enable guru && sudo emaint sync -r guru
 sudo emerge --ask --noreplace app-misc/brightnessctl dev-vcs/git gui-apps/grim gui-apps/slurp gui-apps/waybar gui-apps/wl-clipboard gui-apps/wofi gui-libs/xdg-desktop-portal-hyprland gui-wm/hyprland media-video/wireplumber net-misc/curl x11-terms/kitty app-misc/cliphist gui-apps/hyprpolkitagent gui-apps/swaync`,
@@ -309,7 +312,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "openSUSE Tumbleweed / Slowroll",
       pm: "zypper",
       primary: false,
-      note: "Supported on Tumbleweed and Slowroll via zypper. Not supported on openSUSE Leap due to older Wayland and compiler libraries.",
+      note: tr("Supported on Tumbleweed and Slowroll via zypper. Not supported on openSUSE Leap due to older Wayland and compiler libraries."),
       coreCmd: `# Hyprland Studio core dependency plan for openSUSE Tumbleweed
 sudo zypper --non-interactive install SwayNotificationCenter brightnessctl cliphist curl git grim hyprland hyprpolkitagent kitty slurp waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland`,
       buildCmd: `# Build Hyprland Studio from source on openSUSE Tumbleweed
@@ -323,7 +326,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Debian (Testing / Trixie / Sid)",
       pm: "apt",
       primary: false,
-      note: "Requires Debian Trixie (testing) or Sid (unstable). Bookworm lacks the modern Wayland and compiler libraries required by Hyprland.",
+      note: tr("Requires Debian Trixie (testing) or Sid (unstable). Bookworm lacks the modern Wayland and compiler libraries required by Hyprland."),
       coreCmd: `# Hyprland Studio core dependency plan for Debian Testing / Sid
 sudo apt update
 sudo apt install -y brightnessctl cliphist curl git grim hyprland kitty policykit-1-gnome slurp sway-notification-center waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland`,
@@ -338,7 +341,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Ubuntu (24.10+)",
       pm: "apt",
       primary: false,
-      note: "Available in Ubuntu 24.10+ universe repos. On Ubuntu 24.04 LTS, use JaKooLit's Ubuntu-Hyprland installer inside Hyprland Studio or the Nix fallback.",
+      note: tr("Available in Ubuntu 24.10+ universe repos. On Ubuntu 24.04 LTS, use JaKooLit's Ubuntu-Hyprland installer inside Hyprland Studio or the Nix fallback."),
       coreCmd: `# Hyprland Studio core dependency plan for Ubuntu 24.10+
 sudo add-apt-repository -y universe && sudo apt update
 sudo apt install -y brightnessctl cliphist curl git grim hyprland kitty policykit-1-gnome slurp sway-notification-center waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland`,
@@ -353,7 +356,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Void Linux",
       pm: "xbps",
       primary: false,
-      note: "Configures the community Makrennel/hyprland-void binary repository for xbps-install on Void glibc (announced explicitly before adding).",
+      note: tr("Configures the community Makrennel/hyprland-void binary repository for xbps-install on Void glibc (announced explicitly before adding)."),
       coreCmd: `# Hyprland Studio core dependency plan for Void Linux
 echo 'repository=https://raw.githubusercontent.com/Makrennel/hyprland-void/repository-x86_64-glibc' | sudo tee /etc/xbps.d/hyprland-void.conf
 sudo xbps-install -Sy SwayNotificationCenter Waybar brightnessctl cliphist curl git grim kitty slurp wireplumber wl-clipboard wofi hyprland hyprpolkitagent xdg-desktop-portal-hyprland`,
@@ -368,7 +371,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Alpine Linux (Edge)",
       pm: "apk",
       primary: false,
-      note: "Requires Alpine Edge with community and testing repositories enabled, plus seatd or elogind for Wayland session permissions.",
+      note: tr("Requires Alpine Edge with community and testing repositories enabled, plus seatd or elogind for Wayland session permissions."),
       coreCmd: `# Hyprland Studio core dependency plan for Alpine Linux (Edge)
 sudo apk add brightnessctl cliphist curl git grim hyprland kitty polkit-gnome slurp waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland swaync`,
       buildCmd: `# Build Hyprland Studio from source on Alpine Edge
@@ -382,7 +385,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Solus",
       pm: "eopkg",
       primary: false,
-      note: "Supported via eopkg on Solus rolling release. Newer shells such as Quickshell or AGS may require building from source or Nix.",
+      note: tr("Supported via eopkg on Solus rolling release. Newer shells such as Quickshell or AGS may require building from source or Nix."),
       coreCmd: `# Hyprland Studio core dependency plan for Solus
 sudo eopkg install -y brightnessctl cliphist curl git grim hyprland kitty polkit-gnome slurp swaync waybar wireplumber wl-clipboard wofi xdg-desktop-portal-hyprland`,
       buildCmd: `# Build Hyprland Studio from source on Solus
@@ -396,7 +399,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       name: "Any distro (Nix package manager)",
       pm: "nix profile",
       primary: false,
-      note: "Recommended by the Hyprland Wiki for distros with older system libraries: installs isolated Hyprland packages via Nix without disturbing host libraries.",
+      note: tr("Recommended by the Hyprland Wiki for distros with older system libraries: installs isolated Hyprland packages via Nix without disturbing host libraries."),
       coreCmd: `# Universal Nix profile plan (works on most Linux distros)
 nix profile install nixpkgs#brightnessctl nixpkgs#cliphist nixpkgs#curl nixpkgs#git nixpkgs#grim nixpkgs#hyprland nixpkgs#hyprpolkitagent nixpkgs#kitty nixpkgs#slurp nixpkgs#swaync nixpkgs#waybar nixpkgs#wireplumber nixpkgs#wl-clipboard nixpkgs#wofi nixpkgs#xdg-desktop-portal-hyprland`,
       buildCmd: `# Build Hyprland Studio inside a Nix shell on any distro
@@ -472,7 +475,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
       const span = btn.querySelector("span") || btn;
       const orig = span.textContent;
       btn.classList.add("copied");
-      span.textContent = "Copied";
+      span.textContent = tr("Copied");
       setTimeout(() => {
         btn.classList.remove("copied");
         span.textContent = orig;
@@ -751,7 +754,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
     const visible = list.slice(0, limit);
 
     if (countEl) {
-      countEl.textContent = `Showing ${visible.length} of ${list.length} matching rices (${githubRices.length} total)`;
+      countEl.textContent = tr("Showing {a} of {b} matching rices ({c} total)").replace("{a}", visible.length).replace("{b}", list.length).replace("{c}", githubRices.length);
     }
 
     if (moreWrap && moreBtn) {
@@ -759,12 +762,12 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
         moreWrap.hidden = true;
       } else {
         moreWrap.hidden = false;
-        moreBtn.textContent = showAllRices ? "Show fewer rices" : `Show all ${list.length} rices`;
+        moreBtn.textContent = showAllRices ? tr("Show fewer rices") : tr("Show all {n} rices").replace("{n}", list.length);
       }
     }
 
     if (visible.length === 0) {
-      grid.innerHTML = `<div class="empty-state">No Hyprland rices matched "${escapeHtml(riceQuery)}". Clear the filter or search for Quickshell, Waybar, or NixOS.</div>`;
+      grid.innerHTML = `<div class="empty-state">${tr("No Hyprland rices matched. Clear the filter or search for Quickshell, Waybar, or NixOS.")}</div>`;
       return;
     }
 
@@ -783,10 +786,10 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
             : "";
         const engineTag = `<span class="mini-pill">${escapeHtml(r.shell_engine)}</span>`;
         const pinBadge = Object.keys(r.pins || {}).length
-          ? `<span class="mini-pill pin-ok">Pinned</span>`
+          ? `<span class="mini-pill pin-ok">${tr("Pinned")}</span>`
           : "";
         const archBadge = r.archived
-          ? `<span class="mini-pill archived-tag">Archived</span>`
+          ? `<span class="mini-pill archived-tag">${tr("Archived")}</span>`
           : "";
 
         return `
@@ -799,11 +802,11 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
             <div class="rice-body">
               <div class="rice-head">
                 <h3>${escapeHtml(r.name)}</h3>
-                <span class="rice-stars">${formatStars(r.stars)} stars</span>
+                <span class="rice-stars">${tr("{n} stars").replace("{n}", formatStars(r.stars))}</span>
               </div>
               <span class="rice-repo">${escapeHtml(r.repo)}</span>
 
-              <p class="rice-tagline">${escapeHtml(r.tagline)}</p>
+              <p class="rice-tagline">${escapeHtml(tr(r.tagline))}</p>
 
               <div class="rice-meta-pills">
                 ${engineTag}${distros}${extraDistros}${pinBadge}${archBadge}
@@ -811,7 +814,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
 
               <div class="rice-actions">
                 <button class="btn btn-secondary btn-sm" type="button" data-open-rice="${escapeHtml(r.id)}">
-                  Preview &amp; script
+                  ${tr("Preview & script")}
                 </button>
                 <a
                   href="https://github.com/${encodeURI(r.repo)}"
@@ -837,7 +840,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
 
     const backdrop = document.getElementById("riceModalBackdrop");
     document.getElementById("riceModalTitle").textContent = rice.name;
-    document.getElementById("riceModalStars").textContent = `${formatStars(rice.stars)} stars`;
+    document.getElementById("riceModalStars").textContent = tr("{n} stars").replace("{n}", formatStars(rice.stars));
     document.getElementById("riceModalArchived").hidden = !rice.archived;
     document.getElementById("riceModalRepoLine").textContent = `${rice.repo} · ${rice.shell_engine} · ${rice.category}`;
     document.getElementById("riceModalDescription").textContent = rice.description;
@@ -923,7 +926,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
     playClickSound();
     btn.disabled = true;
     const span = btn.querySelector("span");
-    span.textContent = "Refreshing…";
+    span.textContent = tr("Refreshing…");
 
     let updated = 0;
     const topSlice = githubRices.slice(0, 8);
@@ -946,12 +949,12 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
     );
 
     btn.disabled = false;
-    span.textContent = "Refresh stars";
+    span.textContent = tr("Refresh stars");
     if (updated > 0) {
       renderRiceGrid();
-      showToast(`Refreshed live GitHub stars for ${updated} repos`);
+      showToast(tr("Refreshed live GitHub stars for {n} repos").replace("{n}", updated));
     } else {
-      showToast("Using bundled star counts (GitHub API unavailable or rate-limited)");
+      showToast(tr("Using bundled star counts (GitHub API unavailable or rate-limited)"));
     }
   }
 
@@ -1063,9 +1066,9 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
 
     const chips = [
       `Waybar: ${rice.barStyle}`,
-      `Rounding: ${rice.rounding}px`,
-      `Gaps: ${rice.gapsIn}/${rice.gapsOut}px`,
-      `Border: ${rice.borderSize}px`,
+      `${tr("Rounding")}: ${rice.rounding}px`,
+      `${tr("Gaps")}: ${rice.gapsIn}/${rice.gapsOut}px`,
+      `${tr("Border")}: ${rice.borderSize}px`,
       ...(rice.supportsLua ? ["Hyprland 0.55+ Lua"] : []),
     ];
     document.getElementById("instantSpecChips").innerHTML = chips
@@ -1135,10 +1138,10 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
     document.getElementById("distroName").textContent = d.name;
     const tierEl = document.getElementById("distroTierBadge");
     if (d.primary) {
-      tierEl.textContent = "Primary · Tested";
+      tierEl.textContent = tr("Primary · Tested");
       tierEl.className = "tag tag-ok";
     } else {
-      tierEl.textContent = "Experimental";
+      tierEl.textContent = tr("Experimental");
       tierEl.className = "tag tag-warn";
     }
     document.getElementById("distroPmBadge").textContent = d.pm;
@@ -1162,7 +1165,7 @@ cd hyprland-studio && ./scripts/install-desktop.sh`,
 
     document.getElementById("distroCmdCode").textContent = cmdText;
     document.getElementById("distroFootHint").innerHTML =
-      `Run <code>hyprland-studio --plan-deps ${escapeHtml(d.id)}</code> in your terminal to inspect this plan.`;
+      tr("Run {command} in your terminal to inspect this plan.").replace("{command}", `<code>hyprland-studio --plan-deps ${escapeHtml(d.id)}</code>`);
   }
 
   function initDistroExplorer() {

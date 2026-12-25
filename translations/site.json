@@ -1,0 +1,16 @@
+{
+  "url": "https://danny19862025.github.io/hyprland-studio/",
+  "root": "docs",
+  "pages": [
+    "index.html"
+  ],
+  "scripts": [
+    "app.js",
+    "motion.js"
+  ],
+  "script_keys": {
+    "rices-data.js": [
+      "tagline"
+    ]
+  }
+}

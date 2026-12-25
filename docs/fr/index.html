@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyprland Studio — Installation et rices Hyprland multi-distributions</title>
+  <meta
+    name="description"
+    content="Application native Rust + GTK4 pour installer les dépendances d’Hyprland sur 11 distributions, prévisualiser 26 rices GitHub à commit figé, changer entre 7 thèmes hors ligne et gérer des sauvegardes réversibles."
+  />
+  <meta property="og:title" content="Hyprland Studio — Installation et rices Hyprland multi-distributions" />
+  <meta
+    property="og:description"
+    content="Installez Hyprland sur 11 distributions Linux, prévisualisez 26 rices GitHub à commit figé et passez d’un des 7 thèmes hors ligne à l’autre avec sauvegarde réversible."
+  />
+  <meta property="og:image" content="https://danny19862025.github.io/hyprland-studio/assets/screenshots/overview.png" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#010507" />
+  <link rel="icon" type="image/svg+xml" href="../assets/hyprland-studio.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="canonical" href="https://danny19862025.github.io/hyprland-studio/fr/">
+  <!-- hreflang -->
+  <link rel="alternate" hreflang="en" href="https://danny19862025.github.io/hyprland-studio/">
+  <link rel="alternate" hreflang="fa" href="https://danny19862025.github.io/hyprland-studio/fa/">
+  <link rel="alternate" hreflang="es" href="https://danny19862025.github.io/hyprland-studio/es/">
+  <link rel="alternate" hreflang="fr" href="https://danny19862025.github.io/hyprland-studio/fr/">
+  <link rel="alternate" hreflang="de" href="https://danny19862025.github.io/hyprland-studio/de/">
+  <link rel="alternate" hreflang="pt-BR" href="https://danny19862025.github.io/hyprland-studio/pt/">
+  <link rel="alternate" hreflang="ar" href="https://danny19862025.github.io/hyprland-studio/ar/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://danny19862025.github.io/hyprland-studio/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://danny19862025.github.io/hyprland-studio/">
+  <!-- /hreflang -->
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../lang.css" />
+</head>
+<body>
+  <!-- ======================================================================
+       CALIBRATION BOOT SEQUENCE
+       ====================================================================== -->
+  <div id="boot" translate="no" aria-hidden="true">
+    <div class="boot-inner mono">
+      <div class="boot-row">
+        <span>HYPRLAND/STUDIO · v0.1.0</span>
+        <span id="boot-pct">000%</span>
+      </div>
+      <div class="boot-bar"><i id="boot-bar"></i></div>
+      <div class="boot-log" id="boot-log">INITIALISING COMPOSITOR DATUM…</div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       NAVIGATION
+       ====================================================================== -->
+  <header class="navbar" id="navbar">
+    <div class="wrap nav-inner">
+      <a href="#top" class="brand" aria-label="Accueil de Hyprland Studio">
+        <img src="../assets/hyprland-studio.svg" alt="" width="26" height="26" class="brand-logo" />
+        <span class="brand-name">HYPRLAND<b>/</b>STUDIO</span>
+        <span class="brand-version mono" id="appVersionPill">v0.1.0</span>
+      </a>
+
+      <nav class="nav-links mono" aria-label="Navigation principale">
+        <a href="#showcase">Aperçu</a>
+        <a href="#github-rices">Rices</a>
+        <a href="#instant-rices">Thèmes</a>
+        <a href="#distros">Distros</a>
+        <a href="#install">Installer</a>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- languages --><details class="lang" translate="no"><summary aria-label="Language: Français"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg><span class="lang-name">Français</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../fa/" lang="fa" hreflang="fa">فارسی</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../fr/" lang="fr" hreflang="fr" aria-current="true">Français</a></li><li><a href="../de/" lang="de" hreflang="de">Deutsch</a></li><li><a href="../pt/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li></ul></details><!-- /languages -->
+        <span class="mono nav-clock" id="clock">UTC 00:00:00</span>
+
+        <button
+          class="icon-btn"
+          id="soundToggleBtn"
+          type="button"
+          title="Activer ou couper le son des clics"
+          aria-label="Activer ou couper le son des clics"
+          aria-pressed="true"
+        >
+          <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+
+        <button
+          class="icon-btn"
+          id="themeToggleBtn"
+          type="button"
+          title="Basculer thème sombre et clair"
+          aria-label="Basculer thème sombre et clair"
+        >
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <a
+          href="https://github.com/danny19862025/hyprland-studio"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-text-link mono"
+          title="Voir le dépôt sur GitHub"
+        >
+          <span>GitHub</span>
+          <span class="gh-star-count" id="repoStarBadge" hidden></span>
+        </a>
+
+        <a href="#install" class="btn btn-primary btn-sm nav-cta">
+          Installer <span class="arw" aria-hidden="true">→</span>
+        </a>
+
+        <button
+          class="icon-btn mobile-menu-btn"
+          id="mobileMenuBtn"
+          type="button"
+          aria-label="Ouvrir le menu"
+          aria-expanded="false"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="#showcase">Aperçu</a>
+      <a href="#github-rices">Rices</a>
+      <a href="#instant-rices">Thèmes</a>
+      <a href="#distros">Distros</a>
+      <a href="#install">Installer</a>
+      <a href="#safety">Sécurité</a>
+      <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ======================================================================
+         HERO — INSTRUMENT TOPOGRAPHIC COMPOSITOR FIELD
+         ====================================================================== -->
+    <section class="hero" id="hero">
+      <canvas id="topo" aria-hidden="true"></canvas>
+      <div class="hero-dots" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="rail-l" id="rail-l" aria-hidden="true"></div>
+      <div class="rail-b" id="rail-b" aria-hidden="true"></div>
+
+      <div id="reticle" aria-hidden="true">
+        <svg viewBox="0 0 120 120" fill="none">
+          <g class="spin">
+            <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="2 6" />
+          </g>
+          <circle cx="60" cy="60" r="28" stroke="currentColor" stroke-opacity=".9" />
+          <path d="M60 22v16M60 82v16M22 60h16M82 60h16" stroke="currentColor" />
+          <path d="M36 36l6 6M84 36l-6 6M36 84l6-6M84 84l-6-6" stroke="currentColor" stroke-opacity=".5" />
+          <circle cx="60" cy="60" r="2" fill="#DDA322" />
+        </svg>
+        <div class="lbl" id="ret-lbl">GRID 0000<br><span>WAYLAND · 11 DISTROS</span></div>
+      </div>
+
+      <div class="wp" data-x=".53" data-y=".22" aria-hidden="true"><i></i><span>WP-01 ARCH PRIMARY<em data-elev>PACMAN</em></span></div>
+      <div class="wp" data-x=".56" data-y=".52" aria-hidden="true"><i></i><span>WP-02 PINNED RICES<em data-elev>26 SHA</em></span></div>
+      <div class="wp alert" data-x=".53" data-y=".82" aria-hidden="true"><i></i><span>BK-03 ATOMIC SNAPSHOT<em data-elev>SAFE</em></span></div>
+
+      <div class="wrap hero-content">
+        <div class="eyebrow mono fade-in">
+          <span class="status-dot" aria-hidden="true"></span> Rust · GTK4 · Libadwaita · MIT <span class="sep hide-m"></span> <span class="c-dim hide-m">Atelier pour compositeur Wayland</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="ln"><span>Hyprland</span></span>
+          <span class="ln"><span>prêt sur</span></span>
+          <span class="ln"><span><em>11 distros.</em></span></span>
+        </h1>
+
+        <p class="hero-sub fade-in">
+          Installez Hyprland sur votre distribution, inspectez 26 rices GitHub à commit figé et changez entre 7 thèmes hors ligne en moins d’une seconde, avec sauvegarde automatique.
+        </p>
+
+        <div class="hero-cta fade-in">
+          <a href="#install" class="btn btn-primary">Installer Hyprland Studio <span class="arw" aria-hidden="true">→</span></a>
+          <a href="#github-rices" class="btn btn-ghost">Voir les 26 rices</a>
+        </div>
+
+        <div class="hero-cmd fade-in">
+          <div class="code-line">
+            <code id="heroInstallCmd">git clone https://github.com/danny19862025/hyprland-studio.git &amp;&amp; cd hyprland-studio &amp;&amp; ./scripts/install-desktop.sh</code>
+            <button class="copy-btn" type="button" data-copy-target="heroInstallCmd" title="Copier la commande">
+              <span>Copier</span>
+            </button>
+          </div>
+          <p class="hero-cmd-note">
+            Compilé dans <code>~/.local/bin/hyprland-studio</code>, sans root. <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Guide du débutant</a>
+          </p>
+        </div>
+      </div>
+
+      <!-- LIVE COMPOSITOR HUD & REAL GTK4 PREVIEW -->
+      <aside class="hud frame" translate="no" aria-label="Live compositor telemetry and app preview">
+        <span class="fb"></span>
+        <div class="hud-h mono">
+          <span>Compositor readout</span>
+          <span class="c-cyan">● LIVE</span>
+        </div>
+
+        <button class="hero-shot-btn" type="button" id="heroShotBtn" aria-label="Open full-screen screenshot of Hyprland Studio">
+          <img
+            src="../assets/screenshots/overview.png"
+            alt="Hyprland Studio native GTK4 window showing Overview tab on Arch Linux"
+            loading="eager"
+          />
+          <span class="hero-shot-hint mono">Click to inspect GTK4 UI</span>
+        </button>
+
+        <div class="hud-metric-pair">
+          <div>
+            <div class="mono c-dim">Signal depth</div>
+            <div class="hud-elev" id="hud-elev">1100<small>HZ</small></div>
+          </div>
+          <div class="hud-mini-stats">
+            <div class="hud-row"><span class="k mono">Distros</span><span class="v">11</span></div>
+            <div class="hud-row"><span class="k mono">Rices</span><span class="v">26 + 7</span></div>
+            <div class="hud-row"><span class="k mono">Vector</span><span class="v" id="hud-slope">0.0°</span></div>
+          </div>
+        </div>
+
+        <svg class="profile" id="profile" viewBox="0 0 264 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hud-bars" id="hud-bars" aria-hidden="true"></div>
+
+        <div class="hud-foot mono">
+          <span id="hud-coords">X 000 · Y 000</span>
+          <span class="warn" id="hud-warn">Rollback armed</span>
+        </div>
+      </aside>
+
+      <div class="hud-2 mono" translate="no">
+        <div>Primary<b>Arch / pacman</b></div>
+        <div>Packages<b>26 mapped</b></div>
+        <div>Tests<b>29 Rust &amp; Bash</b></div>
+        <div>Epoch<b id="epoch">—</b></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         DISTRO TELEMETRY TICKER
+         ====================================================================== -->
+    <div class="ticker mono" aria-hidden="true">
+      <div class="ticker-track" id="ticker"></div>
+    </div>
+
+    <!-- ======================================================================
+         [01] SEVEN VIEWS — REAL GTK4 SCREENSHOT WORKBENCH
+         ====================================================================== -->
+    <section class="sec grid-bg" id="showcase">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[01] Interface</div>
+            <h2 class="rv d1">Sept vues.<br>Une fenêtre <em>GTK4</em>.</h2>
+          </div>
+          <p class="lede rv d2">
+            Changez d’onglet pour parcourir tous les écrans de Hyprland Studio. Choisissez une capture pour l’ouvrir en grand.
+          </p>
+        </div>
+
+        <div class="showcase-shell frame rv d1">
+          <span class="fb"></span>
+          <div class="showcase-sidebar" role="tablist" aria-label="Vues de Hyprland Studio" id="showcaseTabs">
+            <button class="showcase-tab active" type="button" role="tab" aria-selected="true" data-screen="overview">
+              <span class="tab-idx mono">01</span> Vue d’ensemble
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="instructions">
+              <span class="tab-idx mono">02</span> Instructions et guide
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="github-rices">
+              <span class="tab-idx mono">03</span> Rices GitHub (26)
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="instant-rices">
+              <span class="tab-idx mono">04</span> Rices instantanés (7)
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="universal-deps">
+              <span class="tab-idx mono">05</span> Dépendances
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="backups">
+              <span class="tab-idx mono">06</span> Sauvegardes et retour
+            </button>
+            <button class="showcase-tab" type="button" role="tab" aria-selected="false" data-screen="about">
+              <span class="tab-idx mono">07</span> À propos et mises à jour
+            </button>
+          </div>
+
+          <div class="showcase-stage">
+            <div class="showcase-bar">
+              <span class="showcase-bar-title mono" id="showcaseWindowTitle">Hyprland Studio — Overview</span>
+              <button class="btn-inline mono" id="openLightboxBtn" type="button" title="Voir la capture en plein écran">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <span>Plein écran</span>
+              </button>
+            </div>
+
+            <button class="screenshot-frame" id="showcaseImageBtn" type="button" aria-label="Ouvrir l’aperçu en plein écran">
+              <img
+                id="showcaseImg"
+                src="../assets/screenshots/overview.png"
+                alt="Capture de l’onglet Vue d’ensemble de Hyprland Studio"
+                loading="eager"
+              />
+            </button>
+
+            <div class="showcase-caption-bar">
+              <div class="showcase-caption-text">
+                <h3 id="showcaseCaptionTitle">Vue d’ensemble</h3>
+                <p id="showcaseCaptionDesc">
+                  Détecte votre distribution, votre GPU (réglages NVIDIA pour Wayland compris) et les éléments Hyprland installés, avec barre de préparation et choix parmi 11 distributions.
+                </p>
+              </div>
+              <div class="showcase-badges" id="showcaseBadges">
+                <span class="tag">Détection du système</span>
+                <span class="tag">Suivi de préparation</span>
+                <span class="tag">Choix de 11 distros</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [02] COMPOSITOR STACK STRATA — SCROLL-SEPARATED 3D LAYERS
+         ====================================================================== -->
+    <section class="strata" id="strata">
+      <div class="strata-pin">
+        <div class="strata-copy">
+          <div class="idx mono">[02] Couches</div>
+          <h2>Découpez le bureau<br>en <em>huit</em> couches.</h2>
+          <p>
+            Faites défiler pour séparer chaque fichier que Hyprland Studio gère d’un bloc, des règles Wayland aux sauvegardes respectant les symlinks.
+          </p>
+          <ul class="layers-list" id="layers-list"></ul>
+        </div>
+
+        <div class="strata-stage" translate="no">
+          <div class="stack" id="stack" aria-hidden="true"></div>
+        </div>
+
+        <div class="strata-readout mono" translate="no">
+          Layer separation
+          <b id="sep-val">000<small> PX</small></b>
+        </div>
+        <div class="strata-prog"><i id="strata-prog"></i></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [03] 26 CURATED GITHUB RICES
+         ====================================================================== -->
+    <section class="sec grid-bg border-top-line" id="github-rices">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[03] Catalogue</div>
+            <h2 class="rv d1">26 rices <em>GitHub</em><br>choisis.</h2>
+          </div>
+          <div class="lede-col rv d2">
+            <p class="lede">
+              Filtrez par type de shell, inspectez palettes et commits figés, et lisez le script exact avant de lancer quoi que ce soit.
+            </p>
+            <button class="btn btn-ghost btn-sm" id="refreshStarsBtn" type="button" title="Récupérer les étoiles à jour depuis l’API GitHub">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+              <span>Actualiser les étoiles</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog-toolbar frame rv">
+          <span class="fb"></span>
+          <div class="toolbar-top">
+            <div class="search-wrap">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="riceSearchInput"
+                placeholder="Chercher rices, shells ou distros…"
+                aria-label="Chercher des rices Hyprland sur GitHub"
+              />
+            </div>
+
+            <label class="select-wrap" for="riceSortSelect">
+              <span class="sr-only">Trier les rices</span>
+              <select id="riceSortSelect" aria-label="Trier les rices">
+                <option value="stars">Tri : plus d’étoiles</option>
+                <option value="distros">Tri : plus de distros</option>
+                <option value="name">Tri : de A à Z</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="filter-chips" id="riceFilterChips" role="group" aria-label="Filtrer les rices par catégorie">
+            <button class="chip active" type="button" data-filter="All">Tous (26)</button>
+            <button class="chip" type="button" data-filter="Quickshell">Quickshell</button>
+            <button class="chip" type="button" data-filter="Waybar">Waybar</button>
+            <button class="chip" type="button" data-filter="AGS / Fabric">AGS / Fabric</button>
+            <button class="chip" type="button" data-filter="Multi-Distro">Multi-distros</button>
+            <button class="chip" type="button" data-filter="NixOS Flake">NixOS Flake</button>
+            <button class="chip" type="button" data-filter="Material You">Material You</button>
+            <button class="chip" type="button" data-filter="Minimal">Minimal</button>
+          </div>
+
+          <div class="catalog-meta-row mono">
+            <span id="riceResultCount">9 rices affichés sur 26</span>
+            <span class="c-amber">Chaque clone est figé sur un commit relu</span>
+          </div>
+        </div>
+
+        <div class="rice-grid" id="riceGrid"></div>
+
+        <div class="catalog-more-wrap" id="catalogMoreWrap">
+          <button class="btn btn-ghost" id="toggleAllRicesBtn" type="button">
+            Afficher les 26 rices
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [04] SIX OFFLINE THEMES LIVE SIMULATOR
+         ====================================================================== -->
+    <section class="sec border-top-line" id="instant-rices">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[04] Thèmes instantanés</div>
+            <h2 class="rv d1">Sept thèmes hors ligne.<br>Moins d’une <em>seconde.</em></h2>
+          </div>
+          <p class="lede rv d2">
+            Ensembles locaux complets (<code>hyprland.conf</code> ou <code>hyprland.lua</code>, <code>waybar</code>, <code>wofi</code>, <code>kitty</code>, <code>swaync</code>, <code>fastfetch</code>) avec comparaison côte à côte, réglage NVIDIA automatique pour Wayland et <code>hyprctl reload</code> en direct.
+          </p>
+        </div>
+
+        <div class="instant-studio rv d1">
+          <div class="instant-list" id="instantRiceList" role="listbox" aria-label="Choisir un thème hors ligne"></div>
+
+          <div class="instant-preview-col frame">
+            <span class="fb"></span>
+            <div class="sim-desktop" translate="no" id="simDesktop">
+              <div class="sim-bar" id="simBar">
+                <div class="sim-bar-left">
+                  <span class="sim-ws active">1</span>
+                  <span class="sim-ws">2</span>
+                  <span class="sim-ws">3</span>
+                  <span class="sim-ws">4</span>
+                </div>
+                <div class="sim-bar-center" id="simBarTitle">Hyprland · Danny's Orbital</div>
+                <div class="sim-bar-right">
+                  <span class="sim-pill">CPU 9%</span>
+                  <span class="sim-pill">VOL 72%</span>
+                  <span class="sim-pill">16:28</span>
+                </div>
+              </div>
+
+              <div class="sim-workspace" id="simWorkspace">
+                <div class="sim-win sim-win-active">
+                  <div class="sim-win-head">
+                    <span>kitty — fastfetch</span>
+                    <span class="sim-accent-dot"></span>
+                  </div>
+                  <div class="sim-terminal-body">
+                    <div class="sim-ascii">
+                      <span>  ╦ ╦╦ ╦╔═╗╦═╗</span>
+                      <span>  ╠═╣╚╦╝╠═╝╠╦╝</span>
+                      <span>  ╩ ╩ ╩ ╩  ╩╚═</span>
+                    </div>
+                    <div class="sim-fetch-lines">
+                      <div><span class="k">OS</span>     Linux (Universal)</div>
+                      <div><span class="k">WM</span>     Hyprland (Wayland)</div>
+                      <div><span class="k">Theme</span>  <span id="simFetchTheme">Danny's Orbital</span></div>
+                      <div><span class="k">Shell</span>  Waybar + Wofi + SwayNC</div>
+                      <div class="sim-swatches" id="simSwatches"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sim-right-stack">
+                  <div class="sim-win sim-win-inactive">
+                    <div class="sim-win-head">
+                      <span>hyprland.conf</span>
+                      <span class="sim-badge" id="simFormatBadge">Universal .conf + Lua 0.55+</span>
+                    </div>
+                    <pre class="sim-code" id="simConfigSnippet"></pre>
+                  </div>
+
+                  <div class="sim-win sim-win-toast">
+                    <span class="sim-toast-dot"></span>
+                    <span>SwayNC · Applied atomically via <code>hyprctl reload</code></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="instant-details">
+              <div class="instant-title-row">
+                <h3 id="instantDetailName">Danny's Orbital Hyprland</h3>
+                <span class="tag" id="instantDetailBadge">Signature ArchEasy</span>
+              </div>
+              <p id="instantDetailDesc" class="dim-text"></p>
+
+              <div class="spec-chips" id="instantSpecChips"></div>
+
+              <div class="instant-cli-box">
+                <div class="instant-cli-head">
+                  <span class="mono-label">Commande d’application</span>
+                  <label class="dryrun-toggle">
+                    <input type="checkbox" id="instantDryRunToggle" checked />
+                    <span>Avec <code>--dry-run</code></span>
+                  </label>
+                </div>
+                <div class="code-line">
+                  <code id="instantCliCmd">hyprland-studio --apply-builtin danny-orbital --dry-run</code>
+                  <button class="copy-btn" type="button" data-copy-target="instantCliCmd">
+                    <span>Copier</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [05] 11-DISTRO PACKAGE ENGINE & ORBITAL SURVEY
+         ====================================================================== -->
+    <section class="sec orbital" id="distros">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[05] Moteur de paquets</div>
+            <h2 class="rv d1">11 distributions.<br>Une carte de <em>dépendances</em>.</h2>
+          </div>
+          <p class="lede rv d2">
+            Détecte votre distribution via <code>/etc/os-release</code>. Arch Linux est la cible principale testée ; 10 autres disposent de commandes adaptées, d’un export de module NixOS et d’avertissements clairs avant exécution.
+          </p>
+        </div>
+
+        <div class="orb-distro-top rv d1">
+          <div class="orb-summary">
+            <div class="distro-selector" id="distroSelector" role="tablist" aria-label="Choisir la distribution Linux"></div>
+          </div>
+          <div class="orb-vis" aria-hidden="true">
+            <svg id="orb" viewBox="-330 -330 660 660" aria-label="Carte orbitale des distributions"></svg>
+          </div>
+        </div>
+
+        <div class="distro-panel frame rv d2" id="distroPanel">
+          <span class="fb"></span>
+          <div class="distro-panel-head">
+            <div>
+              <div class="distro-title-row">
+                <h3 id="distroName">Arch Linux (&amp; derivatives)</h3>
+                <span class="tag tag-ok" id="distroTierBadge">Principale · Testée</span>
+                <span class="tag" id="distroPmBadge">pacman / AUR</span>
+              </div>
+              <p id="distroWikiNote" class="dim-text"></p>
+            </div>
+            <button class="copy-btn" type="button" id="copyDistroCmdBtn">
+              <span>Copier la commande</span>
+            </button>
+          </div>
+
+          <div class="distro-cmd-tabs" role="tablist" aria-label="Type de commande">
+            <button class="cmd-tab active" type="button" data-cmd-mode="core">Base (15 paquets)</button>
+            <button class="cmd-tab" type="button" data-cmd-mode="build">Dépendances de compilation</button>
+            <button class="cmd-tab" type="button" data-cmd-mode="nixos" id="nixosModuleTabBtn" hidden>hyprland-studio.nix déclaratif</button>
+          </div>
+
+          <pre class="code-block"><code id="distroCmdCode"></code></pre>
+
+          <p class="distro-foot" id="distroFootHint">
+            Dans le terminal, lancez <code>hyprland-studio --plan-deps arch</code> pour voir ce plan.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [06] INSTALL, SHORTCUTS & 6-STEP PROTOCOL
+         ====================================================================== -->
+    <section class="sec grid-bg border-top-line" id="install">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[06] Installation et étapes</div>
+            <h2 class="rv d1">Compilez les sources<br>ou prenez une version <em>vérifiée</em>.</h2>
+          </div>
+          <p class="lede rv d2">
+            Compilez le binaire avec Cargo ou lancez l’installateur vérifié par SHA-256 dans <code>~/.local/bin</code>.
+          </p>
+        </div>
+
+        <div class="install-layout">
+          <div class="install-card frame rv">
+            <span class="fb"></span>
+            <div class="install-tabs" role="tablist" aria-label="Méthode d’installation">
+              <button class="install-tab active" type="button" data-install-tab="source">Compiler depuis les sources</button>
+              <button class="install-tab" type="button" data-install-tab="prebuilt">Installateur précompilé</button>
+              <button class="install-tab" type="button" data-install-tab="cli">Référence CLI</button>
+              <button class="install-tab" type="button" data-install-tab="flake">Flake Nix</button>
+            </div>
+
+            <div class="install-pane active" data-install-pane="source">
+              <p class="dim-text">
+                Compile le binaire Rust, l’installe dans <code>~/.local/bin/hyprland-studio</code> et enregistre le lanceur, sans root.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installSourceCode"># 1. Install build dependencies (Arch example)
+sudo pacman -S --needed git rust gtk4 libadwaita pkgconf
+
+# 2. Clone and install desktop app into ~/.local/bin
+git clone https://github.com/danny19862025/hyprland-studio.git
+cd hyprland-studio
+./scripts/install-desktop.sh</code></pre>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installSourceCode"><span>Copier</span></button>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="prebuilt" hidden>
+              <p class="dim-text">
+                Installe un binaire x86_64 de GitHub dans <code>~/.local/bin</code> avec vérification SHA-256. Relisez le script avant de le lancer.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installPrebuiltCode"># Runtime libraries on Arch (or install gtk4 + libadwaita for your distro)
+sudo pacman -S --needed gtk4 libadwaita
+
+# Download, review, and run the SHA-256 verified home-folder installer
+curl -fsSLO https://raw.githubusercontent.com/danny19862025/hyprland-studio/main/scripts/install.sh
+less install.sh          # press 'q' when done reviewing
+bash install.sh          # or: bash install.sh --uninstall</code></pre>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installPrebuiltCode"><span>Copier</span></button>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="cli" hidden>
+              <p class="dim-text">
+                Consultez au terminal paquets détectés, commits figés et différences, sans modifier de fichier.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installCliCode">hyprland-studio                                    # Launch GTK4 desktop app
+hyprland-studio --detect                           # Show detected distro, GPU &amp; Hyprland status
+hyprland-studio --list-rices                       # List all 26 GitHub + 7 built-in rices
+hyprland-studio --apply-builtin danny-orbital --dry-run  # Preview files without writing
+hyprland-studio --plan-rice hyde-project           # Inspect pinned commits &amp; full rice script
+hyprland-studio --plan-deps fedora                 # Print package plan for any of 11 distros
+hyprland-studio --nixos-module --nvidia            # Output hyprland-studio.nix with NVIDIA block</code></pre>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installCliCode"><span>Copier</span></button>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="flake" hidden>
+              <p class="dim-text">
+                NixOS ou tout Linux avec Nix : un <code>flake.nix</code> empaquette toute l’appli, rien à cloner ni à compiler à la main.
+              </p>
+              <div class="code-block-wrap">
+                <pre class="code-block"><code id="installFlakeCode"># Try it without installing anything:
+nix run github:danny19862025/hyprland-studio -- --detect
+
+# Install it to your user profile:
+nix profile install github:danny19862025/hyprland-studio
+
+# On a channel-based (non-flake) NixOS install, the commands above need this
+# once in /etc/nixos/configuration.nix, then `sudo nixos-rebuild switch`:
+#   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+# Prefer it fully declarative? Add it as a flake input and pull in the
+# module, which adds hyprland-studio to environment.systemPackages:
+#   inputs.hyprland-studio.url = "github:danny19862025/hyprland-studio";
+#   modules = [ ./configuration.nix hyprland-studio.nixosModules.default ];</code></pre>
+                <button class="copy-btn floating-copy" type="button" data-copy-target="installFlakeCode"><span>Copier</span></button>
+              </div>
+            </div>
+
+            <div class="install-links-row">
+              <a href="https://github.com/danny19862025/hyprland-studio/archive/refs/heads/main.tar.gz" class="btn btn-ghost btn-sm">
+                Télécharger les sources (.tar.gz)
+              </a>
+              <a href="https://github.com/danny19862025/hyprland-studio/releases" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                Versions GitHub
+              </a>
+              <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                Guide illustré complet
+              </a>
+            </div>
+          </div>
+
+          <div class="keys-card frame rv d1">
+            <span class="fb"></span>
+            <div class="keys-head">
+              <h3>Raccourcis par défaut</h3>
+              <span class="mono c-dim">Les 7 thèmes hors ligne</span>
+            </div>
+            <div class="keys-grid">
+              <div class="key-row"><kbd>Super + Q</kbd><span>Ouvrir le terminal Kitty</span></div>
+              <div class="key-row"><kbd>Super + R</kbd><span>Ouvrir le lanceur Wofi</span></div>
+              <div class="key-row"><kbd>Super + E</kbd><span>Ouvrir les fichiers dans Thunar</span></div>
+              <div class="key-row"><kbd>Super + C</kbd><span>Fermer la fenêtre active</span></div>
+              <div class="key-row"><kbd>Super + V</kbd><span>Rendre la fenêtre flottante</span></div>
+              <div class="key-row"><kbd>Super + Shift + V</kbd><span>Historique du presse-papiers</span></div>
+              <div class="key-row"><kbd>Super + F</kbd><span>Fenêtre en plein écran</span></div>
+              <div class="key-row"><kbd>Super + 1…0</kbd><span>Changer d’espace</span></div>
+              <div class="key-row"><kbd>Print</kbd><span>Capture d’une zone</span></div>
+              <div class="key-row"><kbd>Super + M</kbd><span>Quitter Hyprland</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="protocol">
+          <div class="step rv">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>01</b>
+            </div>
+            <h4>Détecter</h4>
+            <p>Lancez Hyprland Studio. Distribution, GPU et paquets Hyprland sont repérés au démarrage.</p>
+            <div class="out mono">Source · <b>/etc/os-release</b></div>
+          </div>
+
+          <div class="step rv d1">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>02</b>
+            </div>
+            <h4>Prévisualiser</h4>
+            <p>Relisez plans de paquets, README, commits figés et comparaisons, ou lancez <code>--dry-run</code>.</p>
+            <div class="out mono">Mode · <b>Lecture seule</b></div>
+          </div>
+
+          <div class="step rv d2">
+            <div class="node">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="currentColor" stroke-opacity=".45" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="currentColor" /></svg>
+              <b>03</b>
+            </div>
+            <h4>Appliquer</h4>
+            <p>Passez à l’un des 7 thèmes en moins d’une seconde avec <code>hyprctl reload</code>, ou installez un rice figé.</p>
+            <div class="out mono">Rechargement · <b>Moins de 1 s</b></div>
+          </div>
+
+          <div class="step rv d3">
+            <div class="node node-amber">
+              <svg viewBox="0 0 56 56" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="55" height="55" stroke="#DDA322" stroke-opacity=".6" /><path d="M0 10V0h10M46 0h10v10M56 46v10H46M10 56H0V46" stroke="#DDA322" /></svg>
+              <b>04</b>
+            </div>
+            <h4>Revenir</h4>
+            <p>Restaurez une sauvegarde datée depuis Sauvegardes et retour. Les symlinks de GNU Stow ou chezmoi restent intacts.</p>
+            <div class="out mono">État · <b>Sauvegarde d’un bloc</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [07] SAFETY INSTRUMENTS & FIELD METRICS
+         ====================================================================== -->
+    <section class="sec border-top-line" id="safety">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="idx mono rv">[07] Sécurité et suivi</div>
+            <h2 class="rv d1">Vérifié,<br>pas <em>lancé à l’aveugle.</em></h2>
+          </div>
+          <p class="lede rv d2">
+            Chaque script tiers et chaque écriture passe par commit figé, contrôle SHA-256 et sauvegarde avant de toucher vos dotfiles.
+          </p>
+        </div>
+
+        <div class="inst-grid">
+          <article class="inst rv">
+            <div class="inst-top mono"><span>CHK-01</span><span class="st">Vérifié</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g class="contour-draw" stroke="#00E3FF">
+                  <path d="M30 90h52M138 90h52" stroke-opacity=".4" />
+                  <circle cx="110" cy="90" r="28" stroke-opacity=".85" />
+                  <circle cx="110" cy="90" r="46" stroke-opacity=".35" stroke-dasharray="4 6" />
+                  <circle cx="110" cy="90" r="10" stroke="#DDA322" />
+                </g>
+              </svg>
+            </div>
+            <h3>Clones à commit figé</h3>
+            <p>Chaque rice de <code>data/github-rices.json</code> fige un commit relu. <code>hs_clone</code> utilise toujours cette révision exacte.</p>
+            <div class="inst-spec mono"><span>Catalogue</span><b>26 commits figés</b></div>
+          </article>
+
+          <article class="inst rv d1">
+            <div class="inst-top mono"><span>CHK-02</span><span class="st">Imposé</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g stroke="#00E3FF">
+                  <path class="float-4" d="M110 24l56 24v44c0 34-24 58-56 68-32-10-56-34-56-68V48z" stroke-opacity=".8" fill="rgba(0,227,255,.04)" />
+                  <path d="M90 92l14 14 28-30" stroke="#DDA322" stroke-width="1.5" />
+                </g>
+              </svg>
+            </div>
+            <h3>Scripts distants avec SHA-256</h3>
+            <p>Pas de <code>curl | bash</code> à l’aveugle. Les installateurs passent par <code>hs_run_remote</code> et sont refusés si le SHA-256 diffère.</p>
+            <div class="inst-spec mono"><span>Empreinte</span><b>SHA-256 strict</b></div>
+          </article>
+
+          <article class="inst rv d2">
+            <div class="inst-top mono"><span>CHK-03</span><span class="st amber">Prêt</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <g class="rot-slow"><circle cx="110" cy="90" r="56" stroke="#00E3FF" stroke-opacity=".3" stroke-dasharray="10 6" /></g>
+                <path d="M110 42a48 48 0 1 1-42 25" stroke="#00E3FF" stroke-opacity=".85" />
+                <path d="M68 48v20h20" stroke="#DDA322" />
+                <circle cx="110" cy="90" r="6" fill="#00E3FF" />
+              </svg>
+            </div>
+            <h3>Retour d’un bloc</h3>
+            <p>Sauvegarde d’abord <code>hypr</code>, <code>waybar</code>, <code>wofi</code>, <code>rofi</code>, <code>kitty</code>, <code>swaync</code>, <code>fastfetch</code>, <code>quickshell</code> et <code>ags</code>. En cas d’échec, l’installation s’arrête.</p>
+            <div class="inst-spec mono"><span>Symlinks</span><b>Compatible Stow / chezmoi</b></div>
+          </article>
+
+          <article class="inst rv d3">
+            <div class="inst-top mono"><span>CHK-04</span><span class="st">Réussi</span></div>
+            <div class="inst-vis">
+              <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <rect x="44" y="38" width="132" height="104" stroke="#00E3FF" stroke-opacity=".55" fill="rgba(0,227,255,.03)" />
+                <path d="M64 74l16 14-16 14" stroke="#00E3FF" stroke-width="1.5" />
+                <path d="M92 102h56" stroke="#DDA322" stroke-width="1.5" class="dash-run" />
+                <path d="M44 56h132" stroke="#00E3FF" stroke-opacity=".25" />
+              </svg>
+            </div>
+            <h3>Rust natif · 29 tests</h3>
+            <p>Bâti sur GTK4 et Libadwaita, avec tests de détection, de retour, de dry-run, de commits figés et de syntaxe <code>bash -n</code>.</p>
+            <div class="inst-spec mono"><span>Suite</span><b>29 tests automatiques</b></div>
+          </article>
+        </div>
+
+        <div class="metrics">
+          <div class="metric rv">
+            <div class="num"><span data-count="11" data-dec="0">11</span><sup>DISTROS</sup></div>
+            <div class="lbl mono">Plans de paquets Linux</div>
+            <p>Arch en cible principale et 10 autres distributions avec avertissements clairs.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30L20 28L40 24L60 25L80 18L100 19L120 14L140 12L160 10L180 7L200 4" stroke="#00E3FF" fill="none" /></svg>
+          </div>
+          <div class="metric rv d1">
+            <div class="num"><span data-count="26" data-dec="0">26</span><sup>RICES</sup></div>
+            <div class="lbl mono">Dépôts à commit figé</div>
+            <p>Configurations Quickshell, Waybar, AGS, NixOS Flakes et Material You relues avant exécution.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28L25 22L50 24L75 16L100 18L125 11L150 13L175 7L200 5" stroke="#28F9EB" fill="none" /></svg>
+          </div>
+          <div class="metric rv d2">
+            <div class="num"><span data-count="26" data-dec="0">26</span><sup>PAQUETS</sup></div>
+            <div class="lbl mono">Outils correspondants</div>
+            <p>Traduits pour pacman, nix, dnf, emerge, zypper, apt, xbps, apk et eopkg.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><g fill="#DDA322"><rect x="0" y="26" width="20" height="8" /><rect x="26" y="22" width="20" height="12" /><rect x="52" y="19" width="20" height="15" /><rect x="78" y="15" width="20" height="19" /><rect x="104" y="12" width="20" height="22" /><rect x="130" y="8" width="20" height="26" /><rect x="156" y="5" width="20" height="29" /><rect x="182" y="2" width="18" height="32" /></g></svg>
+          </div>
+          <div class="metric rv d3">
+            <div class="num"><span data-count="29" data-dec="0">29</span><sup>TESTS</sup></div>
+            <div class="lbl mono">Tests Rust et Bash</div>
+            <p>Vérification automatique du retour, des symlinks et de la syntaxe.</p>
+            <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17H60L70 5L80 29L90 10L100 23L110 17H200" stroke="#4EFFE3" fill="none" /></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [08] ABOUT, SISTER PROJECT & TOPOGRAPHIC CTA
+         ====================================================================== -->
+    <section class="cta" id="about">
+      <canvas id="cta-topo" aria-hidden="true"></canvas>
+      <div class="hero-dots cta-dots" aria-hidden="true"></div>
+      <div class="wrap cta-in">
+        <div class="about-band">
+          <div class="about-card frame rv">
+            <span class="fb"></span>
+            <div class="about-brand-row">
+              <img src="../assets/hyprland-studio.svg" alt="" width="40" height="40" />
+              <div>
+                <span class="mono c-cyan">Open source · Licence MIT</span>
+                <h2>Créé par <em>Danny Rudd</em></h2>
+              </div>
+            </div>
+            <p class="dim-text">
+              Né du module Hyprland d’ArchEasy, Hyprland Studio en fait un outil autonome Rust + GTK4 pour les distributions qui exécutent Hyprland.
+            </p>
+            <div class="about-links">
+              <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                Dépôt GitHub <span class="arw" aria-hidden="true">→</span>
+              </a>
+              <a href="https://github.com/danny19862025" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+                @danny19862025
+              </a>
+              <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                Offrez-moi un café
+              </a>
+            </div>
+          </div>
+
+          <div class="about-card frame rv d1">
+            <span class="fb"></span>
+            <span class="mono c-amber">Projet frère</span>
+            <h3>ArchEasy <em>logithèque</em></h3>
+            <p class="dim-text">
+              Cherchez à la fois dans Pacman, AUR, Flatpak et GitHub, prévisualisez 63 configs Fastfetch et gérez mises à jour et sauvegardes sous Arch Linux.
+            </p>
+            <div class="sister-actions">
+              <a href="https://danny19862025.github.io/ArchEasy/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+                Voir le site d’ArchEasy
+              </a>
+              <a href="https://github.com/danny19862025/ArchEasy" target="_blank" rel="noopener noreferrer" class="text-link mono">
+                ArchEasy sur GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a href="#top" class="brand" aria-label="Haut de Hyprland Studio">
+            <img src="../assets/hyprland-studio.svg" alt="" width="24" height="24" class="brand-logo" />
+            <span class="brand-name">HYPRLAND<b>/</b>STUDIO</span>
+          </a>
+          <p class="foot-about">
+            Atelier natif Rust + GTK4 pour installer Hyprland sur plusieurs distributions, avec rices figés, thèmes hors ligne et sauvegardes réversibles.
+          </p>
+        </div>
+        <div>
+          <h5 class="mono">Atelier</h5>
+          <a href="#showcase">Sept vues</a>
+          <a href="#strata">Couches</a>
+          <a href="#github-rices">26 rices GitHub</a>
+          <a href="#instant-rices">7 thèmes hors ligne</a>
+        </div>
+        <div>
+          <h5 class="mono">Moteur</h5>
+          <a href="#distros">11 distros Linux</a>
+          <a href="#install">Compilation et CLI</a>
+          <a href="#safety">Contrôles de sécurité</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/blob/main/docs/BEGINNER-GUIDE.md" target="_blank" rel="noopener noreferrer">Guide du débutant</a>
+        </div>
+        <div>
+          <h5 class="mono">Projet</h5>
+          <a href="https://github.com/danny19862025/hyprland-studio" target="_blank" rel="noopener noreferrer">Code source</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/releases" target="_blank" rel="noopener noreferrer">Versions</a>
+          <a href="https://github.com/danny19862025/hyprland-studio/issues" target="_blank" rel="noopener noreferrer">Tickets</a>
+          <a href="https://buymeacoffee.com/danny1986" target="_blank" rel="noopener noreferrer">Soutenir</a>
+        </div>
+      </div>
+
+      <div class="wordmark" aria-hidden="true">HYPRLAND<em>/STUDIO</em></div>
+
+      <div class="foot-bar mono">
+        <span>Hyprland Studio · Licence MIT · Danny Rudd</span>
+        <a href="#top">Retour en haut ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       RICE DETAIL & SCRIPT INSPECTOR MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="riceModalBackdrop" hidden role="dialog" aria-modal="true" aria-labelledby="riceModalTitle">
+    <div class="modal-dialog frame" id="riceModal">
+      <span class="fb"></span>
+      <div class="modal-head">
+        <div>
+          <div class="modal-title-row">
+            <h3 id="riceModalTitle">Nom du rice</h3>
+            <span class="tag tag-strong" id="riceModalStars">0 étoile</span>
+            <span class="tag tag-warn" id="riceModalArchived" hidden>Archivé en amont</span>
+          </div>
+          <p class="dim-text modal-repo-line mono" id="riceModalRepoLine">author/repo · Engine</p>
+        </div>
+        <button class="icon-btn" id="closeRiceModalBtn" type="button" aria-label="Fermer l’aperçu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-preview-hero" id="riceModalPreviewHero"></div>
+
+        <p id="riceModalDescription" class="modal-desc"></p>
+
+        <div class="modal-columns">
+          <div>
+            <span class="mono-label">Points forts</span>
+            <ul class="highlights-list" id="riceModalHighlights"></ul>
+          </div>
+          <div>
+            <span class="mono-label">Distros natives et dépendances</span>
+            <div class="modal-pill-group" id="riceModalDistros"></div>
+            <div class="modal-pill-group deps-group" id="riceModalDeps"></div>
+          </div>
+        </div>
+
+        <div class="modal-script-section">
+          <div class="modal-script-head">
+            <div>
+              <span class="mono-label">Commande d’installation figée</span>
+              <span class="muted-note" id="riceModalPinMeta"></span>
+            </div>
+            <div class="modal-distro-switch" id="riceModalDistroSwitch"></div>
+          </div>
+          <div class="code-block-wrap">
+            <pre class="code-block"><code id="riceModalCommand"></code></pre>
+            <button class="copy-btn floating-copy" type="button" data-copy-target="riceModalCommand"><span>Copier</span></button>
+          </div>
+        </div>
+
+        <div class="modal-dryrun-row">
+          <span class="mono-label">Essai à blanc au terminal</span>
+          <div class="code-line">
+            <code id="riceModalDryRun">hyprland-studio --plan-rice omarchy</code>
+            <button class="copy-btn" type="button" data-copy-target="riceModalDryRun"><span>Copier</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <a id="riceModalGhLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+          Ouvrir sur GitHub <span class="arw" aria-hidden="true">→</span>
+        </a>
+        <button class="btn btn-ghost btn-sm" id="closeRiceModalFootBtn" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FULLSCREEN SCREENSHOT LIGHTBOX
+       ======================================================================== -->
+  <div class="lightbox-backdrop" id="lightboxBackdrop" hidden role="dialog" aria-modal="true" aria-label="Visionneuse plein écran">
+    <div class="lightbox-content frame">
+      <span class="fb"></span>
+      <div class="lightbox-bar">
+        <span class="mono" id="lightboxCaption">Hyprland Studio</span>
+        <div class="lightbox-actions">
+          <button class="icon-btn" id="lightboxPrevBtn" type="button" aria-label="Capture précédente">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button class="icon-btn" id="lightboxNextBtn" type="button" aria-label="Capture suivante">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <button class="icon-btn" id="lightboxCloseBtn" type="button" aria-label="Fermer le plein écran">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <img id="lightboxImg" src="" alt="Capture agrandie de Hyprland Studio" />
+    </div>
+  </div>
+
+  <div class="toast mono" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="application/json" id="js-text">{
+ "Overview": "Vue d’ensemble",
+ "Auto-detects your Linux distribution, GPU (including NVIDIA Wayland tuning), and installed Hyprland stack with a readiness bar and 11-distro target switcher.": "Détecte votre distribution, votre GPU (réglages NVIDIA pour Wayland compris) et les éléments Hyprland installés, avec barre de préparation et choix parmi 11 distributions.",
+ "System detection": "Détection du système",
+ "Readiness tracker": "Suivi de préparation",
+ "11-distro switcher": "Choix de 11 distros",
+ "Instructions & guide": "Instructions et guide",
+ "Step-by-step walkthrough with copyable Hyprland installation commands for all 11 distros, safety rules, and the built-in CLI reference.": "Pas à pas avec commandes à copier pour installer Hyprland sur 11 distributions, règles de sécurité et référence CLI intégrée.",
+ "Step-by-step guide": "Guide pas à pas",
+ "Per-distro commands": "Commandes par distro",
+ "CLI cheatsheet": "Aide-mémoire CLI",
+ "GitHub rices (26)": "Rices GitHub (26)",
+ "Filter 26 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts.": "Filtrez 26 projets Hyprland par Quickshell, Waybar, AGS, NixOS Flake ou Material You, et relisez README, fichiers et scripts figés.",
+ "26 curated rices": "26 rices choisis",
+ "Commit-pinned clones": "Clones à commit figé",
+ "Live repo previews": "Aperçu du dépôt",
+ "Instant rices (7)": "Rices instantanés (7)",
+ "Switch complete local Hyprland stacks (hyprland.conf or Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) in under a second with two-column diff previews.": "Changez d’ensemble Hyprland complet (hyprland.conf ou Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) en moins d’une seconde, avec comparaison sur deux colonnes.",
+ "Under 1s switch": "Changement en moins de 1 s",
+ "Two-column diffs": "Comparaison sur deux colonnes",
+ "NVIDIA toggle": "Option NVIDIA",
+ "Universal deps": "Dépendances",
+ "Select from 26 Hyprland ecosystem tools mapped to pacman/AUR, nix, dnf/COPR, emerge, zypper, apt, xbps-install, apk, eopkg, or nix profile, plus NixOS module export.": "Choisissez parmi 26 outils Hyprland pour pacman/AUR, nix, dnf/COPR, emerge, zypper, apt, xbps-install, apk, eopkg ou nix profile, avec export de module NixOS.",
+ "26 mapped tools": "26 outils",
+ "NixOS .nix export": "Export .nix",
+ "Gentoo USE notes": "Notes USE Gentoo",
+ "Backups & rollback": "Sauvegardes et retour",
+ "Every rice installation captures a timestamped snapshot in ~/.local/share/hyprland-studio/backups/ before modifying a file, preserving symlinks for one-click restore.": "Chaque installation crée une sauvegarde datée dans ~/.local/share/hyprland-studio/backups/ avant toute modification et garde les symlinks pour restaurer en un clic.",
+ "Auto snapshot": "Sauvegarde automatique",
+ "Symlink-safe restore": "Respect des symlinks",
+ "Manual checkpoints": "Points manuels",
+ "About & updates": "À propos et mises à jour",
+ "GitHub release update checker, detected system paths, MIT license details, and links to the repository and ArchEasy sister project.": "Recherche de versions, chemins détectés, licence MIT et liens vers le dépôt et ArchEasy.",
+ "Release checker": "Recherche de versions",
+ "MIT license": "Licence MIT",
+ "ArchEasy sister project": "Projet frère ArchEasy",
+ "ArchEasy signature": "Signature ArchEasy",
+ "Danny's personal Hyprland desktop adapted for every Linux distro. Includes 15px rounding, Waybar, Wofi, Kitty, SwayNC, and Fastfetch — supports both universal hyprland.conf and Hyprland 0.55+ Lua.": "Le bureau Hyprland personnel de Danny, adapté à toutes les distributions. Angles de 15 px, Waybar, Wofi, Kitty, SwayNC et Fastfetch ; compatible hyprland.conf et Lua d’Hyprland 0.55+.",
+ "Pastel dark": "Pastel sombre",
+ "Cohesive Catppuccin Mocha styling across Hyprland borders, Waybar, Wofi launcher, Kitty terminal, SwayNC notifications, and Fastfetch.": "Style Catppuccin Mocha cohérent sur bordures, Waybar, Wofi, Kitty, SwayNC et Fastfetch.",
+ "Midnight indigo": "Indigo de minuit",
+ "High-contrast developer legibility with deep indigo panels, electric blue active borders, and snappy bezier animations.": "Lisibilité contrastée pour coder : panneaux indigo, bordures bleu vif et animations vives.",
+ "Warm retro": "Rétro chaleureux",
+ "Built for long coding sessions. Combines warm charcoal surfaces with amber and terracotta accents across Hyprland, Waybar, Wofi, Kitty, and SwayNC.": "Pour les longues sessions de code : surfaces charbon, ambre et terre cuite sur Hyprland, Waybar, Wofi, Kitty et SwayNC.",
+ "Polar night": "Nuit polaire",
+ "Scandinavian palette built on Nord's Polar Night and Frost tones across Waybar, Wofi, Kitty, and SwayNC.": "Palette scandinave issue de Polar Night et Frost de Nord pour Waybar, Wofi, Kitty et SwayNC.",
+ "Monochrome minimal": "Minimal monochrome",
+ "Minimal 4px gaps, 1px hairline borders, compact island bar, and light animations suited for laptops and older GPUs.": "Écarts de 4 px, bordures de 1 px, barre compacte et animations légères pour portables et GPU anciens.",
+ "macOS inspired": "Inspiré de macOS",
+ "An offline macOS Tahoe look inspired by the Lickintosh shell: translucent graphite panels, heavy blur, hairline borders and Apple-style accents. No Quickshell needed.": "Un look macOS Tahoe hors ligne inspiré de Lickintosh : panneaux graphite translucides, flou marqué, bordures fines et accents façon Apple. Sans Quickshell.",
+ "Primary tested target (Arch, CachyOS, EndeavourOS, Manjaro, Garuda). Core packages come from extra; Quickshell, AGS, Caelestia, and Wallust use paru or yay.": "Cible principale testée (Arch, CachyOS, EndeavourOS, Manjaro, Garuda). Les paquets de base viennent d’extra ; Quickshell, AGS, Caelestia et Wallust passent par paru ou yay.",
+ "Experimental in Hyprland Studio. New to Nix? Follow the 3 numbered steps below in order — each one builds on the last.": "Expérimental dans Hyprland Studio. Vous débutez avec Nix ? Suivez dans l’ordre les 3 étapes numérotées ; chacune s’appuie sur la précédente.",
+ "Fedora 40+ ships Hyprland in official repos. Companion Wayland tools (hyprlock, hypridle, hyprpaper, swww) use the maintained sdegler/hyprland COPR.": "Fedora 40+ fournit Hyprland officiellement. Les outils Wayland (hyprlock, hypridle, hyprpaper, swww) utilisent le COPR sdegler/hyprland.",
+ "Hyprland is in Gentoo's main tree (gui-wm/hyprland). Enables the GURU overlay for companion Wayland packages like cliphist, hyprpolkitagent, and swaync.": "Hyprland est dans l’arbre principal de Gentoo (gui-wm/hyprland). Active l’overlay GURU pour cliphist, hyprpolkitagent et swaync.",
+ "Supported on Tumbleweed and Slowroll via zypper. Not supported on openSUSE Leap due to older Wayland and compiler libraries.": "Pris en charge sur Tumbleweed et Slowroll via zypper. Pas sur openSUSE Leap, aux bibliothèques trop anciennes.",
+ "Requires Debian Trixie (testing) or Sid (unstable). Bookworm lacks the modern Wayland and compiler libraries required by Hyprland.": "Exige Debian Trixie ou Sid. Bookworm n’a pas les bibliothèques récentes requises par Hyprland.",
+ "Available in Ubuntu 24.10+ universe repos. On Ubuntu 24.04 LTS, use JaKooLit's Ubuntu-Hyprland installer inside Hyprland Studio or the Nix fallback.": "Disponible dans universe dès Ubuntu 24.10. Sur Ubuntu 24.04 LTS, utilisez l’installateur Ubuntu-Hyprland de JaKooLit dans Hyprland Studio, ou Nix.",
+ "Configures the community Makrennel/hyprland-void binary repository for xbps-install on Void glibc (announced explicitly before adding).": "Configure le dépôt binaire Makrennel/hyprland-void pour xbps-install sur Void glibc (annoncé avant l’ajout).",
+ "Requires Alpine Edge with community and testing repositories enabled, plus seatd or elogind for Wayland session permissions.": "Exige Alpine Edge avec les dépôts community et testing, plus seatd ou elogind pour la session Wayland.",
+ "Supported via eopkg on Solus rolling release. Newer shells such as Quickshell or AGS may require building from source or Nix.": "Pris en charge via eopkg sur Solus. Les shells récents comme Quickshell ou AGS peuvent demander une compilation ou Nix.",
+ "Recommended by the Hyprland Wiki for distros with older system libraries: installs isolated Hyprland packages via Nix without disturbing host libraries.": "Recommandé par le wiki Hyprland pour les distributions aux bibliothèques anciennes : paquets isolés via Nix, sans toucher au système.",
+ "Copied": "Copié",
+ "Showing {a} of {b} matching rices ({c} total)": "{a} rices affichés sur {b} ({c} au total)",
+ "Show fewer rices": "Afficher moins",
+ "Show all {n} rices": "Afficher les {n} rices",
+ "No Hyprland rices matched. Clear the filter or search for Quickshell, Waybar, or NixOS.": "Aucun rice ne correspond. Retirez le filtre ou cherchez Quickshell, Waybar ou NixOS.",
+ "Pinned": "Figé",
+ "Archived": "Archivé",
+ "{n} stars": "{n} étoiles",
+ "Preview & script": "Aperçu et script",
+ "Refreshing…": "Actualisation…",
+ "Refresh stars": "Actualiser les étoiles",
+ "Refreshed live GitHub stars for {n} repos": "Étoiles actualisées pour {n} dépôts",
+ "Using bundled star counts (GitHub API unavailable or rate-limited)": "Étoiles intégrées utilisées (API GitHub indisponible ou limitée)",
+ "Rounding": "Arrondi",
+ "Gaps": "Écarts",
+ "Border": "Bordure",
+ "Primary · Tested": "Principale · Testée",
+ "Experimental": "Expérimental",
+ "Run {command} in your terminal to inspect this plan.": "Lancez {command} dans le terminal pour voir ce plan.",
+ "Opinionated, ultra-crisp developer Hyprland desktop by DHH — now shipped as its own Arch-based ISO.": "Bureau Hyprland net et affirmé pour développeurs, par DHH ; désormais avec sa propre ISO basée sur Arch.",
+ "The #1 most starred Hyprland rice on GitHub — fluid Material 3 shell, AI sidebar & workspace overview.": "Le rice Hyprland le plus étoilé sur GitHub : shell Material 3, barre IA et vue des espaces.",
+ "Fluid morphing Qt6/QML desktop shell with dynamic island bar, control dashboard & Material You.": "Shell Qt6/QML fluide avec barre en îlot, tableau de bord et Material You.",
+ "Sleek, plugin-extensible Quickshell desktop environment for Hyprland, Niri & Sway.": "Environnement Quickshell élégant et extensible pour Hyprland, Niri et Sway.",
+ "Aesthetic, modular XDG-compliant Hyprland framework with Wallbash theming & rich theme gallery.": "Cadre Hyprland modulaire conforme XDG, thèmes Wallbash et riche galerie.",
+ "Blazing-fast Material Design 3 desktop shell for Hyprland, Niri & Sway powered by Quickshell + Go.": "Shell Material Design 3 ultra-rapide pour Hyprland, Niri et Sway, avec Quickshell + Go.",
+ "Compositor-agnostic Quickshell desktop shell for Hyprland, Niri and Sway with a one-line installer.": "Shell Quickshell pour Hyprland, Niri et Sway, installé en une ligne.",
+ "Production-grade Hyprland desktop by Stephan Raabe with native Arch, Fedora & openSUSE support.": "Bureau Hyprland abouti de Stephan Raabe, pour Arch, Fedora et openSUSE.",
+ "Dedicated automated installers for Arch, Fedora, Debian, Ubuntu, openSUSE & NixOS Flakes.": "Installateurs automatiques pour Arch, Fedora, Debian, Ubuntu, openSUSE et NixOS Flakes.",
+ "The legendary TypeScript/GTK desktop shell dotfiles by the creator of AGS & Astal.": "Les célèbres dotfiles TypeScript/GTK du créateur d’AGS et Astal.",
+ "Feature-packed AGS bar & dashboard for Hyprland with live GUI theme editor and 20+ built-in themes.": "Barre et tableau de bord AGS très complets, éditeur de thèmes en direct et plus de 20 thèmes.",
+ "Simple, fast Hyprland + Quickshell setup for Arch you can make your own without editing config files.": "Hyprland + Quickshell simple et rapide pour Arch, personnalisable sans éditer de fichier.",
+ "The Quickshell successor to Ax-Shell — an extremely customizable Hyprland shell.": "Le successeur Quickshell d’Ax-Shell : un shell très personnalisable.",
+ "Harmonizing Hyprland's tiling logic with a calm, soft-spoken minimalist aesthetic.": "La logique de pavage d’Hyprland dans une esthétique minimaliste et calme.",
+ "Android Material You dynamic color generation extracted live from your wallpaper.": "Couleurs Material You d’Android extraites en direct de votre fond d’écran.",
+ "Hackable Python/Fabric Hyprland shell with macOS-inspired interactive notch & pill widgets.": "Shell Python/Fabric modifiable avec encoche interactive et widgets façon macOS.",
+ "Modular declarative NixOS & Home Manager Hyprland configuration by a Hyprland/Nix maintainer.": "Configuration NixOS et Home Manager modulaire d’un mainteneur Hyprland/Nix.",
+ "Compositor-agnostic Rust shell from the HyprPanel author — where HyprPanel development moved.": "Shell Rust de l’auteur d’HyprPanel, où le développement se poursuit.",
+ "Material-styled Hyprland desktop built on Ignis, the Python GTK4 widget framework by the same author.": "Bureau Hyprland de style Material bâti sur Ignis, le framework Python GTK4 du même auteur.",
+ "A 1990s retro desktop for Hyprland or Sway — beveled windows, GTK theme and icons included.": "Un bureau rétro des années 90 pour Hyprland ou Sway : fenêtres biseautées, thème GTK et icônes.",
+ "Highly polished, performance-focused Arch + Hyprland + Quickshell dotfiles with dynamic theming.": "Dotfiles Arch + Hyprland + Quickshell soignés et rapides, thèmes dynamiques.",
+ "Flexible, extensible Hyprland desktop shell built with QML, C++ and JavaScript.": "Shell Hyprland souple et extensible en QML, C++ et JavaScript.",
+ "NixOS + Hyprland rice with flakes, Home Manager and dev-shells — auto-generates hardware config.": "Rice NixOS + Hyprland avec flakes, Home Manager et dev-shells ; génère la config matérielle.",
+ "Classic beginner-friendly Hyprland rice with clean dark glass Waybar, Wofi & light/dark toggle.": "Rice classique pour débuter : Waybar en verre sombre, Wofi et bascule clair/sombre.",
+ "Minimal yet gorgeous Quickshell-based Hyprland dotfiles for Arch, Fedora and Debian.": "Dotfiles Quickshell minimalistes et élégants pour Arch, Fedora et Debian.",
+ "A macOS Tahoe-inspired Quickshell desktop: global menu, notch, dock, Control Center, Spotlight and liquid glass.": "Bureau Quickshell inspiré de macOS Tahoe : menu global, encoche, dock, Control Center, Spotlight et verre liquide."
+}</script>
+  <script src="../i18n.js"></script>
+  <script src="../rices-data.js"></script>
+  <script src="../app.js"></script>
+  <script src="../motion.js"></script>
+</body>
+</html>
