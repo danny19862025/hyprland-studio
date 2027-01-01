@@ -71,7 +71,7 @@ nix run github:danny19862025/hyprland-studio          # try it without installin
 nix profile install github:danny19862025/hyprland-studio  # install it to your user profile
 ```
 
-See [Nix flake](#nix-flake-nixos--any-linux-with-nix) below for using it as a NixOS module input.
+See [Nix flake](#nix-flake-nixos-or-any-linux-with-nix) below for using it as a NixOS module input.
 
 ## Supported Linux Distributions
 
