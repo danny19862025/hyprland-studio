@@ -2336,6 +2336,38 @@ h3 em {
   color: var(--amber);
 }
 
+.distro-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.distro-icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex-shrink: 0;
+  opacity: 0.88;
+  transition: opacity 200ms var(--ease);
+}
+
+.distro-pill:hover .distro-icon,
+.distro-pill.active .distro-icon {
+  opacity: 1;
+}
+
+.distro-pill[data-distro-id="arch"] .distro-icon { color: #1793d1; }
+.distro-pill[data-distro-id="nixos"] .distro-icon,
+.distro-pill[data-distro-id="nix"] .distro-icon { color: #7ebae4; }
+.distro-pill[data-distro-id="fedora"] .distro-icon { color: #51a2da; }
+.distro-pill[data-distro-id="gentoo"] .distro-icon { color: #9f92e8; }
+.distro-pill[data-distro-id="opensuse"] .distro-icon { color: #73ba25; }
+.distro-pill[data-distro-id="debian"] .distro-icon { color: #e2366b; }
+.distro-pill[data-distro-id="ubuntu"] .distro-icon { color: #e95420; }
+.distro-pill[data-distro-id="void"] .distro-icon { color: #5cb88a; }
+.distro-pill[data-distro-id="alpine"] .distro-icon { color: #3b9eff; }
+.distro-pill[data-distro-id="solus"] .distro-icon { color: #5294e2; }
+
 .orb-vis {
   position: relative;
   aspect-ratio: 1;
