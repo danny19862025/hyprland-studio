@@ -79,17 +79,17 @@ Hyprland Studio detects your distribution from `/etc/os-release`. **Arch is the 
 
 | Distro | Package Manager | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| **Arch Linux** (CachyOS, EndeavourOS, Manjaro, Garuda) | `pacman` + `paru`/`yay` | ✅ Primary · Tested | Auto-detects AUR helper for Quickshell / AGS / Caelestia |
-| **NixOS** | `nix` / `nixos-rebuild` | 🧪 Experimental | Declarative `hyprland-studio.nix` module generator + NVIDIA block |
-| **Fedora Linux** (Nobara, Ultramarine) | `dnf` + COPR | 🧪 Experimental | Uses the maintained `sdegler/hyprland` COPR for companion tools |
-| **Gentoo Linux** | `emerge` (Portage) | 🧪 Experimental | Category/atom mapping (`gui-wm/hyprland`) + USE flags & GURU guide |
-| **openSUSE Tumbleweed / Slowroll** | `zypper` | 🧪 Experimental | Tumbleweed package mapping |
-| **Debian (Testing / Trixie / Sid)** | `apt` | 🧪 Experimental | Trixie/Sid package mapping + Stable warning |
-| **Ubuntu (24.10+)** | `apt` (`universe`) | 🧪 Experimental | Enables `universe` + JaKooLit Ubuntu-Hyprland |
-| **Void Linux** | `xbps-install` | 🧪 Experimental | Adds the third-party `Makrennel/hyprland-void` repo (announced before it is added) |
-| **Alpine Linux (Edge)** | `apk` | 🧪 Experimental | Community/testing package mapping |
-| **Solus** | `eopkg` | 🧪 Experimental | `eopkg` mapping |
-| **Any Distro (Nix Fallback)** | `nix profile` | 🧪 Experimental | Recommended by the Hyprland Wiki for older libraries |
+| <img src="https://cdn.simpleicons.org/archlinux/1793D1" width="16" height="16" alt="" valign="middle" /> **Arch Linux** (CachyOS, EndeavourOS, Manjaro, Garuda) | `pacman` + `paru`/`yay` | ✅ Primary · Tested | Auto-detects AUR helper for Quickshell / AGS / Caelestia |
+| <img src="https://cdn.simpleicons.org/nixos/7EBAE4" width="16" height="16" alt="" valign="middle" /> **NixOS** | `nix` / `nixos-rebuild` | 🧪 Experimental | Declarative `hyprland-studio.nix` module generator + NVIDIA block |
+| <img src="https://cdn.simpleicons.org/fedora/51A2DA" width="16" height="16" alt="" valign="middle" /> **Fedora Linux** (Nobara, Ultramarine) | `dnf` + COPR | 🧪 Experimental | Uses the maintained `sdegler/hyprland` COPR for companion tools |
+| <img src="https://cdn.simpleicons.org/gentoo/9F92E8" width="16" height="16" alt="" valign="middle" /> **Gentoo Linux** | `emerge` (Portage) | 🧪 Experimental | Category/atom mapping (`gui-wm/hyprland`) + USE flags & GURU guide |
+| <img src="https://cdn.simpleicons.org/opensuse/73BA25" width="16" height="16" alt="" valign="middle" /> **openSUSE Tumbleweed / Slowroll** | `zypper` | 🧪 Experimental | Tumbleweed package mapping |
+| <img src="https://cdn.simpleicons.org/debian/D70A53" width="16" height="16" alt="" valign="middle" /> **Debian (Testing / Trixie / Sid)** | `apt` | 🧪 Experimental | Trixie/Sid package mapping + Stable warning |
+| <img src="https://cdn.simpleicons.org/ubuntu/E95420" width="16" height="16" alt="" valign="middle" /> **Ubuntu (24.10+)** | `apt` (`universe`) | 🧪 Experimental | Enables `universe` + JaKooLit Ubuntu-Hyprland |
+| <img src="https://cdn.simpleicons.org/voidlinux/5CB88A" width="16" height="16" alt="" valign="middle" /> **Void Linux** | `xbps-install` | 🧪 Experimental | Adds the third-party `Makrennel/hyprland-void` repo (announced before it is added) |
+| <img src="https://cdn.simpleicons.org/alpinelinux/3B9EFF" width="16" height="16" alt="" valign="middle" /> **Alpine Linux (Edge)** | `apk` | 🧪 Experimental | Community/testing package mapping |
+| <img src="https://cdn.simpleicons.org/solus/5294E2" width="16" height="16" alt="" valign="middle" /> **Solus** | `eopkg` | 🧪 Experimental | `eopkg` mapping |
+| <img src="https://cdn.simpleicons.org/nixos/7EBAE4" width="16" height="16" alt="" valign="middle" /> **Any Distro (Nix Fallback)** | `nix profile` | 🧪 Experimental | Recommended by the Hyprland Wiki for older libraries |
 
 ---
 
@@ -151,12 +151,12 @@ Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `
 ## Build & Run
 
 ### Build Dependencies
-- **Arch**: `sudo pacman -S --needed rust gtk4 libadwaita pkgconf`
-- **Fedora**: `sudo dnf install rust cargo gtk4-devel libadwaita-devel pkgconf`
-- **Gentoo**: `sudo emerge --ask dev-lang/rust gui-libs/gtk gui-libs/libadwaita`
-- **openSUSE**: `sudo zypper in rust cargo gtk4-devel libadwaita-devel pkg-config`
-- **Debian / Ubuntu**: `sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config`
-- **NixOS**: `nix-shell -p cargo rustc pkg-config gtk4 libadwaita`
+- <img src="https://cdn.simpleicons.org/archlinux/1793D1" width="16" height="16" alt="" valign="middle" /> **Arch**: `sudo pacman -S --needed rust gtk4 libadwaita pkgconf`
+- <img src="https://cdn.simpleicons.org/fedora/51A2DA" width="16" height="16" alt="" valign="middle" /> **Fedora**: `sudo dnf install rust cargo gtk4-devel libadwaita-devel pkgconf`
+- <img src="https://cdn.simpleicons.org/gentoo/9F92E8" width="16" height="16" alt="" valign="middle" /> **Gentoo**: `sudo emerge --ask dev-lang/rust gui-libs/gtk gui-libs/libadwaita`
+- <img src="https://cdn.simpleicons.org/opensuse/73BA25" width="16" height="16" alt="" valign="middle" /> **openSUSE**: `sudo zypper in rust cargo gtk4-devel libadwaita-devel pkg-config`
+- <img src="https://cdn.simpleicons.org/debian/D70A53" width="16" height="16" alt="" valign="middle" /> **Debian / Ubuntu**: `sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev pkg-config`
+- <img src="https://cdn.simpleicons.org/nixos/7EBAE4" width="16" height="16" alt="" valign="middle" /> **NixOS**: `nix-shell -p cargo rustc pkg-config gtk4 libadwaita`
 
 ### Nix flake (NixOS or any Linux with Nix)
 No cloning, no build dependencies to install by hand — `flake.nix` packages the whole app:
