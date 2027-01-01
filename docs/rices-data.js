@@ -1425,7 +1425,7 @@ window.HYPRLAND_STUDIO_GITHUB_RICES = [
       "#ccb565",
       "#95cc64"
     ],
-    "bar_style": "island",
+    "bar_style": "top",
     "native_distros": [
       "arch"
     ],
@@ -1445,7 +1445,7 @@ window.HYPRLAND_STUDIO_GITHUB_RICES = [
       "git",
       "curl"
     ],
-    "default_command": "hs_clone https://github.com/t4lentles5/minflair.git \"$HOME/HyprlandStudio-Rices/minflair\" && cd \"$HOME/HyprlandStudio-Rices/minflair\" && echo 'Review install.sh (or build the Rust CLI with cargo install --path cli --locked), then run: ./install.sh --dry-run or ./install.sh'",
+    "default_command": "hs_clone https://github.com/t4lentles5/minflair.git \"$HOME/HyprlandStudio-Rices/minflair\" && cd \"$HOME/HyprlandStudio-Rices/minflair\" && echo 'Arch-based distros only: the installer needs pacman. Review install.sh (or build the Rust CLI with cargo install --path cli --locked), then run: ./install.sh --dry-run or ./install.sh'",
     "distro_commands": {},
     "preview_images": [
       "https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/convex.png",

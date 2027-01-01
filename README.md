@@ -223,5 +223,15 @@ cargo test --release
 ```
 The suite covers distro detection, per-distro install plans, backup/rollback (symlinked dotfiles, back-to-back snapshots, automatic rollback of a half-finished apply, undoing a restore), dry-run reports (and that they change nothing), commit pinning and checksum-pinned installers, the release installer (against a fake local release), and a `bash -n` syntax check of every generated rice script for every distro.
 
+### Adding a rice
+1. Read the rice's installer first. Note which distros it supports, what it changes outside `~/.config`, and its default bar style.
+2. Add the entry to `data/github-rices.json`, in star order, and copy the same entry to `docs/rices-data.js`. Pin the reviewed commit in `pins` and set `pinned_on`.
+3. If the installer only works on some distros, start the message in `default_command` with that limit (for example, `Arch-based distros only`). The app installs dependencies on any distro, and `native_distros` does not block the others.
+4. Set `bar_style` to `top`, `floating` or `island`, matching the rice's default look rather than an optional one.
+5. Update the rice count and list in this README, `docs/BEGINNER-GUIDE.md`, `docs/index.html`, `docs/app.js`, `src/ui.rs` and `translations/*.txt`. Do not change the separate count of 26 mapped packages.
+6. Add the tagline to every file in `translations/`, then run `python3 tools/build_translations.py`.
+7. Retake the screenshots with `cargo test --release capture_docs_screenshots -- --ignored` (it shows your own distro and backups, so check each image), then copy them from `assets/screenshots/` to `docs/assets/screenshots/`.
+8. Run `cargo test --release`, then check `--plan-rice <id>` for a supported and an unsupported distro.
+
 ### Publishing a release
 Bump `version` in `Cargo.toml`, commit, then `git tag v0.2.0 && git push origin v0.2.0`. The **Release** workflow tests, builds the x86_64 binary, and attaches `hyprland-studio-<tag>-x86_64-linux.tar.gz` plus its `.sha256` to a GitHub Release, which `scripts/install.sh` installs from.
