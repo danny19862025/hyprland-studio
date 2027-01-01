@@ -28,12 +28,12 @@
       badges: [tr("Step-by-step guide"), tr("Per-distro commands"), tr("CLI cheatsheet")],
     },
     "github-rices": {
-      title: tr("GitHub rices (26)"),
-      windowTitle: "Hyprland Studio — GitHub rices (26)",
+      title: tr("GitHub rices (27)"),
+      windowTitle: "Hyprland Studio — GitHub rices (27)",
       src: ASSETS + "assets/screenshots/github-rices.png",
       alt: "Hyprland Studio GitHub rices tab screenshot",
-      desc: tr("Filter 26 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts."),
-      badges: [tr("26 curated rices"), tr("Commit-pinned clones"), tr("Live repo previews")],
+      desc: tr("Filter 27 curated GitHub Hyprland projects by Quickshell, Waybar, AGS, NixOS Flake, or Material You, and inspect READMEs, file trees, and commit-pinned scripts."),
+      badges: [tr("27 curated rices"), tr("Commit-pinned clones"), tr("Live repo previews")],
     },
     "instant-rices": {
       title: tr("Instant rices (7)"),

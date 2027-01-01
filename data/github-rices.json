@@ -1397,6 +1397,67 @@
     "pinned_on": "2026-12-09"
   },
   {
+    "id": "minflair",
+    "name": "Minflair",
+    "author": "t4lentles5",
+    "repo": "t4lentles5/minflair",
+    "stars": 320,
+    "shell_engine": "Quickshell (QML)",
+    "category": "Full Desktop Suite",
+    "tagline": "Modular Arch Quickshell desktop for Hyprland & Niri with three live bar styles and adaptive wallpaper theming.",
+    "description": "Minimal-by-design Arch Linux desktop for Hyprland and Niri built on Quickshell. Switch live between Convex, Island and Edge top bars, extract dynamic wallpaper accents across terminals, Neovim, GTK, Qt and SDDM, and pick only the components you want with its interactive Rust CLI installer.",
+    "highlights": [
+      "Hyprland & Niri support with live Convex, Island and Edge bar styles",
+      "Real-time adaptive wallpaper colors across bar, Kitty, Neovim, GTK, Qt & SDDM",
+      "Unified OSD, media visualizer, smart launcher, Pomodoro, package store & lock screen",
+      "Modular Rust CLI installer & gaming mode with per-component selection"
+    ],
+    "tags": [
+      "Quickshell",
+      "Full DE",
+      "Minimal",
+      "Animations"
+    ],
+    "palette": [
+      "#0c0b08",
+      "#18160f",
+      "#ccb565",
+      "#95cc64"
+    ],
+    "bar_style": "island",
+    "native_distros": [
+      "arch"
+    ],
+    "dependencies": [
+      "hyprland",
+      "quickshell",
+      "hypridle",
+      "kitty",
+      "wl-clipboard",
+      "cliphist",
+      "grim",
+      "slurp",
+      "wireplumber",
+      "brightnessctl",
+      "starship",
+      "fastfetch",
+      "git",
+      "curl"
+    ],
+    "default_command": "hs_clone https://github.com/t4lentles5/minflair.git \"$HOME/HyprlandStudio-Rices/minflair\" && cd \"$HOME/HyprlandStudio-Rices/minflair\" && echo 'Review install.sh (or build the Rust CLI with cargo install --path cli --locked), then run: ./install.sh --dry-run or ./install.sh'",
+    "distro_commands": {},
+    "preview_images": [
+      "https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/convex.png",
+      "https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/edge.png",
+      "https://opengraph.githubassets.com/1/t4lentles5/minflair"
+    ],
+    "archived": false,
+    "pins": {
+      "https://github.com/t4lentles5/minflair.git": "3307dceb2c4bd182d21dbf04a0a79f7ef7df0328"
+    },
+    "pinned_on": "2027-01-01"
+  },
+  {
     "id": "hyprconf",
     "name": "Hyprconf",
     "author": "shell-ninja",

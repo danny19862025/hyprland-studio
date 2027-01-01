@@ -1,6 +1,6 @@
 1 | Hyprland Studio — Configuración y rices de Hyprland para varias distribuciones
-2 | App nativa en Rust + GTK4 para instalar las dependencias de Hyprland en 11 distribuciones, ver 26 rices de GitHub fijados a un commit, cambiar entre 7 temas sin conexión y gestionar copias con vuelta atrás.
-3 | Instala Hyprland en 11 distribuciones de Linux, mira 26 rices de GitHub fijados a un commit y cambia entre 7 temas sin conexión con copias para volver atrás.
+2 | App nativa en Rust + GTK4 para instalar las dependencias de Hyprland en 11 distribuciones, ver 27 rices de GitHub fijados a un commit, cambiar entre 7 temas sin conexión y gestionar copias con vuelta atrás.
+3 | Instala Hyprland en 11 distribuciones de Linux, mira 27 rices de GitHub fijados a un commit y cambia entre 7 temas sin conexión con copias para volver atrás.
 5 | Inicio de Hyprland Studio
 6 | Muestra
 7 | Rices
@@ -17,9 +17,9 @@
 24 | <1/> Rust · GTK4 · Libadwaita · MIT <2/> <3>Banco de trabajo para Wayland</3>
 26 | listo en
 27 | 11 distros.
-28 | Instala Hyprland en tu distribución, inspecciona 26 rices de GitHub fijados a un commit y cambia entre 7 temas sin conexión en menos de un segundo, con copias automáticas.
+28 | Instala Hyprland en tu distribución, inspecciona 27 rices de GitHub fijados a un commit y cambia entre 7 temas sin conexión en menos de un segundo, con copias automáticas.
 29 | Instalar Hyprland Studio <1>→</1>
-30 | Ver los 26 rices
+30 | Ver los 27 rices
 31 | Copiar
 32 | Copiar comando
 33 | Se compila en <1>~/.local/bin/hyprland-studio</1> sin root. <2>Guía para principiantes</2>
@@ -28,7 +28,7 @@
 36 | Cambia de pestaña para ver cada pantalla de Hyprland Studio. Elige una captura para abrirla a tamaño completo.
 37 | <1>01</1> Resumen
 38 | <1>02</1> Instrucciones y guía
-39 | <1>03</1> Rices de GitHub (26)
+39 | <1>03</1> Rices de GitHub (27)
 40 | <1>04</1> Rices al instante (7)
 41 | <1>05</1> Dependencias
 42 | <1>06</1> Copias y vuelta atrás
@@ -47,7 +47,7 @@
 56 | Corta el escritorio<1/>en <2>ocho</2> capas.
 57 | Desplázate para separar cada archivo que Hyprland Studio gestiona en bloque, desde las reglas de Wayland hasta las copias que respetan symlinks.
 58 | [03] Catálogo
-59 | 26 rices de <1/><2>GitHub</2> elegidos.
+59 | 27 rices de <1/><2>GitHub</2> elegidos.
 60 | Filtra por tipo de shell, mira paletas reales y commits fijados, y lee el script exacto antes de ejecutar nada.
 61 | Actualizar estrellas
 62 | Obtener las estrellas actuales desde la API de GitHub
@@ -57,13 +57,13 @@
 66 | Orden: más estrellas
 67 | Orden: más distros
 68 | Orden: de la A a la Z
-69 | Todos (26)
+69 | Todos (27)
 73 | Varias distros
 76 | Minimalista
 77 | Filtrar rices por categoría
-78 | Mostrando 9 de 26 rices elegidos
+78 | Mostrando 9 de 27 rices elegidos
 79 | Cada clon está fijado a un commit revisado
-80 | Mostrar los 26 rices
+80 | Mostrar los 27 rices
 81 | [04] Temas al instante
 82 | Siete temas sin conexión.<1/>En menos de un <2>segundo.</2>
 83 | Conjuntos locales completos (<1>hyprland.conf</1> o <2>hyprland.lua</2>, <3>waybar</3>, <4>wofi</4>, <5>kitty</5>, <6>swaync</6>, <7>fastfetch</7>) con comparación lado a lado, ajuste automático de NVIDIA para Wayland y <8>hyprctl reload</8> en vivo.
@@ -128,7 +128,7 @@
 146 | Clones con commit fijado
 147 | Cada rice de <1>data/github-rices.json</1> fija un commit revisado. <2>hs_clone</2> usa siempre esa revisión exacta.
 148 | Catálogo
-149 | 26 commits fijados
+149 | 27 commits fijados
 151 | Obligatorio
 152 | Scripts remotos con SHA-256
 153 | Nada de <1>curl | bash</1> a ciegas. Los instaladores se descargan con <2>hs_run_remote</2> y no se ejecutan si el SHA-256 no coincide.
@@ -171,7 +171,7 @@
 193 | Banco
 194 | Siete vistas
 195 | Capas
-196 | 26 rices de GitHub
+196 | 27 rices de GitHub
 197 | 7 temas sin conexión
 198 | Motor
 199 | 11 distros de Linux
@@ -205,9 +205,9 @@
 230 | Guía paso a paso
 231 | Comandos por distro
 232 | Chuleta de la CLI
-233 | Rices de GitHub (26)
-234 | Filtra 26 proyectos de Hyprland por Quickshell, Waybar, AGS, NixOS Flake o Material You, y revisa README, archivos y scripts fijados.
-235 | 26 rices elegidos
+233 | Rices de GitHub (27)
+234 | Filtra 27 proyectos de Hyprland por Quickshell, Waybar, AGS, NixOS Flake o Material You, y revisa README, archivos y scripts fijados.
+235 | 27 rices elegidos
 236 | Vista previa del repo
 237 | Rices al instante (7)
 238 | Cambia conjuntos completos de Hyprland (hyprland.conf o Lua 0.55+, Waybar, Wofi, Kitty, SwayNC, Fastfetch) en menos de un segundo con comparación a dos columnas.
@@ -296,3 +296,4 @@
 321 | Rice clásico para empezar, con Waybar de cristal oscuro, Wofi y cambio claro/oscuro.
 322 | Dotfiles Quickshell minimalistas y bonitos para Arch, Fedora y Debian.
 323 | Escritorio Quickshell inspirado en macOS Tahoe: menú global, notch, dock, Control Center, Spotlight y cristal líquido.
+324 | Escritorio modular de Quickshell en Arch para Hyprland y Niri con tres estilos de barra en vivo y temas adaptados al fondo.
