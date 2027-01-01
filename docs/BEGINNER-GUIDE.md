@@ -166,7 +166,7 @@ Don't like a rice or want your previous setup back? Open **Backups & Rollback**:
 
 ## Step 7 — Check for Updates & Project Info
 
-Open **About** in the sidebar to check for newer GitHub releases, view your detected system paths, open the repository, or support development:
+Open **About** in the sidebar to check for newer GitHub releases (**Update now** installs one if you used Option A; then reopen the app), view your detected system paths, open the repository, or support development:
 
 ![Hyprland Studio About tab](../assets/screenshots/about.png)
 

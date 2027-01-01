@@ -11,11 +11,13 @@ use gtk::{gdk, gio, glib};
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeSet, HashMap},
+    path::Path,
     rc::Rc,
     sync::mpsc,
 };
 
 const CSS: &str = include_str!("style.css");
+const INSTALL_SCRIPT: &str = include_str!("../scripts/install.sh");
 const COFFEE_SVG: &[u8] = include_bytes!("../assets/coffee.svg");
 const GITHUB_SVG: &[u8] = include_bytes!("../assets/github.svg");
 
@@ -2339,6 +2341,10 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
 
     let check_upd_btn = gtk::Button::with_label("Check for updates");
     upd_head.append(&upd_title);
+    let update_btn = gtk::Button::with_label("Update now");
+    update_btn.add_css_class("suggested-action");
+    update_btn.set_visible(false);
+    upd_head.append(&update_btn);
     upd_head.append(&check_upd_btn);
     updates_card.append(&upd_head);
 
@@ -2351,13 +2357,49 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     upd_status.set_xalign(0.0);
     updates_card.append(&upd_status);
 
+    // Read once: after an update, /proc/self/exe points at the replaced binary.
+    let self_update = std::env::current_exe()
+        .ok()
+        .zip(std::env::var_os("HOME"))
+        .is_some_and(|(exe, home)| can_self_update(&exe, home.as_ref()));
+    let latest_tag = Rc::new(RefCell::new(String::new()));
+    {
+        let check_btn = check_upd_btn.clone();
+        let status_lbl = upd_status.clone();
+        let latest_tag = latest_tag.clone();
+        update_btn.connect_clicked(move |btn| {
+            let tag = latest_tag.borrow().clone();
+            btn.set_sensitive(false);
+            check_btn.set_sensitive(false);
+            status_lbl.set_text(&format!("Downloading and installing {tag}…"));
+            let (btn, check_btn, status_lbl) = (btn.clone(), check_btn.clone(), status_lbl.clone());
+            glib::spawn_future_local(async move {
+                let target = tag.clone();
+                let result = gio::spawn_blocking(move || install_release(&target))
+                    .await
+                    .unwrap_or_else(|_| Err("the installer stopped unexpectedly".into()));
+                btn.set_sensitive(true);
+                check_btn.set_sensitive(true);
+                match result {
+                    Ok(()) => {
+                        btn.set_visible(false);
+                        status_lbl.set_text(&format!("Installed {tag}. Close and reopen Hyprland Studio to use it."));
+                    }
+                    Err(e) => status_lbl.set_text(&format!("Update failed: {e}")),
+                }
+            });
+        });
+    }
+
     {
         let btn = check_upd_btn.clone();
         let status_lbl = upd_status.clone();
+        let update_btn = update_btn.clone();
         let to = state.toast_overlay.clone();
         check_upd_btn.connect_clicked(move |_| {
             btn.set_sensitive(false);
             btn.set_label("Checking GitHub…");
+            update_btn.set_visible(false);
             status_lbl.set_text("Contacting GitHub Releases for danny19862025/hyprland-studio…");
 
             let (tx, rx) = mpsc::channel::<Result<Option<(String, String)>, String>>();
@@ -2392,6 +2434,8 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
             let btn_w = btn.downgrade();
             let lbl_w = status_lbl.downgrade();
             let to_w = to.downgrade();
+            let update_w = update_btn.downgrade();
+            let latest_tag = latest_tag.clone();
             glib::timeout_add_local(std::time::Duration::from_millis(120), move || {
                 match rx.try_recv() {
                     Ok(result) => {
@@ -2402,8 +2446,15 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                         match result {
                             Ok(Some((tag, url))) => {
                                 let current = env!("CARGO_PKG_VERSION");
-                                let msg = if is_newer_version(&tag, current) {
-                                    format!("New release available: {tag} (you have v{current}) — download at {url}")
+                                let newer = is_newer_version(&tag, current);
+                                if let Some(b) = update_w.upgrade() {
+                                    b.set_visible(newer && self_update);
+                                }
+                                latest_tag.replace(tag.clone());
+                                let msg = if newer && self_update {
+                                    format!("New release available: {tag} (you have v{current}).")
+                                } else if newer {
+                                    format!("New release available: {tag} (you have v{current}). This copy was not installed by install.sh, so update it the way you installed it (Nix, or git pull and rebuild): {url}")
                                 } else {
                                     format!("Up to date (v{current}; latest release {tag}).")
                                 };
@@ -3433,6 +3484,30 @@ pub(crate) fn is_newer_version(latest: &str, current: &str) -> bool {
     let n = l.len().max(c.len());
     let pad = |v: &[u64]| (0..n).map(|i| v.get(i).copied().unwrap_or(0)).collect::<Vec<_>>();
     pad(&l) > pad(&c)
+}
+
+/// True when `exe` is the copy `scripts/install.sh` manages, so re-running it updates this app.
+/// Nix, `cargo run` and non-x86_64 builds must be updated the way they were installed.
+pub(crate) fn can_self_update(exe: &Path, home: &Path) -> bool {
+    // Resolve the folder only: /home may be a symlink, but a symlinked binary is not ours.
+    cfg!(target_arch = "x86_64")
+        && home
+            .join(".local/bin")
+            .canonicalize()
+            .is_ok_and(|dir| dir.join("hyprland-studio") == exe)
+}
+
+/// Install a release with the bundled installer, which verifies its SHA-256 checksum.
+fn install_release(tag: &str) -> Result<(), String> {
+    let out = std::process::Command::new("bash")
+        .args(["-c", INSTALL_SCRIPT, "install.sh", "--version", tag])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    Err(err.lines().last().unwrap_or("the installer failed").trim_start_matches("error: ").to_string())
 }
 
 fn show_toast(overlay: &adw::ToastOverlay, msg: &str) {

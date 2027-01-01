@@ -810,6 +810,22 @@ mod tests {
         assert!(!newer("nightly", "0.1.0"));
     }
 
+    #[test]
+    fn self_update_only_for_the_copy_install_sh_manages() {
+        use crate::ui::can_self_update;
+        let base = scratch("self-update").canonicalize().unwrap();
+        let home = base.join("home");
+        let bin = home.join(".local/bin/hyprland-studio");
+        assert!(!can_self_update(&bin, &home), "no ~/.local/bin yet");
+        fs::create_dir_all(bin.parent().unwrap()).unwrap();
+        assert_eq!(can_self_update(&bin, &home), cfg!(target_arch = "x86_64"));
+        // /home can be a symlink (Fedora Atomic), while the exe path is resolved.
+        std::os::unix::fs::symlink(&home, base.join("link")).unwrap();
+        assert_eq!(can_self_update(&bin, &base.join("link")), cfg!(target_arch = "x86_64"));
+        assert!(!can_self_update(std::path::Path::new("/nix/store/x/bin/hyprland-studio"), &home));
+        let _ = fs::remove_dir_all(&base);
+    }
+
     // ---------- One-command installer (runs only against a fake local release) ----------
 
     #[test]

@@ -1,6 +1,6 @@
 [package]
 name = "hyprland-studio"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Universal one-click Hyprland ricing & multi-distro setup studio for Arch, NixOS, Fedora, Gentoo, openSUSE, Debian, Ubuntu, Void, Alpine, Solus & Nix"
 license = "MIT"

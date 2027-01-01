@@ -234,4 +234,4 @@ The suite covers distro detection, per-distro install plans, backup/rollback (sy
 8. Run `cargo test --release`, then check `--plan-rice <id>` for a supported and an unsupported distro.
 
 ### Publishing a release
-Bump `version` in `Cargo.toml`, commit, then `git tag v0.2.0 && git push origin v0.2.0`. The **Release** workflow tests, builds the x86_64 binary, and attaches `hyprland-studio-<tag>-x86_64-linux.tar.gz` plus its `.sha256` to a GitHub Release, which `scripts/install.sh` installs from.
+Bump the version in `Cargo.toml`, `Cargo.lock`, `flake.nix` and `docs/index.html` (then run `python3 tools/build_translations.py`), commit, then `git tag v0.2.0 && git push origin v0.2.0`. The **Release** workflow tests, builds the x86_64 binary, and attaches `hyprland-studio-<tag>-x86_64-linux.tar.gz` plus its `.sha256` to a GitHub Release, which `scripts/install.sh` installs from.
