@@ -47,7 +47,6 @@ pub fn builtin_report(
     config_dir: &Path,
     backup_dir: &Path,
     rice: &BuiltinRice,
-    use_lua: bool,
     nvidia: bool,
     target: Distro,
     aur_helper: Option<&str>,
@@ -80,7 +79,7 @@ pub fn builtin_report(
     }
 
     section(&mut out, "2. Config files that would be written");
-    let files = builtin_rices::render_builtin_files(rice, use_lua, nvidia);
+    let files = builtin_rices::render_builtin_files(rice, nvidia);
     let diffs = engine::build_diff_previews(config_dir, &files);
     let (mut new, mut changed, mut same) = (0, 0, 0);
     for d in &diffs {
@@ -159,6 +158,13 @@ pub fn rice_report(
         out.push_str("⚠ This repository is archived upstream and no longer maintained.\n");
     }
 
+    if rice.legacy_conf {
+        out.push_str("⚠ Only has the old hyprland.conf format, which Hyprland 0.57+ ignores.\n");
+    }
+    for (i, step) in rice.install_steps(target).iter().enumerate() {
+        let _ = writeln!(out, "Step {}: {step}", i + 1);
+    }
+
     section(&mut out, "1. Packages that would be installed");
     let plan = distro::build_install_plan(target, &rice.dependencies, aur_helper);
     let _ = writeln!(out, "Dependencies: {}", rice.dependencies.join(", "));
@@ -169,12 +175,8 @@ pub fn rice_report(
         let _ = writeln!(out, "  note: {note}");
     }
 
-    let command = rice
-        .distro_commands
-        .get(target.id())
-        .cloned()
-        .unwrap_or_else(|| rice.default_command.clone());
-    let (clones, remotes) = parse_actions(&command);
+    let command = rice.command_for(target);
+    let (clones, remotes) = parse_actions(command);
 
     section(&mut out, "2. Code that would be downloaded");
     if clones.is_empty() && remotes.is_empty() {
@@ -202,7 +204,7 @@ pub fn rice_report(
     out.push_str(
         "The rice's own installer decides which files it changes. Before launching it,\nHyprland Studio snapshots these folders:\n",
     );
-    for dir in engine::RICE_CONFIG_DIRS {
+    for dir in engine::RICE_CONFIG_DIRS.iter().chain(engine::EXTRA_BACKUP_DIRS) {
         let p = config_dir.join(dir);
         let state = if p.is_dir() { "exists — would be backed up" } else { "not present" };
         let _ = writeln!(out, "  {}  ({state})", p.display());

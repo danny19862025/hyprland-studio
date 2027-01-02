@@ -412,7 +412,7 @@
       "hyprlock",
       "hypridle"
     ],
-    "default_command": "hs_clone https://github.com/ilyamiro/serpantinum.git \"$HOME/HyprlandStudio-Rices/serpantinum\" && cd \"$HOME/HyprlandStudio-Rices/serpantinum\" && echo 'Review install/install.sh, then run: bash install/install.sh'",
+    "default_command": "hs_clone https://github.com/ilyamiro/serpantinum.git \"$HOME/HyprlandStudio-Rices/serpantinum\" && cd \"$HOME/HyprlandStudio-Rices/serpantinum\"",
     "distro_commands": {
       "nixos": "nix flake show github:ilyamiro/serpantinum/6686fad2bdb6405e82211bcf6ddb43c9564c6376 && echo 'See https://serpantinum.dev/installation/nixos for the flake module.'"
     },
@@ -423,7 +423,8 @@
     "pins": {
       "https://github.com/ilyamiro/serpantinum.git": "6686fad2bdb6405e82211bcf6ddb43c9564c6376"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "setup_command": "bash install/install.sh"
   },
   {
     "id": "ml4w-dotfiles",
@@ -574,7 +575,8 @@
       "https://github.com/JaKooLit/OpenSuse-Hyprland.git": "0eb685ecbb4015462cbc91da782b9ab3567e2704",
       "https://github.com/JaKooLit/Ubuntu-Hyprland.git": "9a81d8ff62843e8caf4c4b2453fa83472bde7675"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "legacy_conf": true
   },
   {
     "id": "aylur-dotfiles",
@@ -731,7 +733,7 @@
       "git",
       "curl"
     ],
-    "default_command": "hs_clone https://github.com/43PR/dotfiles.git \"$HOME/HyprlandStudio-Rices/43pr-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/43pr-dotfiles\" && echo 'Review install.sh, then run ./install.sh (keep this folder — configs are symlinked).'",
+    "default_command": "hs_clone https://github.com/43PR/dotfiles.git \"$HOME/HyprlandStudio-Rices/43pr-dotfiles\" && cd \"$HOME/HyprlandStudio-Rices/43pr-dotfiles\"",
     "distro_commands": {},
     "preview_images": [
       "https://opengraph.githubassets.com/1/43PR/dotfiles"
@@ -740,7 +742,8 @@
     "pins": {
       "https://github.com/43PR/dotfiles.git": "3855e505d9ae5baf78e2e7bbfe257b80abc25b7f"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "setup_command": "./install.sh"
   },
   {
     "id": "ambxst",
@@ -786,7 +789,7 @@
       "git",
       "curl"
     ],
-    "default_command": "hs_clone https://github.com/Axenide/Ambxst.git \"$HOME/HyprlandStudio-Rices/Ambxst\" && cd \"$HOME/HyprlandStudio-Rices/Ambxst\" && echo 'Review install.sh, then run ./install.sh'",
+    "default_command": "hs_clone https://github.com/Axenide/Ambxst.git \"$HOME/HyprlandStudio-Rices/Ambxst\" && cd \"$HOME/HyprlandStudio-Rices/Ambxst\"",
     "distro_commands": {
       "nixos": "nix flake show github:Axenide/Ambxst/bbef2ed289b60f5730f3c3e04d6c72a610efae69 && echo 'Add github:Axenide/Ambxst/bbef2ed289b60f5730f3c3e04d6c72a610efae69 to your flake inputs!'"
     },
@@ -797,7 +800,8 @@
     "pins": {
       "https://github.com/Axenide/Ambxst.git": "bbef2ed289b60f5730f3c3e04d6c72a610efae69"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "setup_command": "./install.sh"
   },
   {
     "id": "linuxmobile-hyprland",
@@ -857,7 +861,8 @@
     "pins": {
       "https://github.com/linuxmobile/hyprland-dots.git": "ccf0161276fac2e87301d399609dcad377038c4e"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "legacy_conf": true
   },
   {
     "id": "hyprland-material-you",
@@ -1168,7 +1173,7 @@
       "curl",
       "kitty"
     ],
-    "default_command": "hs_clone https://github.com/diinki/linux-retroism.git \"$HOME/HyprlandStudio-Rices/linux-retroism\" && cd \"$HOME/HyprlandStudio-Rices/linux-retroism\" && echo 'Review install.sh, then run ./install.sh'",
+    "default_command": "hs_clone https://github.com/diinki/linux-retroism.git \"$HOME/HyprlandStudio-Rices/linux-retroism\" && cd \"$HOME/HyprlandStudio-Rices/linux-retroism\"",
     "distro_commands": {},
     "preview_images": [
       "https://opengraph.githubassets.com/1/diinki/linux-retroism"
@@ -1177,7 +1182,9 @@
     "pins": {
       "https://github.com/diinki/linux-retroism.git": "255eb6a7b5a0d26413eea8dc5f47e8d67bb4b1ff"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "legacy_conf": true,
+    "setup_command": "./install.sh"
   },
   {
     "id": "archeclipse",
@@ -1394,7 +1401,8 @@
     "pins": {
       "https://github.com/SolDoesTech/HyprV4.git": "c81cf650443d680bf7a589de6128d01020dd1bc6"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "legacy_conf": true
   },
   {
     "id": "minflair",
@@ -1444,7 +1452,7 @@
       "git",
       "curl"
     ],
-    "default_command": "hs_clone https://github.com/t4lentles5/minflair.git \"$HOME/HyprlandStudio-Rices/minflair\" && cd \"$HOME/HyprlandStudio-Rices/minflair\" && echo 'Arch-based distros only: the installer needs pacman. Review install.sh (or build the Rust CLI with cargo install --path cli --locked), then run: ./install.sh --dry-run or ./install.sh'",
+    "default_command": "hs_clone https://github.com/t4lentles5/minflair.git \"$HOME/HyprlandStudio-Rices/minflair\" && cd \"$HOME/HyprlandStudio-Rices/minflair\"",
     "distro_commands": {},
     "preview_images": [
       "https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/convex.png",
@@ -1455,7 +1463,8 @@
     "pins": {
       "https://github.com/t4lentles5/minflair.git": "3307dceb2c4bd182d21dbf04a0a79f7ef7df0328"
     },
-    "pinned_on": "2027-01-01"
+    "pinned_on": "2027-01-01",
+    "setup_command": "./install.sh"
   },
   {
     "id": "hyprconf",
@@ -1500,10 +1509,15 @@
       "wireplumber",
       "brightnessctl",
       "git",
-      "curl"
+      "curl",
+      "kitty",
+      "hypridle",
+      "hyprlock"
     ],
-    "default_command": "hs_clone https://github.com/shell-ninja/hyprconf.git \"$HOME/HyprlandStudio-Rices/hyprconf\" && cd \"$HOME/HyprlandStudio-Rices/hyprconf\" && echo 'Review setup.sh, then run ./setup.sh'",
-    "distro_commands": {},
+    "default_command": "hs_clone https://github.com/shell-ninja/hyprconf.git \"$HOME/HyprlandStudio-Rices/hyprconf\" && cd \"$HOME/HyprlandStudio-Rices/hyprconf\"",
+    "distro_commands": {
+      "arch": "sudo pacman -S --needed -- qt6-5compat qt6-svg jq imagemagick && hs_clone https://github.com/shell-ninja/hyprconf.git \"$HOME/HyprlandStudio-Rices/hyprconf\" && cd \"$HOME/HyprlandStudio-Rices/hyprconf\""
+    },
     "preview_images": [
       "https://opengraph.githubassets.com/1/shell-ninja/hyprconf"
     ],
@@ -1511,7 +1525,8 @@
     "pins": {
       "https://github.com/shell-ninja/hyprconf.git": "ef4f3027d73a5a2764e5ae41e9ad0846b9a9fbf9"
     },
-    "pinned_on": "2026-12-09"
+    "pinned_on": "2026-12-09",
+    "setup_command": "./setup.sh"
   },
   {
     "id": "lickintosh",
@@ -1562,7 +1577,7 @@
       "git",
       "curl"
     ],
-    "default_command": "hs_clone https://github.com/kelian-4/lickintosh.git \"$HOME/HyprlandStudio-Rices/lickintosh\" && cd \"$HOME/HyprlandStudio-Rices/lickintosh\" && echo 'Review setup.fish (it installs packages, builds a Hyprland glass plugin and asks before replacing your Hyprland config), then run: ./setup.sh'",
+    "default_command": "hs_clone https://github.com/kelian-4/lickintosh.git \"$HOME/HyprlandStudio-Rices/lickintosh\" && cd \"$HOME/HyprlandStudio-Rices/lickintosh\"",
     "distro_commands": {},
     "preview_images": [
       "https://opengraph.githubassets.com/1/kelian-4/lickintosh"
@@ -1571,6 +1586,7 @@
     "pins": {
       "https://github.com/kelian-4/lickintosh.git": "ad51f1d51ddba37d635033ba93960b678dd514d4"
     },
-    "pinned_on": "2026-12-15"
+    "pinned_on": "2026-12-15",
+    "setup_command": "./setup.sh"
   }
 ]

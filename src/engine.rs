@@ -24,6 +24,10 @@ pub const RICE_CONFIG_DIRS: &[&str] = &[
     "ags",
 ];
 
+/// Full desktop rices replace these too, so they are backed up. They also hold
+/// the user's own files, so a restore never deletes anything added to them.
+pub const EXTRA_BACKUP_DIRS: &[&str] = &["fish", "nvim", "gtk-3.0", "gtk-4.0", "qt5ct", "qt6ct", "Kvantum"];
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BackupMeta {
     pub id: String,
@@ -423,7 +427,7 @@ pub fn snapshot_config_dirs_with_limits(
             total_bytes: 0,
             warnings: Vec::new(),
         };
-        for dir_name in RICE_CONFIG_DIRS {
+        for dir_name in RICE_CONFIG_DIRS.iter().chain(EXTRA_BACKUP_DIRS) {
             let src_dir = config_dir.join(dir_name);
             if src_dir.is_dir() {
                 collect_dir_recursive(&mut c, &src_dir, 0)?;
@@ -709,6 +713,9 @@ pub fn delete_backup(backup_dir: &Path, backup_id: &str) -> Result<(), String> {
     fs::remove_dir_all(&snap_dir).map_err(|e| format!("Could not delete backup: {e}"))
 }
 
+/// Shown after an apply that could not reload a running Hyprland.
+pub const NOT_IN_HYPRLAND_HINT: &str = " · Log out and choose Hyprland to see it";
+
 pub fn try_reload_hyprland() -> bool {
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         return false;
@@ -716,11 +723,17 @@ pub fn try_reload_hyprland() -> bool {
     if !distro::command_exists("hyprctl") {
         return false;
     }
-    Command::new("hyprctl")
+    let reloaded = Command::new("hyprctl")
         .arg("reload")
         .status()
         .map(|s| s.success())
-        .unwrap_or(false)
+        .unwrap_or(false);
+    // Hyprland's reload does not touch these; without this the old bar colors stay.
+    let _ = Command::new("pkill").args(["-USR2", "-x", "waybar"]).status();
+    if distro::command_exists("swaync-client") {
+        let _ = Command::new("swaync-client").args(["-R", "-rs", "-sw"]).status();
+    }
+    reloaded
 }
 
 pub fn write_apply_job(rice_name: &str, files: &[RiceFile]) -> Result<PathBuf, String> {

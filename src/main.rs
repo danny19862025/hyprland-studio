@@ -89,14 +89,13 @@ fn main() -> ExitCode {
         }
         "--apply-builtin" => {
             let Some(id) = args.get(1) else {
-                eprintln!("Usage: hyprland-studio --apply-builtin <id> [--lua] [--nvidia]");
+                eprintln!("Usage: hyprland-studio --apply-builtin <id> [--nvidia]");
                 return ExitCode::FAILURE;
             };
             let Some(rice) = builtin_rices::find_builtin(id) else {
                 eprintln!("Unknown built-in rice ID: {id}. Run `hyprland-studio --list-rices` to see IDs.");
                 return ExitCode::FAILURE;
             };
-            let use_lua = args.iter().any(|a| a == "--lua") && rice.supports_lua;
             let nvidia = args.iter().any(|a| a == "--nvidia");
             if args.iter().any(|a| a == "--dry-run") {
                 let profile = distro::detect_system();
@@ -106,7 +105,6 @@ fn main() -> ExitCode {
                         &engine::config_root(),
                         &engine::backup_root(),
                         rice,
-                        use_lua,
                         nvidia,
                         profile.distro,
                         profile.aur_helper.as_deref(),
@@ -114,7 +112,7 @@ fn main() -> ExitCode {
                 );
                 return ExitCode::SUCCESS;
             }
-            let files = builtin_rices::render_builtin_files(rice, use_lua, nvidia);
+            let files = builtin_rices::render_builtin_files(rice, nvidia);
             match engine::apply_files_with_backup(
                 &engine::config_root(),
                 &engine::backup_root(),
@@ -128,7 +126,7 @@ fn main() -> ExitCode {
                         rice.name,
                         files.len(),
                         meta.id,
-                        if reloaded { " (Hyprland reloaded)" } else { "" }
+                        if reloaded { " (Hyprland reloaded)" } else { engine::NOT_IN_HYPRLAND_HINT }
                     );
                     ExitCode::SUCCESS
                 }
@@ -241,7 +239,7 @@ USAGE:
                                         void, alpine, solus, nix)
   hyprland-studio --nixos-module [--nvidia]
                                        Generate a declarative hyprland-studio.nix NixOS module
-  hyprland-studio --apply-builtin <id> [--lua] [--nvidia] [--dry-run]
+  hyprland-studio --apply-builtin <id> [--nvidia] [--dry-run]
                                        One-click apply an instant built-in rice with backup
                                        (--dry-run: list packages, files and backup location
                                         without changing anything)
@@ -372,12 +370,10 @@ mod tests {
         fs::write(cfg.join("hypr/hyprland.conf"), original).unwrap();
 
         let danny = builtin_rices::find_builtin("danny-orbital").unwrap();
-        // Verify both universal .conf and Hyprland 0.55+ .lua variants render cleanly
-        let conf_files = builtin_rices::render_builtin_files(danny, false, true);
+        let conf_files = builtin_rices::render_builtin_files(danny, true);
         assert!(conf_files.iter().any(|f| f.rel_path == "hypr/hyprland.conf"));
         assert!(conf_files.iter().any(|f| f.rel_path == "waybar/config.jsonc"));
-        let lua_files = builtin_rices::render_builtin_files(danny, true, true);
-        assert!(lua_files.iter().any(|f| f.rel_path == "hypr/hyprland.lua"));
+        assert!(conf_files.iter().any(|f| f.rel_path == "hypr/hyprland.lua"));
 
         // Apply with backup
         let meta = engine::apply_files_with_backup(&cfg, &bak, danny.name, &conf_files).unwrap();
@@ -418,7 +414,7 @@ mod tests {
         fs::create_dir_all(cfg.join("hypr")).unwrap();
         fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
         let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
-        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let files = builtin_rices::render_builtin_files(rice, false);
 
         // Two applies within the same second used to collide, so the second
         // backup overwrote the first one's saved "original" with rice content.
@@ -445,7 +441,7 @@ mod tests {
             .unwrap();
 
         let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
-        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let files = builtin_rices::render_builtin_files(rice, false);
         let meta = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
 
         let link = cfg.join("hypr/hyprland.conf");
@@ -556,7 +552,7 @@ mod tests {
         fs::write(cfg.join("waybar"), b"blocker").unwrap();
 
         let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
-        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let files = builtin_rices::render_builtin_files(rice, false);
         let err = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap_err();
         assert!(err.contains("rolled every change back"), "{err}");
 
@@ -579,7 +575,7 @@ mod tests {
         fs::create_dir_all(cfg.join("hypr")).unwrap();
         fs::write(cfg.join("hypr/hyprland.conf"), b"original").unwrap();
         let rice = builtin_rices::find_builtin("danny-orbital").unwrap();
-        let files = builtin_rices::render_builtin_files(rice, false, false);
+        let files = builtin_rices::render_builtin_files(rice, false);
         let meta = engine::apply_files_with_backup(&cfg, &bak, rice.name, &files).unwrap();
         let applied = fs::read(cfg.join("hypr/hyprland.conf")).unwrap();
 
@@ -626,6 +622,117 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
     }
 
+    // ---------- Hyprland 0.57 (Lua only) ----------
+
+    #[test]
+    fn every_builtin_rice_writes_themed_lua_and_conf() {
+        for rice in builtin_rices::BUILTIN_RICES {
+            let files = builtin_rices::render_builtin_files(rice, true);
+            let text = |path: &str| {
+                let f = files.iter().find(|f| f.rel_path == path).unwrap();
+                String::from_utf8(f.content.clone()).unwrap()
+            };
+            let (lua, conf) = (text("hypr/hyprland.lua"), text("hypr/hyprland.conf"));
+            for color in &rice.palette[2..] {
+                let rgba = format!("rgba({}ee)", color.trim_start_matches('#'));
+                assert!(lua.contains(&rgba) && conf.contains(&rgba), "{} {rgba}", rice.id);
+            }
+            for (key, value) in [
+                ("gaps_in", rice.gaps_in),
+                ("gaps_out", rice.gaps_out),
+                ("border_size", rice.border_size),
+                ("rounding", rice.rounding),
+            ] {
+                assert!(lua.contains(&format!("{key} = {value},")), "{} {key}", rice.id);
+            }
+            assert!(lua.contains("LIBVA_DRIVER_NAME"));
+        }
+    }
+
+    #[test]
+    fn github_rices_say_what_their_command_really_does() {
+        use catalog::InstallKind::{Download, Guided, Installer, Package, Steps};
+        let rices = catalog::load_github_rices();
+        for (id, distro, want) in [
+            ("end-4-illogical-impulse", Distro::Arch, Installer),
+            ("hyde-project", Distro::Arch, Installer),
+            ("caelestia-shell", Distro::Arch, Installer),
+            ("caelestia-shell", Distro::NixOS, Steps),
+            ("ml4w-dotfiles", Distro::Arch, Installer),
+            ("noctalia-shell", Distro::Arch, Package),
+            ("hyprpanel", Distro::Arch, Package),
+            ("minflair", Distro::Arch, Guided),
+            ("hyprconf", Distro::Arch, Guided),
+            ("aylur-dotfiles", Distro::Arch, Download),
+        ] {
+            let rice = rices.iter().find(|r| r.id == id).unwrap();
+            assert_eq!(rice.install_kind(distro), want, "{id}");
+            let script = rice.build_install_script(distro, None, true);
+            assert!(script.contains(" || exit $?"));
+            // The terminal headings are the same steps the app shows.
+            for (i, step) in rice.install_steps(distro).iter().enumerate().skip(1) {
+                let text = format!("STEP {} of {}: {step}", i + 1, rice.install_steps(distro).len());
+                assert!(script.contains(&catalog::shell_quote(&text)), "{id}: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn conf_only_rices_stop_on_hyprland_057_unless_confirmed() {
+        let base = scratch("legacy-conf");
+        fs::create_dir_all(&base).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        let run = |version: &str, answer: &str| {
+            fs::write(base.join("Hyprland"), format!("#!/bin/sh\necho 'Hyprland {version} built from branch x'\n")).unwrap();
+            fs::set_permissions(base.join("Hyprland"), fs::Permissions::from_mode(0o755)).unwrap();
+            let script = format!("set -euo pipefail\n{}\nhs_legacy_conf_check <<< '{answer}'\necho CONTINUED", catalog::SCRIPT_HELPERS);
+            let path = format!("{}:{}", base.display(), std::env::var("PATH").unwrap());
+            let out = std::process::Command::new("bash").arg("-c").arg(script).env("PATH", path).output().unwrap();
+            String::from_utf8_lossy(&out.stdout).contains("CONTINUED")
+        };
+        assert!(!run("0.57.2", ""));
+        assert!(run("0.57.2", "y"));
+        assert!(run("0.56.2", ""));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn guided_install_asks_first_and_checks_the_result() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = scratch("guided");
+        fs::create_dir_all(base.join("cfg/hypr")).unwrap();
+        let exe = |name: &str, body: &str| {
+            fs::write(base.join(name), format!("#!/bin/sh\n{body}\n")).unwrap();
+            fs::set_permissions(base.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        exe("setup.sh", "echo new > \"$XDG_CONFIG_HOME/hypr/hyprland.lua\"");
+        let run = |answer: &str, verify: &str| {
+            let _ = fs::remove_file(base.join("cfg/hypr/hyprland.lua"));
+            exe("Hyprland", &format!("[ \"$1\" = --version ] && echo 'Hyprland 0.57.2 built' || echo '{verify}'"));
+            let script = format!(
+                "set -euo pipefail\n{}\ncd '{}'\nhs_remember_config\nhs_ask_setup ./setup.sh <<< '{answer}'\n./setup.sh || exit $?\nhs_check_config",
+                catalog::SCRIPT_HELPERS,
+                base.display()
+            );
+            let out = std::process::Command::new("bash")
+                .arg("-c")
+                .arg(script)
+                .env("PATH", format!("{}:{}", base.display(), std::env::var("PATH").unwrap()))
+                .env("XDG_CONFIG_HOME", base.join("cfg"))
+                .output()
+                .unwrap();
+            (out.status.code().unwrap(), String::from_utf8_lossy(&out.stdout).into_owned())
+        };
+        let lua = base.join("cfg/hypr/hyprland.lua");
+        assert_eq!(run("n", "config ok").0, 10);
+        assert!(!lua.exists(), "refusing must not run the installer");
+        let (code, text) = run("y", "config ok");
+        assert!(code == 0 && text.contains("OK: Hyprland accepts") && lua.exists(), "{text}");
+        let (code, text) = run("y", "config has errors");
+        assert!(code == 1 && text.contains("PROBLEM"), "{text}");
+        let _ = fs::remove_dir_all(&base);
+    }
+
     // ---------- Dry run ----------
 
     #[test]
@@ -638,7 +745,7 @@ mod tests {
         let rice = builtin_rices::find_builtin("catppuccin-mocha").unwrap();
 
         let report =
-            dry_run::builtin_report(&cfg, &bak, rice, false, false, Distro::Arch, Some("paru"));
+            dry_run::builtin_report(&cfg, &bak, rice, false, Distro::Arch, Some("paru"));
         println!("{report}");
         assert!(report.contains(&format!("OVERWRITE {}", cfg.join("hypr/hyprland.conf").display())));
         assert!(report.contains(&format!("create    {}", cfg.join("waybar/config.jsonc").display())));

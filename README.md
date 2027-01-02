@@ -138,7 +138,7 @@ Archived repositories stay in the catalog for existing users but are flagged wit
 ### 7 Instant Offline Universal Rices
 Complete multi-app stacks (`hyprland.conf` / `hyprland.lua`, `waybar`, `wofi`, `kitty`, `swaync`, `fastfetch`) with two-column diff preview, atomic writes, automatic rollback backups, NVIDIA Wayland auto-config, and live `hyprctl reload`:
 
-- **Danny's Orbital Hyprland** *(ported from ArchEasy, supports both universal `.conf` and Hyprland 0.55+ `.lua`)*
+- **Danny's Orbital Hyprland** *(ported from ArchEasy, every built-in rice writes both `hyprland.lua` and `hyprland.conf`, so it works before and after Hyprland 0.57)*
 - **Catppuccin Mocha**
 - **Tokyo Night Storm**
 - **Gruvbox Material**

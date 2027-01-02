@@ -102,12 +102,13 @@ Open **Instant Rices (7)** in the sidebar:
 Includes 7 cohesive, multi-app themes (**Danny's Orbital Hyprland**, **Catppuccin Mocha**, **Tokyo Night Storm**, **Gruvbox Material**, **Nordic Frost**, **HyprMinimal Zen**, and **Tahoe Glass**) that style Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together:
 
 1. Check the options at the top if needed:
-   - **Install missing distro dependencies before applying** (recommended on a fresh setup)
-   - **Include NVIDIA Wayland environment variables** (automatically checked if an NVIDIA GPU is detected)
-   - **Use Hyprland 0.55+ Lua format** (optional Lua syntax for Danny's Orbital preset)
-2. Click **⚡ One-Click Apply** on your favorite theme.
-3. Inspect the **side-by-side Diff Preview** (Current vs Proposed files), then click **⚡ Backup & Apply Now**.
-   - Already have the packages? Click **Apply Configs Only** to switch themes in **under 1 second**!
+   - **Install missing programs first** (recommended on a fresh setup)
+   - **I have an NVIDIA graphics card** (automatically checked if an NVIDIA GPU is detected)
+
+   Every theme writes both `hyprland.lua` (Hyprland 0.55+, the only format 0.57+ reads) and `hyprland.conf` (older versions), so there is nothing to choose.
+2. Click **Install** on your favorite theme. The app shows the steps first; click **Install now** to start.
+3. When it says the theme is installed, log out and choose **Hyprland** on the login screen. Press **Super+R** to search for apps.
+   - Already have the packages? Click **Change look only** to switch themes in under a second.
 
 ### Option B — Top 27 Most Starred GitHub Hyprland Rices
 
@@ -175,7 +176,7 @@ Open **About** in the sidebar to check for newer GitHub releases (**Update now**
 ## Quick Troubleshooting
 
 - **Icons look like missing boxes in Waybar:** Open **Universal Deps** and install **Nerd Fonts** (`ttf-jetbrains-mono-nerd` on Arch, `jetbrains-mono-fonts-all` on Fedora, `fonts-jetbrains-mono` on Debian/Ubuntu).
-- **Black screen or invisible cursor on NVIDIA:** Enable **Include NVIDIA Wayland environment variables** in **Instant Rices** before applying, and make sure `nvidia_drm.modeset=1` is enabled in your kernel parameters.
+- **Black screen or invisible cursor on NVIDIA:** Enable **I have an NVIDIA graphics card** in **Instant Rices** before applying, and make sure `nvidia_drm.modeset=1` is enabled in your kernel parameters.
 - **Want to test a dry run in the terminal first?**
   ```bash
   hyprland-studio --detect

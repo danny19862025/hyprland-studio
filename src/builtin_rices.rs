@@ -1,4 +1,4 @@
-use crate::distro::NVIDIA_HYPR_CONF_SNIPPET;
+use crate::distro::{NVIDIA_HYPR_CONF_SNIPPET, NVIDIA_HYPR_LUA_SNIPPET};
 
 #[derive(Clone, Debug)]
 pub struct BuiltinRice {
@@ -14,7 +14,6 @@ pub struct BuiltinRice {
     pub gaps_out: u32,
     pub rounding: u32,
     pub border_size: u32,
-    pub supports_lua: bool,
     pub dependencies: &'static [&'static str],
 }
 
@@ -30,14 +29,13 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         name: "Danny's Orbital Hyprland",
         badge: "ArchEasy Signature",
         tagline: "Ported from ArchEasy — 15px rounded windows, 5/15 gaps, cyan-to-pink 45° glow & glass Waybar.",
-        description: "Danny's personal Hyprland desktop upgraded for EVERY Linux distro. Includes rounded 15px corners, frosted blur, cyan-to-pink gradient borders, Waybar, Wofi, Kitty, SwayNC & Fastfetch — supports both universal hyprland.conf and Hyprland 0.55+ Lua.",
+        description: "Danny's personal Hyprland desktop upgraded for EVERY Linux distro. Includes rounded 15px corners, frosted blur, cyan-to-pink gradient borders, Waybar, Wofi, Kitty, SwayNC & Fastfetch — works on every Hyprland version (Lua and .conf).",
         bar_style: "floating",
         palette: ["#060a14", "#0b1222", "#33ccff", "#ff99c8"],
         gaps_in: 5,
         gaps_out: 15,
         rounding: 15,
         border_size: 2,
-        supports_lua: true,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -67,7 +65,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 14,
         rounding: 14,
         border_size: 2,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -97,7 +94,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 12,
         rounding: 12,
         border_size: 2,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -127,7 +123,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 10,
         rounding: 8,
         border_size: 2,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -157,7 +152,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 14,
         rounding: 12,
         border_size: 2,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -187,7 +181,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 8,
         rounding: 6,
         border_size: 1,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -217,7 +210,6 @@ pub const BUILTIN_RICES: &[BuiltinRice] = &[
         gaps_out: 14,
         rounding: 14,
         border_size: 1,
-        supports_lua: false,
         dependencies: &[
             "hyprland",
             "xdg-desktop-portal-hyprland",
@@ -245,10 +237,27 @@ fn hex_no_hash(hex: &str) -> &str {
     hex.trim_start_matches('#')
 }
 
+/// The Lua preset with this rice's gaps, border, colors and rounding filled in.
+fn render_hyprland_lua(rice: &BuiltinRice, include_nvidia_env: bool) -> String {
+    let mut lua = include_str!("../presets/danny-hyprland.lua")
+        .replace("gaps_in = 5,", &format!("gaps_in = {},", rice.gaps_in))
+        .replace("gaps_out = 15,", &format!("gaps_out = {},", rice.gaps_out))
+        .replace("border_size = 2,", &format!("border_size = {},", rice.border_size))
+        .replace("rounding = 15,", &format!("rounding = {},", rice.rounding))
+        .replace("33ccffee", &format!("{}ee", hex_no_hash(rice.palette[2])))
+        .replace("ff99c8ee", &format!("{}ee", hex_no_hash(rice.palette[3])));
+    if rice.id != "danny-orbital" {
+        lua = lua.replace("\"ghostty || kitty\"", "\"kitty\"");
+    }
+    if include_nvidia_env {
+        lua.push_str(NVIDIA_HYPR_LUA_SNIPPET);
+    }
+    format!("-- Hyprland Studio — {}\n{lua}", rice.name)
+}
+
 /// Generate the full cohesive multi-app configuration bundle for any built-in rice.
 pub fn render_builtin_files(
     rice: &BuiltinRice,
-    use_lua: bool,
     include_nvidia_env: bool,
 ) -> Vec<RiceFile> {
     let bg = rice.palette[0];
@@ -258,16 +267,13 @@ pub fn render_builtin_files(
 
     let mut files = Vec::new();
 
-    if use_lua && rice.supports_lua {
-        let mut lua = include_str!("../presets/danny-hyprland.lua").to_string();
-        if include_nvidia_env {
-            lua.push_str("\n-- Hyprland Studio NVIDIA Wayland compatibility\nhl.env(\"LIBVA_DRIVER_NAME\", \"nvidia\")\nhl.env(\"__GLX_VENDOR_LIBRARY_NAME\", \"nvidia\")\nhl.env(\"NVD_BACKEND\", \"direct\")\n");
-        }
-        files.push(RiceFile {
-            rel_path: "hypr/hyprland.lua".to_string(),
-            content: lua.into_bytes(),
-        });
-    } else {
+    // Hyprland 0.57+ reads only hyprland.lua, 0.55/0.56 prefer it, and older
+    // versions know only hyprland.conf. Writing both works on all of them.
+    files.push(RiceFile {
+        rel_path: "hypr/hyprland.lua".to_string(),
+        content: render_hyprland_lua(rice, include_nvidia_env).into_bytes(),
+    });
+    {
         let nvidia_block = if include_nvidia_env {
             NVIDIA_HYPR_CONF_SNIPPET
         } else {

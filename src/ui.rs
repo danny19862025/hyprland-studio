@@ -28,7 +28,6 @@ struct AppState {
     selected_deps: RefCell<BTreeSet<String>>,
     include_nvidia: Cell<bool>,
     install_deps_with_builtin: Cell<bool>,
-    danny_use_lua: Cell<bool>,
     toast_overlay: adw::ToastOverlay,
     window: adw::ApplicationWindow,
     // Refresh hooks for each page when distro or stars change
@@ -155,7 +154,6 @@ fn build_main_window(app: &adw::Application) -> MainWindowHandles {
         selected_deps: RefCell::new(initial_deps),
         include_nvidia: Cell::new(initial_nvidia),
         install_deps_with_builtin: Cell::new(true),
-        danny_use_lua: Cell::new(false),
         toast_overlay: toast_overlay.clone(),
         window: window.clone(),
         refresh_overview: RefCell::new(None),
@@ -503,6 +501,7 @@ fn build_overview_page(
                         &script,
                         false,
                         d,
+                        &[],
                     );
                 });
             }
@@ -651,6 +650,12 @@ fn build_compact_spotlight_card(
         arch_pill.add_css_class("warn-pill");
         head.append(&arch_pill);
     }
+    if rice.legacy_conf {
+        let old = gtk::Label::new(Some("Old .conf only"));
+        old.add_css_class("warn-pill");
+        old.set_tooltip_text(Some("Hyprland 0.57 and newer ignore hyprland.conf, so this rice will not show there."));
+        head.append(&old);
+    }
     head.append(&stars);
     head.append(&engine_pill);
     head.append(&compat_pill);
@@ -665,7 +670,7 @@ fn build_compact_spotlight_card(
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     btns.set_margin_top(4);
 
-    let btn = gtk::Button::with_label(&format!("Install rice ({})", distro.short_name()));
+    let btn = gtk::Button::with_label(rice.install_kind(distro).action());
     btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -678,15 +683,12 @@ fn build_compact_spotlight_card(
             );
             show_script_review_dialog(
                 state.clone(),
-                &format!("Install rice — {}", rice.name),
-                &format!(
-                    "Hyprland Studio will first snapshot your current ~/.config folders, then install missing {} dependencies and run {}.",
-                    distro.display_name(),
-                    rice.repo
-                ),
+                &format!("{} — {}", rice.install_kind(distro).action(), rice.name),
+                "Click Start. A terminal opens and takes you through these steps:",
                 &script,
                 true,
                 distro,
+                &rice.install_steps(distro),
             );
         });
     }
@@ -963,6 +965,12 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
         ));
         header_row.append(&archived_pill);
     }
+    if rice.legacy_conf {
+        let old = gtk::Label::new(Some("Old .conf only"));
+        old.add_css_class("warn-pill");
+        old.set_tooltip_text(Some("Hyprland 0.57 and newer ignore hyprland.conf, so this rice will not show there."));
+        header_row.append(&old);
+    }
     header_row.append(&stars_pill);
     header_row.append(&engine_pill);
     header_row.append(&compat_pill);
@@ -1006,7 +1014,7 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     actions.set_margin_top(4);
 
-    let one_click_btn = gtk::Button::with_label(&format!("Install rice ({})", distro.short_name()));
+    let one_click_btn = gtk::Button::with_label(rice.install_kind(distro).action());
     one_click_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -1016,15 +1024,12 @@ fn build_github_rice_card(state: Rc<AppState>, rice: &GithubRice, distro: Distro
             let script = rice.build_install_script(d, state.profile.aur_helper.as_deref(), true);
             show_script_review_dialog(
                 state.clone(),
-                &format!("Install rice — {}", rice.name),
-                &format!(
-                    "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
-                    d.display_name(),
-                    rice.name
-                ),
+                &format!("{} — {}", rice.install_kind(d).action(), rice.name),
+                "Click Start. A terminal opens and takes you through these steps:",
                 &script,
                 true,
                 d,
+                &rice.install_steps(d),
             );
         });
     }
@@ -1078,11 +1083,11 @@ fn build_builtin_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     let header_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     header_card.add_css_class("glass-card");
 
-    let title = gtk::Label::new(Some("Instant Universal Built-in Rices (Works Offline on Every Distro)"));
+    let title = gtk::Label::new(Some("Instant rices: the easiest way to start"));
     title.add_css_class("section-title");
     title.set_xalign(0.0);
     let sub = gtk::Label::new(Some(
-        "Complete multi-app Hyprland stacks (Hyprland + Waybar + Wofi + Kitty + SwayNC + Fastfetch). Zero external scripts — every apply creates an automatic full rollback backup and reloads live Hyprland automatically.",
+        "Pick a look and click Install. Your current look is backed up first, so you can always go back.",
     ));
     sub.add_css_class("dim-label");
     sub.set_wrap(true);
@@ -1091,30 +1096,22 @@ fn build_builtin_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     header_card.append(&sub);
 
     let toggles = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    let install_deps_chk = gtk::CheckButton::with_label("Install missing distro dependencies before applying");
+    let install_deps_chk = gtk::CheckButton::with_label("Install missing programs first (recommended)");
     install_deps_chk.set_active(state.install_deps_with_builtin.get());
     {
         let state = state.clone();
         install_deps_chk.connect_toggled(move |c| state.install_deps_with_builtin.set(c.is_active()));
     }
 
-    let nv_chk = gtk::CheckButton::with_label("Include NVIDIA Wayland environment variables");
+    let nv_chk = gtk::CheckButton::with_label("I have an NVIDIA graphics card");
     nv_chk.set_active(state.include_nvidia.get());
     {
         let state = state.clone();
         nv_chk.connect_toggled(move |c| state.include_nvidia.set(c.is_active()));
     }
 
-    let lua_chk = gtk::CheckButton::with_label("Use Hyprland 0.55+ Lua format for Danny's Orbital preset");
-    lua_chk.set_active(state.danny_use_lua.get());
-    {
-        let state = state.clone();
-        lua_chk.connect_toggled(move |c| state.danny_use_lua.set(c.is_active()));
-    }
-
     toggles.append(&install_deps_chk);
     toggles.append(&nv_chk);
-    toggles.append(&lua_chk);
     header_card.append(&toggles);
     container.append(&header_card);
 
@@ -1191,7 +1188,7 @@ fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::B
     card.append(&specs);
 
     let btn_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let apply_btn = gtk::Button::with_label("Review & apply");
+    let apply_btn = gtk::Button::with_label("Install");
     apply_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -1200,13 +1197,12 @@ fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::B
         });
     }
 
-    let instant_cfg_btn = gtk::Button::with_label("Apply Configs Only");
+    let instant_cfg_btn = gtk::Button::with_label("Change look only");
     {
         let state = state.clone();
         instant_cfg_btn.connect_clicked(move |_| {
             let files = builtin_rices::render_builtin_files(
                 rice,
-                rice.supports_lua && state.danny_use_lua.get(),
                 state.include_nvidia.get(),
             );
             match engine::apply_files_with_backup(
@@ -1215,16 +1211,10 @@ fn build_builtin_card(state: Rc<AppState>, rice: &'static BuiltinRice) -> gtk::B
                 rice.name,
                 &files,
             ) {
-                Ok(meta) => {
+                Ok(_) => {
                     let reloaded = engine::try_reload_hyprland();
                     state.refresh_all();
-                    state.toast(&format!(
-                        "Applied {} ({} files). Backup saved: {}{}",
-                        rice.name,
-                        files.len(),
-                        meta.id,
-                        if reloaded { " · Hyprland reloaded" } else { "" }
-                    ));
+                    show_applied_dialog(&state, rice.name, reloaded);
                 }
                 Err(e) => state.toast(&format!("Apply failed: {e}")),
             }
@@ -1327,6 +1317,7 @@ fn build_deps_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                         &script,
                         false,
                         target,
+                        &[],
                     );
                 });
             }
@@ -1820,7 +1811,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         (
             "Step 4a",
             "Option A — Explore & Install Top GitHub Rices",
-            "Open GitHub Top Rices to browse the most-starred Hyprland setups (Omarchy, Illogical Impulse / end-4, Caelestia, Noctalia, HyDE, DankMaterialShell, ML4W, JaKooLit, and more). Filter by shell engine (Quickshell, Waybar, AGS, NixOS Flake, Material You), click any card thumbnail or 'Preview Repo' to inspect real screenshots, README, and repository files, then click 'Install rice' to review and run the full distro-aware setup in your terminal.",
+            "Open GitHub Top Rices to browse the most-starred Hyprland setups (Omarchy, Illogical Impulse / end-4, Caelestia, Noctalia, HyDE, DankMaterialShell, ML4W, JaKooLit, and more). Filter by shell engine (Quickshell, Waybar, AGS, NixOS Flake, Material You), click any card thumbnail or 'Preview Repo' to inspect real screenshots, README, and repository files, then click 'Install' and follow the numbered steps.",
             "github",
         ),
         (
@@ -1893,7 +1884,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         ),
         (
             "Instant Rices",
-            "7 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Supports 'Review & apply' (two-column current-vs-proposed diff + optional dependency install) or 'Apply Configs Only' for instant switching. Includes toggles for NVIDIA Wayland env vars and Hyprland 0.55+ Lua syntax.",
+            "7 built-in offline stacks that configure Hyprland, Waybar, Wofi, Kitty, SwayNC, and Fastfetch together. Click 'Install' and follow the steps, or 'Change look only' if you already have the programs. Works on every Hyprland version.",
         ),
         (
             "Universal deps",
@@ -2092,6 +2083,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
                     &script,
                     false,
                     d,
+                    &[],
                 );
             });
         }
@@ -2118,7 +2110,7 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
     safety_card.append(&safety_title);
 
     let tips = [
-        "• NVIDIA GPUs: Enable 'Include NVIDIA Wayland environment variables' on Instant Rices (auto-checked if NVIDIA is detected). This adds LIBVA_DRIVER_NAME=nvidia, __GLX_VENDOR_LIBRARY_NAME=nvidia, NVD_BACKEND=direct, and cursor { no_hardware_cursors = true }.",
+        "• NVIDIA GPUs: Enable 'I have an NVIDIA graphics card' on Instant Rices (auto-checked if NVIDIA is detected). This adds LIBVA_DRIVER_NAME=nvidia, __GLX_VENDOR_LIBRARY_NAME=nvidia, NVD_BACKEND=direct, and cursor { no_hardware_cursors = true }.",
         "• Missing Nerd Font icons in Waybar: Install JetBrainsMono Nerd Font via Universal Deps (or your distro's Nerd Font package) so workspace, clock, Wi-Fi, and battery icons render crisply.",
         "• Symlinked dotfiles (GNU Stow / chezmoi): Hyprland Studio preserves symlinks when backing up, applying, and restoring configs instead of breaking your link tree.",
         "• Undoing any rice: Open 'Backups & Rollback' and click 'Restore backup' on the entry taken right before applying — it restores your old configs and deletes newly added files automatically.",
@@ -2559,6 +2551,30 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     scroller
 }
 
+/// Numbered plain-language steps.
+fn steps_list(steps: &[String]) -> gtk::Box {
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    for (i, step) in steps.iter().enumerate() {
+        let l = gtk::Label::new(Some(&format!("{}.  {step}", i + 1)));
+        l.set_wrap(true);
+        l.set_xalign(0.0);
+        list.append(&l);
+    }
+    list
+}
+
+/// What to do after a built-in rice was applied. A toast is too easy to miss.
+fn show_applied_dialog(state: &Rc<AppState>, rice_name: &str, reloaded: bool) {
+    let body = if reloaded {
+        "Your new look is on.\n\n1.  Press Super+R to search for apps.\n2.  If the top bar is missing, log out and back in.\n\nDon't like it? Open Backups and click Restore."
+    } else {
+        "One thing left: you are not in Hyprland yet.\n\n1.  Save your work and log out.\n2.  On the login screen, choose Hyprland.\n3.  Log in and press Super+R to search for apps.\n\nDon't like it? Open Backups and click Restore."
+    };
+    let dialog = adw::MessageDialog::new(Some(&state.window), Some(&format!("{rice_name} is installed")), Some(body));
+    dialog.add_response("ok", "OK");
+    dialog.present();
+}
+
 fn show_script_review_dialog(
     state: Rc<AppState>,
     title: &str,
@@ -2568,6 +2584,8 @@ fn show_script_review_dialog(
     // The distro the script was written for. The Instructions tab offers a
     // Run button per distro, so this can differ from the selector.
     target: Distro,
+    // Plain-language steps. When given, the raw script is tucked away.
+    steps: &[String],
 ) {
     let mut builder = gtk::Window::builder()
         .transient_for(&state.window)
@@ -2625,7 +2643,15 @@ fn show_script_review_dialog(
 
     let cv = code_view(script_body, 280);
     cv.set_vexpand(true);
-    root.append(&cv);
+    if steps.is_empty() {
+        root.append(&cv);
+    } else {
+        root.append(&steps_list(steps));
+        let more = gtk::Expander::new(Some("Show the exact commands"));
+        more.set_vexpand(true);
+        more.set_child(Some(&cv));
+        root.append(&more);
+    }
 
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     btns.set_halign(gtk::Align::End);
@@ -2646,7 +2672,7 @@ fn show_script_review_dialog(
         });
     }
 
-    let run_btn = gtk::Button::with_label("Launch in terminal");
+    let run_btn = gtk::Button::with_label(if steps.is_empty() { "Launch in terminal" } else { "Start" });
     run_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -2710,9 +2736,8 @@ fn show_script_review_dialog(
 }
 
 fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
-    let use_lua = rice.supports_lua && state.danny_use_lua.get();
     let include_nv = state.include_nvidia.get();
-    let files = builtin_rices::render_builtin_files(rice, use_lua, include_nv);
+    let files = builtin_rices::render_builtin_files(rice, include_nv);
     let diffs = engine::build_diff_previews(&engine::config_root(), &files);
     let target = state.selected_distro.get();
 
@@ -2727,7 +2752,7 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         .transient_for(&state.window)
         .modal(true)
         .destroy_with_parent(true)
-        .title(format!("Review & Apply — {}", rice.name))
+        .title(format!("Install — {}", rice.name))
         .default_width(920)
         .default_height(640);
     if let Some(app) = state.window.application() {
@@ -2742,31 +2767,33 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
     });
 
     let root = padded_vbox(16, 10);
-    let h = gtk::Label::new(Some(&format!("Review Changes — {}", rice.name)));
+    let h = gtk::Label::new(Some(&format!("Install {}", rice.name)));
     h.add_css_class("section-title");
     h.set_xalign(0.0);
 
-    let dep_msg = if missing_deps.is_empty() {
-        "All companion dependencies are installed. Applying writes these files atomically with a full rollback backup.".to_string()
-    } else if state.install_deps_with_builtin.get() {
-        format!(
-            "Missing {} deps for {} ({}). Confirming opens your terminal to install missing packages first, then applies these files with backup.",
-            missing_deps.len(),
-            target.short_name(),
+    let install_deps = !missing_deps.is_empty() && state.install_deps_with_builtin.get();
+    let mut steps = Vec::new();
+    if install_deps {
+        steps.push(format!(
+            "Install the missing programs in a terminal (type your password when asked): {}",
             missing_deps.join(", ")
-        )
-    } else {
-        format!(
-            "Config-only mode ({} missing deps skipped). Files will be written atomically with a full backup.",
-            missing_deps.len()
-        )
-    };
-    let sub = gtk::Label::new(Some(&dep_msg));
-    sub.add_css_class("dim-label");
-    sub.set_wrap(true);
-    sub.set_xalign(0.0);
+        ));
+    }
+    steps.push("Save a backup of your current look".to_string());
+    steps.push(format!("Put the {} look in place", rice.name));
+    steps.push("If you are not in Hyprland: log out and choose Hyprland on the login screen".to_string());
     root.append(&h);
-    root.append(&sub);
+    root.append(&steps_list(&steps));
+    if !install_deps && !missing_deps.is_empty() {
+        let w = gtk::Label::new(Some(&format!(
+            "These programs are missing and will NOT be installed: {}. Parts of the look may not work.",
+            missing_deps.join(", ")
+        )));
+        w.add_css_class("warn-pill");
+        w.set_wrap(true);
+        w.set_xalign(0.0);
+        root.append(&w);
+    }
 
     // Notebook with one tab per config file showing Current vs Proposed side-by-side
     let notebook = gtk::Notebook::new();
@@ -2805,7 +2832,10 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         let tab_lbl = gtk::Label::new(Some(&format!("{} [{}]", diff.rel_path, diff.status)));
         notebook.append_page(&split, Some(&tab_lbl));
     }
-    root.append(&notebook);
+    let more = gtk::Expander::new(Some("Show the exact file changes"));
+    more.set_vexpand(true);
+    more.set_child(Some(&notebook));
+    root.append(&more);
 
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     btns.set_halign(gtk::Align::End);
@@ -2816,18 +2846,13 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
         cancel.connect_clicked(move |_| dialog.close());
     }
 
-    let confirm_label = if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
-        format!("Install deps ({}) & apply", target.short_name())
-    } else {
-        "Backup & apply".to_string()
-    };
-    let confirm = gtk::Button::with_label(&confirm_label);
+    let confirm = gtk::Button::with_label("Install now");
     confirm.add_css_class("suggested-action");
     {
         let state = state.clone();
         let dialog = dialog.clone();
         confirm.connect_clicked(move |_| {
-            if !missing_deps.is_empty() && state.install_deps_with_builtin.get() {
+            if install_deps {
                 if let Err(msg) = check_runnable_here(&state, target) {
                     state.toast(&msg);
                     return;
@@ -2860,15 +2885,10 @@ fn show_builtin_diff_dialog(state: Rc<AppState>, rice: &'static BuiltinRice) {
                     rice.name,
                     &files,
                 ) {
-                    Ok(meta) => {
+                    Ok(_) => {
                         let reloaded = engine::try_reload_hyprland();
                         state.refresh_all();
-                        state.toast(&format!(
-                            "Applied {}. Backup saved: {}{}",
-                            rice.name,
-                            meta.id,
-                            if reloaded { " · Hyprland reloaded" } else { "" }
-                        ));
+                        show_applied_dialog(&state, rice.name, reloaded);
                         dialog.close();
                     }
                     Err(e) => state.toast(&format!("Apply failed: {e}")),
@@ -3361,7 +3381,7 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
         close_btn.connect_clicked(move |_| dialog.close());
     }
 
-    let rice_btn = gtk::Button::with_label(&format!("Install rice ({})", target.short_name()));
+    let rice_btn = gtk::Button::with_label(rice.install_kind(target).action());
     rice_btn.add_css_class("suggested-action");
     {
         let state = state.clone();
@@ -3376,15 +3396,12 @@ fn show_repo_preview_dialog(state: Rc<AppState>, rice: GithubRice) {
             glib::idle_add_local_once(move || {
                 show_script_review_dialog(
                     state,
-                    &format!("Install rice — {}", rice.name),
-                    &format!(
-                        "Creates a full backup snapshot of ~/.config first, installs missing dependencies for {}, then launches {}'s installer in your terminal.",
-                        target.display_name(),
-                        rice.name
-                    ),
+                    &format!("{} — {}", rice.install_kind(target).action(), rice.name),
+                    "Click Start. A terminal opens and takes you through these steps:",
                     &script,
                     true,
                     target,
+                    &rice.install_steps(target),
                 );
             });
         });
@@ -3730,7 +3747,7 @@ mod screenshot_tests {
         show_builtin_diff_dialog(h.state.clone(), cat);
         pump(Duration::from_millis(650));
         for w in app.windows() {
-            if w.title().as_deref().unwrap_or("").starts_with("Review & Apply") {
+            if w.title().as_deref().unwrap_or("").starts_with("Install — ") {
                 save_widget_png(&w, &out_dir.join("09_diff_preview_modal.png"));
                 w.close();
                 break;
@@ -3739,7 +3756,7 @@ mod screenshot_tests {
         pump(Duration::from_millis(350));
 
         // 10. Apply Catppuccin Mocha atomically into /tmp sandbox -> Backups & Rollback
-        let files = builtin_rices::render_builtin_files(cat, false, false);
+        let files = builtin_rices::render_builtin_files(cat, false);
         let backup_meta = engine::apply_files_with_backup(
             &engine::config_root(),
             &engine::backup_root(),
