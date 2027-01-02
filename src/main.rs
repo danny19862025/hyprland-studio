@@ -630,6 +630,33 @@ mod tests {
         assert!(steps("/home/d/src/target/release/hyprland-studio", false).contains("git pull"));
     }
 
+    #[test]
+    fn switch_rice_commands_work_and_match_the_guide() {
+        let guide = include_str!("../docs/BEGINNER-GUIDE.md");
+        let blocks: Vec<&str> = ui::SWITCH_RICE_STEPS.iter().map(|(_, c)| *c).filter(|c| !c.is_empty()).collect();
+        for line in blocks.iter().flat_map(|b| b.lines()) {
+            assert!(guide.contains(line), "guide is missing: {line}");
+        }
+        // Linked folders (Hyprconf, Stow) must survive the round trip.
+        let home = scratch("switch-rice");
+        let cfg = home.join(".config");
+        fs::create_dir_all(home.join("linked")).unwrap();
+        fs::create_dir_all(cfg.join("quickshell")).unwrap();
+        fs::write(home.join("linked/hyprland.lua"), "old").unwrap();
+        std::os::unix::fs::symlink(home.join("linked"), cfg.join("hypr")).unwrap();
+        let sh = |script: &str| {
+            std::process::Command::new("bash").args(["-c", script]).env("HOME", &home).output().unwrap();
+        };
+        sh(blocks[0]);
+        assert!(!cfg.join("hypr").exists() && !cfg.join("quickshell").exists());
+        fs::create_dir_all(cfg.join("hypr")).unwrap();
+        fs::write(cfg.join("hypr/hyprland.lua"), "new").unwrap();
+        sh(blocks[2]);
+        assert_eq!(fs::read_to_string(cfg.join("hypr/hyprland.lua")).unwrap(), "old");
+        assert_eq!(fs::read_to_string(cfg.join("hypr.new/hyprland.lua")).unwrap(), "new");
+        let _ = fs::remove_dir_all(&home);
+    }
+
     // ---------- Hyprland 0.57 (Lua only) ----------
 
     #[test]

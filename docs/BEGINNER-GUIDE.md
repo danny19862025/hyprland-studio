@@ -165,6 +165,43 @@ Don't like a rice or want your previous setup back? Open **Backups & Rollback**:
 
 ---
 
+### Switch Between Rices Safely
+
+The same steps, with copy buttons, are in the app under **Instructions & guide**.
+
+1. Log out of Hyprland and log in to another desktop, such as KDE or GNOME. Do not log back in to Hyprland before step 4, because it would create a plain default setup.
+2. Move your current rice aside, so two rices don't mix:
+
+   ```bash
+   mv -nT ~/.config/hypr ~/.config/hypr.old
+   mv -nT ~/.config/quickshell ~/.config/quickshell.old
+   command ls -l ~/.config | grep -E 'hypr|quickshell'
+   ```
+
+   You should see `hypr.old` and `quickshell.old`, but no plain `hypr` or `quickshell`. If a plain one is still there, you already have an older copy: use another name than `.old`. "No such file" for quickshell is fine.
+3. Install the new rice in the app and wait until it has finished.
+4. Check it, then log out and choose **Hyprland**:
+
+   ```bash
+   command ls ~/.config/hypr
+   Hyprland --verify-config 2>&1 | tail -n 3
+   ```
+
+   You should see `hyprland.lua` and the rice's other files, and then `config ok`.
+
+> **Did the new rice also change your fish, Neovim, GTK or Qt settings?** To undo that, click **Restore** in **Backups & rollback** *before* you put your old rice back below. Never do it afterwards: that backup was made while your old rice was moved aside, so restoring it would delete the old rice's files.
+
+**To get your old rice back,** log in to your other desktop and run:
+
+```bash
+mv -nT ~/.config/hypr ~/.config/hypr.new
+mv -nT ~/.config/quickshell ~/.config/quickshell.new
+mv -nT ~/.config/hypr.old ~/.config/hypr
+mv -nT ~/.config/quickshell.old ~/.config/quickshell
+```
+
+---
+
 ## Step 7 — Check for Updates & Project Info
 
 To update the app:
