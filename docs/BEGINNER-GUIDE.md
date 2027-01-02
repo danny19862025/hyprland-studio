@@ -167,7 +167,15 @@ Don't like a rice or want your previous setup back? Open **Backups & Rollback**:
 
 ## Step 7 — Check for Updates & Project Info
 
-Open **About** in the sidebar to check for newer GitHub releases (**Update now** installs one if you used Option A; then reopen the app), view your detected system paths, open the repository, or support development:
+To update the app:
+
+1. Open **About** in the sidebar.
+2. Click **Check for updates**.
+3. If there is a new version, click **Update now**, then close the app and open it again.
+
+No **Update now** button? You installed the app with Nix or built it from source. Follow **How to update** on the same page.
+
+**About** also has links to the website, the source code, and ways to support development:
 
 ![Hyprland Studio About tab](../assets/screenshots/about.png)
 

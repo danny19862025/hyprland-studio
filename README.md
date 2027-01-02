@@ -73,6 +73,16 @@ nix profile install github:danny19862025/hyprland-studio  # install it to your u
 
 See [Nix flake](#nix-flake-nixos--any-linux-with-nix) below for using it as a NixOS module input.
 
+### Update
+
+The app's **About** page shows the right steps for the way you installed it.
+
+| Installed with | How to update |
+| :--- | :--- |
+| `install.sh` | **About** → **Check for updates** → **Update now**, then reopen the app. Or run `bash install.sh` again. |
+| Nix | `nix profile upgrade hyprland-studio` |
+| Source | `git pull && cargo build --release` in the source folder |
+
 ## Supported Linux Distributions
 
 Hyprland Studio detects your distribution from `/etc/os-release`. **Arch is the primary target and the only one tested regularly.** Every other distro is **experimental**: commands are mapped carefully but best-effort, and the app shows a warning before you run them. You can switch the Distro selector to *preview* any distro's commands, but the app only runs commands for the distro this machine actually runs.
@@ -132,7 +142,7 @@ Archived repositories stay in the catalog for existing users but are flagged wit
 - **Pinned commits.** Every repository a rice clones is pinned to the commit that was reviewed (see `pins` and `pinned_on` in `data/github-rices.json`). `hs_clone` checks out exactly that commit, so the same button installs the same code every time. Re-running is safe: an existing checkout is moved to the pin instead of failing.
 - **No blind `curl | bash`.** Rices whose official installer is a downloaded script use `hs_run_remote`, which downloads it to a file and **refuses to run it unless its SHA-256 matches the reviewed version**.
 - **Not pinnable:** AUR packages (built from the AUR's latest PKGBUILD) and anything an installer downloads by itself. The script says so when it runs.
-- **Safety snapshot first.** Before any third-party installer runs, `~/.config/{hypr,waybar,wofi,rofi,kitty,swaync,fastfetch,quickshell,ags}` are snapshotted. If the snapshot fails, the installer is **not** started. Files outside those folders (shell rc files, themes, login manager) are not covered.
+- **Safety snapshot first.** Before any third-party installer runs, `~/.config/{hypr,waybar,wofi,rofi,kitty,swaync,fastfetch,quickshell,ags,fish,nvim,gtk-3.0,gtk-4.0,qt5ct,qt6ct,Kvantum}` are snapshotted. If the snapshot fails, the installer is **not** started. Files outside those folders (shell rc files, themes, login manager) are not covered.
 - To review and bump pins: `python3 scripts/refresh-catalog.py --pins` (see the script header).
 
 ### 7 Instant Offline Universal Rices

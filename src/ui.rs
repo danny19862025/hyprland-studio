@@ -2253,6 +2253,17 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     let links = gtk::Box::new(gtk::Orientation::Vertical, 10);
     links.set_valign(gtk::Align::Start);
 
+    // Website button
+    let site_btn = gtk::Button::with_label("Website ↗");
+    site_btn.add_css_class("cyan-btn");
+    site_btn.set_tooltip_text(Some("Open danny19862025.github.io/hyprland-studio"));
+    {
+        let to = state.toast_overlay.clone();
+        site_btn.connect_clicked(move |_| {
+            open_external_url("https://danny19862025.github.io/hyprland-studio/", &to);
+        });
+    }
+
     // Danny's GitHub Profile button
     let profile_btn = gtk::Button::new();
     profile_btn.set_tooltip_text(Some("Open Danny Rudd's GitHub profile"));
@@ -2311,6 +2322,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
         });
     }
 
+    links.append(&site_btn);
     links.append(&repo_btn);
     links.append(&profile_btn);
     links.append(&archeasy_btn);
@@ -2350,10 +2362,18 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     updates_card.append(&upd_status);
 
     // Read once: after an update, /proc/self/exe points at the replaced binary.
-    let self_update = std::env::current_exe()
-        .ok()
-        .zip(std::env::var_os("HOME"))
-        .is_some_and(|(exe, home)| can_self_update(&exe, home.as_ref()));
+    let exe = std::env::current_exe().unwrap_or_default();
+    let self_update = std::env::var_os("HOME").is_some_and(|home| can_self_update(&exe, home.as_ref()));
+
+    let how_title = gtk::Label::new(Some("How to update"));
+    how_title.add_css_class("card-title");
+    how_title.set_xalign(0.0);
+    updates_card.append(&how_title);
+    let how = gtk::Label::new(Some(update_steps(&exe, self_update)));
+    how.set_wrap(true);
+    how.set_xalign(0.0);
+    how.set_selectable(true);
+    updates_card.append(&how);
     let latest_tag = Rc::new(RefCell::new(String::new()));
     {
         let check_btn = check_upd_btn.clone();
@@ -2446,7 +2466,7 @@ fn build_about_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
                                 let msg = if newer && self_update {
                                     format!("New release available: {tag} (you have v{current}).")
                                 } else if newer {
-                                    format!("New release available: {tag} (you have v{current}). This copy was not installed by install.sh, so update it the way you installed it (Nix, or git pull and rebuild): {url}")
+                                    format!("New release available: {tag} (you have v{current}). Follow 'How to update' below. Release notes: {url}")
                                 } else {
                                     format!("Up to date (v{current}; latest release {tag}).")
                                 };
@@ -3512,6 +3532,17 @@ pub(crate) fn can_self_update(exe: &Path, home: &Path) -> bool {
             .join(".local/bin")
             .canonicalize()
             .is_ok_and(|dir| dir.join("hyprland-studio") == exe)
+}
+
+/// How to update this copy, depending on how it was installed.
+pub(crate) fn update_steps(exe: &Path, self_update: bool) -> &'static str {
+    if self_update {
+        "1.  Click 'Check for updates'.\n2.  If there is a new version, click 'Update now'.\n3.  Close Hyprland Studio and open it again."
+    } else if exe.starts_with("/nix/store") {
+        "You installed this app with Nix.\n\n1.  Open a terminal and run:  nix profile upgrade hyprland-studio\n2.  If it is part of your NixOS config, run  nix flake update  there and rebuild instead.\n3.  Close Hyprland Studio and open it again."
+    } else {
+        "You built this app from source.\n\n1.  Close Hyprland Studio and open a terminal in its source folder.\n2.  Run:  git pull\n3.  Run:  cargo build --release\n4.  Open it again:  ./target/release/hyprland-studio"
+    }
 }
 
 /// Install a release with the bundled installer, which verifies its SHA-256 checksum.

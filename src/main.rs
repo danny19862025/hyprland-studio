@@ -622,6 +622,14 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
     }
 
+    #[test]
+    fn about_page_explains_updating_for_each_install_method() {
+        let steps = |exe: &str, own| ui::update_steps(std::path::Path::new(exe), own);
+        assert!(steps("/home/d/.local/bin/hyprland-studio", true).contains("Update now"));
+        assert!(steps("/nix/store/x/bin/hyprland-studio", false).contains("nix profile upgrade"));
+        assert!(steps("/home/d/src/target/release/hyprland-studio", false).contains("git pull"));
+    }
+
     // ---------- Hyprland 0.57 (Lua only) ----------
 
     #[test]
