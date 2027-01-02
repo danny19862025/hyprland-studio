@@ -60,7 +60,11 @@ case "$mode" in
             summary+=("Completed successfully.")
         else
             result=$?
-            summary+=("Command exited with code $result. Review output above.")
+            if [[ $result -eq 10 ]]; then
+                summary+=("Stopped by you. Nothing was installed.")
+            else
+                summary+=("It did NOT finish (code $result). Read the last lines above, then try again.")
+            fi
         fi
         ;;
     apply-with-deps)
@@ -84,6 +88,8 @@ case "$mode" in
                 summary+=("Rice applied cleanly with full backup snapshot.")
                 if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1; then
                     hyprctl reload >/dev/null 2>&1 && summary+=("Live Hyprland session reloaded automatically.") || true
+                else
+                    summary+=("Log out and choose Hyprland on the login screen to see it.")
                 fi
             else
                 summary+=("Config apply failed. Original configs remain untouched.")

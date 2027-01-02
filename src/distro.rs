@@ -1149,6 +1149,14 @@ sudo emaint sync -r guru
     )
 }
 
+pub const NVIDIA_HYPR_LUA_SNIPPET: &str = r#"
+-- Hyprland Studio NVIDIA Wayland compatibility
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
+hl.config({ cursor = { no_hardware_cursors = 1 } })
+"#;
+
 pub const NVIDIA_HYPR_CONF_SNIPPET: &str = r#"
 # --- Hyprland Studio NVIDIA Wayland Environment Variables ---
 env = LIBVA_DRIVER_NAME,nvidia

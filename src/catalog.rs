@@ -33,6 +33,12 @@ pub struct GithubRice {
     /// Upstream repository is archived (read-only) on GitHub.
     #[serde(default)]
     pub archived: bool,
+    /// The rice only ships `hyprland.conf`, which Hyprland 0.57+ ignores.
+    #[serde(default)]
+    pub legacy_conf: bool,
+    /// The rice's installer, run from its downloaded folder after the user agrees.
+    #[serde(default)]
+    pub setup_command: Option<String>,
     /// Reviewed commit for every repository this rice clones (clone URL -> SHA).
     /// `hs_clone` checks out exactly this commit instead of the moving default branch.
     #[serde(default)]
@@ -40,6 +46,33 @@ pub struct GithubRice {
     /// Date the pins were last reviewed (YYYY-MM-DD).
     #[serde(default)]
     pub pinned_on: String,
+}
+
+/// What installing a rice on a distro really does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InstallKind {
+    /// Runs the rice's own installer straight away.
+    Installer,
+    /// Downloads the rice, asks the user, then runs its installer (`setup_command`).
+    Guided,
+    /// Installs a package but does not touch the Hyprland config.
+    Package,
+    /// Only clones the repository: it has no installer for this distro.
+    Download,
+    /// Only prints instructions (Nix flakes).
+    Steps,
+}
+
+impl InstallKind {
+    /// Button and dialog label.
+    pub fn action(self) -> &'static str {
+        match self {
+            Self::Installer | Self::Guided => "Install",
+            Self::Package => "Install package",
+            Self::Download => "Download (no installer)",
+            Self::Steps => "Show setup steps",
+        }
+    }
 }
 
 /// Shell helpers prepended to every generated rice install script.
@@ -50,6 +83,10 @@ pub struct GithubRice {
 ///   moved to the pin (or fast-forwarded) instead of `git clone` failing.
 /// * `hs_aur PKG…` — installs from the AUR with paru or yay, or fails with a
 ///   readable message when neither helper is present.
+/// * `hs_legacy_conf_check` — warns that a `hyprland.conf`-only rice is ignored by
+///   Hyprland 0.57+, and asks before continuing when that version is installed.
+/// * `hs_ask_setup FILE` — lets the user read, run or refuse a rice's installer.
+/// * `hs_check_config` — checks that Hyprland will load the result.
 /// * `hs_run_remote INTERPRETER URL SHA256` — the safe replacement for
 ///   `curl … | bash`: downloads to a temp file, refuses to run it unless its
 ///   SHA-256 matches the reviewed version, then runs it.
@@ -96,6 +133,57 @@ pub const SCRIPT_HELPERS: &str = r#"hs_clone() {
     fi
     if [[ -f "$dir/.gitmodules" ]]; then
         git -C "$dir" submodule update --init --recursive --depth=1 || true
+    fi
+}
+# True when the installed Hyprland reads only hyprland.lua (0.57 and newer).
+hs_lua_only() {
+    local major="" minor=""
+    read -r major minor < <(Hyprland --version 2>/dev/null |
+        sed -nE '1s/^Hyprland v?([0-9]+)\.([0-9]+).*/\1 \2/p') || true
+    [[ -n "$minor" ]] && (( major > 0 || minor >= 57 ))
+}
+hs_legacy_conf_check() {
+    echo "warning: this rice only has the old hyprland.conf format, which Hyprland 0.57+ ignores." >&2
+    if hs_lua_only; then
+        local answer=""
+        echo "warning: your Hyprland is 0.57 or newer, so this rice will not show." >&2
+        read -r -p "Continue anyway? [y/N] " answer || true
+        [[ "$answer" == [yY]* ]] || { echo "Stopped. Nothing was installed."; exit 10; }
+    fi
+}
+# Ask before running the rice's own installer. Exit code 10 = the user said no.
+hs_ask_setup() {
+    local file=$1 answer
+    echo "The installer will replace some of your desktop settings. Your backup is in the app's Backups tab."
+    while true; do
+        answer=n
+        read -r -p "Type y to install, r to read the installer first, or n to stop: " answer || answer=n
+        case "$answer" in
+            [yY]*) return 0 ;;
+            [rR]*) less "$file" || cat "$file" ;;
+            [nN]*) echo "Stopped. The rice is downloaded to $PWD but NOT installed."; exit 10 ;;
+        esac
+    done
+}
+HS_LUA="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+HS_LUA_BEFORE=""
+hs_remember_config() { [[ ! -f "$HS_LUA" ]] || HS_LUA_BEFORE=$(sha256sum 2>/dev/null < "$HS_LUA") || true; }
+hs_check_config() {
+    if ! hs_lua_only; then
+        echo "Skipped: this check needs Hyprland 0.57 or newer."
+    # Look for the file first: Hyprland --verify-config creates a default one when it is missing.
+    elif [[ ! -f "$HS_LUA" ]]; then
+        echo "PROBLEM: there is no $HS_LUA, so this rice will not show. Restore your backup in the app."
+        exit 1
+    elif ! Hyprland --verify-config 2>&1 | grep -q "config ok"; then
+        echo "PROBLEM: Hyprland found errors:"
+        Hyprland --verify-config 2>&1 | tail -n 8
+        echo "Do not log out yet. Restore your backup in the app, or fix the errors first."
+        exit 1
+    elif [[ "$(sha256sum < "$HS_LUA")" == "$HS_LUA_BEFORE" ]]; then
+        echo "NOTE: hyprland.lua did not change. That is normal if you had this rice already; otherwise it was not applied."
+    else
+        echo "OK: Hyprland accepts the new look."
     fi
 }
 hs_aur() {
@@ -189,6 +277,63 @@ impl GithubRice {
         }
     }
 
+    pub fn command_for(&self, distro: Distro) -> &str {
+        self.distro_commands.get(distro.id()).unwrap_or(&self.default_command)
+    }
+
+    pub fn install_kind(&self, distro: Distro) -> InstallKind {
+        // Quoted text is only echoed to the user, so it must not count.
+        let code: String = self.command_for(distro).split('\'').step_by(2).collect();
+        if code.contains("hs_run_remote") || code.contains(" ./") || code.contains("caelestia install") {
+            InstallKind::Installer
+        } else if code.contains("hs_aur") {
+            InstallKind::Package
+        } else if self.setup_command.is_some()
+            && code.contains("hs_clone")
+            && self.supports_distro_natively(distro)
+        {
+            InstallKind::Guided
+        } else if code.contains("hs_clone") {
+            InstallKind::Download
+        } else {
+            InstallKind::Steps
+        }
+    }
+
+    /// The whole install in plain words. Shown in the app and as headings in the
+    /// terminal, so both always agree. Step 1 is done by the app itself.
+    pub fn install_steps(&self, distro: Distro) -> Vec<String> {
+        let name = &self.name;
+        let mut steps = vec![
+            "Save a backup of your current look".to_string(),
+            "Install the programs it needs (type your password when asked)".to_string(),
+        ];
+        match self.install_kind(distro) {
+            InstallKind::Installer => steps.push(format!("Run the {name} installer and answer its questions")),
+            InstallKind::Guided => {
+                steps.push(format!("Download {name}"));
+                steps.push(format!("Press y to run the {name} installer"));
+            }
+            InstallKind::Package => {
+                steps.push(format!("Install the {name} package"));
+                steps.push(format!("Open {} to see how to start it (your Hyprland look does not change by itself)", self.github_url()));
+                return steps;
+            }
+            InstallKind::Download => {
+                steps.push(format!("Download {name}"));
+                steps.push(format!("Stop there: {name} has no installer for {}. Read {} to set it up by hand", distro.short_name(), self.github_url()));
+                return steps;
+            }
+            InstallKind::Steps => {
+                steps.push(format!("Show what to add to your NixOS config for {name}"));
+                return steps;
+            }
+        }
+        steps.push("Check that Hyprland accepts the new look".to_string());
+        steps.push("Save your work, log out, and choose Hyprland on the login screen".to_string());
+        steps
+    }
+
     /// `declare -A HS_PINS=(…)` line consumed by `hs_clone`.
     pub fn pins_declaration(&self) -> String {
         let entries: Vec<String> = self
@@ -243,32 +388,45 @@ impl GithubRice {
             ));
         }
 
+        if self.legacy_conf {
+            lines.push("hs_legacy_conf_check".to_string());
+        }
+
+        let kind = self.install_kind(distro);
+        let steps = self.install_steps(distro);
+        let heading = |n: usize| {
+            let text = format!("STEP {n} of {}: {}", steps.len(), steps[n - 1]);
+            format!("echo; echo {}", shell_quote(&text))
+        };
+        if matches!(kind, InstallKind::Installer | InstallKind::Guided) {
+            lines.push("hs_remember_config".to_string());
+        }
+
         if install_deps {
             let plan = distro::build_install_plan(distro, &self.dependencies, aur_helper);
             let combined = plan.combined_shell();
             if !combined.trim().is_empty() {
-                lines.push(format!(
-                    "echo {}",
-                    shell_quote(&format!(
-                        "==> [1/2] Installing dependencies for {}…",
-                        distro.display_name()
-                    ))
-                ));
+                lines.push(heading(2));
                 lines.push(combined);
                 lines.push(String::new());
             }
         }
 
-        lines.push(format!(
-            "echo {}",
-            shell_quote(&format!("==> [2/2] Running {} setup…", self.name))
-        ));
-        let cmd = self
-            .distro_commands
-            .get(distro.id())
-            .cloned()
-            .unwrap_or_else(|| self.default_command.clone());
-        lines.push(cmd);
+        lines.push(heading(3));
+        // `|| exit`: later steps must never run after, or hide, a failed command.
+        lines.push(format!("{} || exit $?", self.command_for(distro)));
+        if let (InstallKind::Guided, Some(setup)) = (kind, &self.setup_command) {
+            lines.push(heading(4));
+            lines.push(format!("hs_ask_setup {}", shell_quote(setup.trim_start_matches("bash "))));
+            lines.push(format!("{setup} || exit $?"));
+        }
+        if matches!(kind, InstallKind::Installer | InstallKind::Guided) {
+            lines.push(heading(steps.len() - 1));
+            lines.push("hs_check_config".to_string());
+            lines.push(heading(steps.len()));
+        } else if steps.len() > 3 {
+            lines.push(heading(4));
+        }
         lines.join("\n")
     }
 }
