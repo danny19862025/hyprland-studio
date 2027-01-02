@@ -1737,6 +1737,36 @@ fn build_backups_page(state: Rc<AppState>) -> gtk::ScrolledWindow {
     scroller
 }
 
+/// Steps for changing rice without mixing two of them: (text, commands to copy).
+/// docs/BEGINNER-GUIDE.md shows the same commands; a test keeps them equal.
+/// `mv -nT` never overwrites and never moves a folder inside an existing one.
+pub(crate) const SWITCH_RICE_STEPS: &[(&str, &str)] = &[
+    (
+        "1.  Log out of Hyprland and log in to another desktop, such as KDE or GNOME. Do not log back in to Hyprland before step 4, because it would create a plain default setup.",
+        "",
+    ),
+    (
+        "2.  Move your current rice aside. This keeps it safe and stops two rices from mixing. In the list it prints, you should see hypr.old and quickshell.old, but no plain hypr or quickshell. If a plain one is still there, you already have an older copy: use another name than .old. \"No such file\" for quickshell is fine.",
+        "mv -nT ~/.config/hypr ~/.config/hypr.old\nmv -nT ~/.config/quickshell ~/.config/quickshell.old\ncommand ls -l ~/.config | grep -E 'hypr|quickshell'",
+    ),
+    (
+        "3.  Install the new rice in this app and wait until it has finished.",
+        "",
+    ),
+    (
+        "4.  Check it. You should see hyprland.lua and the rice's other files, and then \"config ok\". Then log out and choose Hyprland.",
+        "command ls ~/.config/hypr\nHyprland --verify-config 2>&1 | tail -n 3",
+    ),
+    (
+        "Did the new rice also change your fish, Neovim, GTK or Qt settings? To undo that, click Restore in Backups & rollback BEFORE you put your old rice back below. Never do it afterwards: that backup was made while your old rice was moved aside, so restoring it would delete the old rice's files.",
+        "",
+    ),
+    (
+        "Want your old rice back? Log in to your other desktop again and run this, then log out and choose Hyprland. The new rice is kept as hypr.new and quickshell.new.",
+        "mv -nT ~/.config/hypr ~/.config/hypr.new\nmv -nT ~/.config/quickshell ~/.config/quickshell.new\nmv -nT ~/.config/hypr.old ~/.config/hypr\nmv -nT ~/.config/quickshell.old ~/.config/quickshell",
+    ),
+];
+
 fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::ScrolledWindow {
     let scroller = scrolled_page();
     let container = padded_vbox(8, 16);
@@ -1863,6 +1893,33 @@ fn build_instructions_page(state: Rc<AppState>, stack: gtk::Stack) -> gtk::Scrol
         steps_card.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
     }
     container.append(&steps_card);
+
+    // SWITCH BETWEEN RICES
+    let switch_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    switch_card.add_css_class("glass-card");
+    let switch_title = gtk::Label::new(Some("Switch Between Rices Safely"));
+    switch_title.add_css_class("section-title");
+    switch_title.set_xalign(0.0);
+    switch_card.append(&switch_title);
+    for (text, commands) in SWITCH_RICE_STEPS {
+        let l = gtk::Label::new(Some(text));
+        l.set_wrap(true);
+        l.set_xalign(0.0);
+        switch_card.append(&l);
+        if commands.is_empty() {
+            continue;
+        }
+        switch_card.append(&code_view(commands, 90));
+        let copy = gtk::Button::with_label("Copy");
+        copy.set_halign(gtk::Align::Start);
+        let state = state.clone();
+        copy.connect_clicked(move |_| {
+            copy_to_clipboard(commands);
+            state.toast("Copied. Paste it into a terminal.");
+        });
+        switch_card.append(&copy);
+    }
+    container.append(&switch_card);
 
     // 3. TAB-BY-TAB FEATURE OVERVIEW
     let tabs_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
